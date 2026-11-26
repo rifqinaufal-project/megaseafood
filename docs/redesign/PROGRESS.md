@@ -4,7 +4,7 @@
 
 ## Langkah berikutnya
 
-**Tahap 3 — Lapak, item Batch (daftar)** selesai dan sudah direview user di `http://localhost:3001/lapak/batch`. Berikutnya: **Detail Batch + tab Komisi / Pengeluaran + form**. `/` masih redirect ke `/dashboard` (UI lama) sampai Tahap 5, sesuai PLAN.
+**Tahap 3 — Lapak, item Batch (daftar)** sudah dibangun, belum direview. Buka `http://localhost:3001/lapak/batch` (bukan `/`). `/` masih redirect ke `/dashboard` (UI lama) sampai Tahap 5, sesuai PLAN, jadi tampilan di `/` tidak berubah.
 1. Baca `node_modules/next/dist/docs/` sebelum memakai API Next. `usePathname` di komponen shell hanya boleh di dalam Suspense (`cacheComponents` aktif, lihat `use-pathname.md`).
 2. Route `app/(app)/lapak` dan `app/(app)/resto` belum ada. `(app)/layout.tsx` sudah memasang AppShell, tetapi belum ada halaman yang bisa dibuka, jadi AppShell belum terlihat di browser. Pastikan `app/page.tsx` dan `app/dashboard/[[...segments]]` tetap utuh sampai Tahap 5.
 3. Error dev `Could not validate instant` untuk route `/` belum dicek ulang setelah AppShell masuk. `next build` lolos, tetapi dev server belum dijalankan di sesi ini. Perbaikan menunggu keputusan user: biarkan sampai `/` diubah sesuai PLAN (redirect ke bisnis terakhir), atau ubah sekarang.
@@ -35,8 +35,8 @@ Pindahkan perhitungan/validasi yang masih di komponen ke `src/domain` + tes. Kan
 - [x] Komponen dasar `src/ui` (lihat DESIGN.md). `1967971`: `Button`, `IconButton`, `Card`, `Badge`, `Segmented`, `PeriodControl`, `EmptyState`. `6ce5aa4`: `Input`/`Select`/`Textarea`/`MoneyInput`, `Dialog`, `Drawer`, `Confirm`, `DataTable`, `Tabs`, `Avatar`, `Tooltip`. `850d355`: `MetricStrip` dan ekspor `Field`. `Toast` ada di `toast.tsx` dari `88ad7a2`.
 
 ### Tahap 3 — Lapak
-- [x] Batch (daftar) — direview user di `/lapak/batch`. Route `app/(app)/lapak/batch/page.tsx`, komponen `src/features/lapak/batch/`, logika di `src/domain/lapak-periods.ts` + `lapak-totals.ts`, tes `tests/lapak-batch-list.test.ts`.
-- [ ] Detail Batch + tab Komisi / Pengeluaran + form
+- [ ] Batch (daftar) — **menunggu review di `/lapak/batch`** (bukan `/`). Route `app/(app)/lapak/batch/page.tsx`, komponen `src/features/lapak/batch/`, logika di `src/domain/lapak-periods.ts` + `lapak-totals.ts`, tes `tests/lapak-batch-list.test.ts`.
+- [x] Detail Batch + tab Komisi / Pengeluaran + form. Route `app/(app)/lapak/batch/[batchId]/page.tsx`, komponen `BatchDetailPage`, `BatchRecordDialog`, tab lewat `?tab=`. Logika di `src/domain/lapak-batch.ts`, tes `tests/lapak-batch-detail.test.ts`. Belum dicek di browser.
 - [x] Tagihan (sisa `reduce` di `TagihanWorkspace.tsx`: total periode, total bulan, pratinjau editor) → `src/domain/ledger.ts` (`ledgerPeriodTotals`, `ledgerMonthTotals`, `ledgerPreviewTotals`) dan `src/domain/form-input.ts` (`asWholeRupiah`); tes: `tests/ledger-totals.test.ts`
 - [ ] Pengadaan (pembayaran 3 tahap di drawer)
 - [ ] Dashboard Lapak
@@ -84,7 +84,7 @@ Pindahkan perhitungan/validasi yang masih di komponen ke `src/domain` + tes. Kan
 | 2026-11-26 | Tahap 2: font, token light/dark, tema pra-paint | `2f332c7` | Plus Jakarta Sans lewat `next/font`. Token di `src/ui/tokens.css` (dipetakan ke `@theme`). `data-theme` diset `src/ui/theme.ts` lewat script sebelum paint. `--text-muted` disetel ke `#5C6A7E` (4,96:1 di `--bg`; nilai lama `#64748B` 4,29:1). `tsc`, lint, 169 tes, build lolos. Belum ada komponen yang memakai token, jadi UI lama tidak berubah. Screenshot login light dan dark sudah diambil, tapi keduanya masih UI lama. Token baru belum dipakai, jadi belum membuktikan desain light dan dark. |
 | 2026-11-26 | Tahap 2: komponen dasar sebagian (item 4, belum selesai) | `1967971` | `Button`, `IconButton`, `Card`, `Badge`, `Segmented`, `PeriodControl`, `EmptyState`, `cx` di `src/ui`. `tsc`, lint, build, 169 tes lolos. Di-push. Belum ada form, dialog, drawer, tabel, tab, tooltip, toast. Belum dicek visual. |
 | 2026-11-26 | Keputusan user | — | Verifikasi browser AppShell ditunda ke Tahap 3 Batch. Item 3 tetap belum dicentang sampai verifikasi itu selesai. |
-| 2026-11-26 | Tahap 3: Batch (daftar) | `e5efeb6` | `src/domain/lapak-periods.ts` (`stepPeriodAnchor`, `parsePeriodParam`, `isDateParam`), `lapak-totals.ts` (`batchesInPeriod`, `batchDisplayName`, `batchListTotals`) dengan tes `tests/lapak-batch-list.test.ts` (6 tes baru). Halaman `/lapak/batch` memakai `PeriodControl`, `MetricStrip`, `DataTable`, `Dialog`, `Confirm`. `tsc`, lint, 178 tes, build lolos. Direview user di `/lapak/batch` (light/dark dan mobile belum diukur). |
+| 2026-11-26 | Tahap 3: Batch (daftar) | (lihat git log) | `src/domain/lapak-periods.ts` (`stepPeriodAnchor`, `parsePeriodParam`, `isDateParam`), `lapak-totals.ts` (`batchesInPeriod`, `batchDisplayName`, `batchListTotals`) dengan tes `tests/lapak-batch-list.test.ts` (6 tes baru). Halaman `/lapak/batch` memakai `PeriodControl`, `MetricStrip`, `DataTable`, `Dialog`, `Confirm`. `tsc`, lint, 178 tes, build lolos. Belum dicek di browser; user membuka `/` dan melihat UI lama. |
 | 2026-11-26 | Tahap 2: AppShell (item 3, belum selesai) | `5f10635` | `src/shell/`: Sidebar (lipat ke ikon dengan tooltip, status tersimpan di localStorage), BusinessSwitcher (dropdown Lapak / Resto & Online), TopBar (tema, profil dengan Pengaturan, tema, Keluar), drawer mobile. `usePathname` dibungkus Suspense. Dipasang di `app/(app)/layout.tsx`. `tsc`, lint, 169 tes, build lolos. Di-push. Belum ada tombol cari ⌘K (menunggu `Dialog`), dan belum dicek di browser karena route `(app)` belum punya halaman. |
 
 ## Catatan audit
