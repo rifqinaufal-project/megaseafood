@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { draftAmount } from "../src/domain/form-input";
 import {
   batchRecords,
   commissionInput,
-  draftAmount,
   expenseInput,
   parseBatchTab,
   sumAmount,

@@ -2,9 +2,9 @@
 
 import { useState, type FormEvent } from "react";
 import { today } from "@/src/domain/business-state";
+import { draftAmount } from "@/src/domain/form-input";
 import {
   commissionInput,
-  draftAmount,
   expenseInput,
   validateCommissionDraft,
   validateExpenseDraft,

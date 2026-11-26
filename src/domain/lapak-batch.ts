@@ -27,11 +27,6 @@ export function batchRecords(
 export type CommissionDraft = { date: string; partner: string; amount: string; note: string };
 export type ExpenseDraft = { date: string; expenseName: string; amount: string; notes: string };
 
-// Nilai uang ke teks form, memakai koma sebagai pemisah desimal agar terbaca lagi oleh asMoney.
-export function draftAmount(value: number): string {
-  return String(value).replace(".", ",");
-}
-
 // Mengubah draft komisi menjadi input command. Jumlah boleh negatif (lihat aturan komisi).
 export function commissionInput(batchId: string, draft: CommissionDraft) {
   return {

@@ -14,6 +14,11 @@ export function asMoney(value: string): number {
   return Number(value.replace(/\./g, "").replace(",", ".")) || 0;
 }
 
+// Nilai uang ke teks form, memakai koma sebagai pemisah desimal agar terbaca lagi oleh asMoney.
+export function draftAmount(value: number): string {
+  return String(value).replace(".", ",");
+}
+
 // Angka rupiah utuh dari input teks, mis. "1.500.000" menjadi 1500000. Input tidak valid menjadi 0.
 export function asWholeRupiah(value: string): number {
   return Number(value.replaceAll(".", "").replaceAll(/[^\d]/g, "")) || 0;
