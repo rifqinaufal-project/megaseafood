@@ -40,7 +40,7 @@ Pindahkan perhitungan/validasi yang masih di komponen ke `src/domain` + tes. Kan
 - [x] Tagihan (sisa `reduce` di `TagihanWorkspace.tsx`: total periode, total bulan, pratinjau editor) → `src/domain/ledger.ts` (`ledgerPeriodTotals`, `ledgerMonthTotals`, `ledgerPreviewTotals`) dan `src/domain/form-input.ts` (`asWholeRupiah`); tes: `tests/ledger-totals.test.ts`
 - [x] Pengadaan (pembayaran 3 tahap di drawer). Route `app/(app)/lapak/pengadaan/page.tsx`, komponen di `src/features/lapak/pengadaan/` (tabel, dialog form, dialog pembayaran 3 tahap). Helper di `src/domain/sourcing-form.ts`, tes `tests/sourcing-form.test.ts`. Pembayaran memakai dialog, bukan drawer; belum dicek di browser.
 - [x] Dashboard Lapak. Route `app/(app)/lapak/page.tsx`, komponen `src/features/lapak/dashboard/LapakDashboardPage.tsx`. Angka dari `src/domain/lapak-overview.ts` (tidak mengubah `lapak-dashboard.ts` yang dipakai UI lama), tes `tests/lapak-overview.test.ts`. Belum dicek di browser.
-- [ ] Laporan Lapak
+- [x] Laporan Lapak. Route `app/(app)/lapak/laporan/page.tsx`, komponen `src/features/lapak/laporan/LapakReportPage.tsx`, logika per bulan di `src/domain/lapak-report.ts`, tes `tests/lapak-report.test.ts`. Isi laporan adalah rincian bulanan minimum (komisi, penjualan kredit, pengeluaran, profit). Belum ada keputusan produk untuk ekspor atau daftar laporan lain; UI lama menampilkan daftar statis "Siap". Belum dicek di browser.
 
 ### Tahap 4 — Resto & Online
 - [ ] Invoice (daftar)
