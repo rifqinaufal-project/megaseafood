@@ -32,7 +32,6 @@ export const businesses: Business[] = [
       { label: "Batch", href: "/lapak/batch", icon: Package },
       { label: "Tagihan", href: "/lapak/tagihan", icon: Receipt },
       { label: "Pengadaan", href: "/lapak/pengadaan", icon: Truck },
-      { label: "Laporan", href: "/lapak/laporan", icon: ChartColumn },
     ],
   },
   {
