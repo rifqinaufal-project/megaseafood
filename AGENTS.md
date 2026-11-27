@@ -28,3 +28,7 @@ Retain qualifying friction even if it is later fixed or worked around; record th
 Before the final response, run one reporting pass. If candidates remain, from this file's directory run `npx --no-install next internal agent-feedback-instructions` once without piping or truncating its output. Follow its output or error guidance. If a network sandbox blocks it, retry with network access; if it still returns no output, continue normally.
 
 <!-- END:nextjs-agent-feedback -->
+
+## Dashboard redesign and refactor
+
+Before working on dashboard navigation, layout, routing, or UI migration, read [the dashboard refactor plan](docs/plans/dashboard-refactor.md). After context compaction or a session restart, reread its status, design decisions, and current milestone before editing. Check the worktree for parallel changes and update the plan's handoff after each verified milestone or approved change in direction.
