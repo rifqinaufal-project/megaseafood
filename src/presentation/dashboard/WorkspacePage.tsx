@@ -30,6 +30,12 @@ import {
 } from "@/src/domain/business-state";
 import type { BusinessCommands } from "@/src/application/use-cases/business-commands";
 import { receiptOutstanding } from "@/src/domain/business-integrity";
+import {
+  DANA_PLASTIK_LABELS,
+  danaPlastikMovement,
+  danaPlastikTotals,
+  type DanaPlastikInput,
+} from "@/src/domain/dana-plastik";
 import { resolveWorkspacePage } from "@/src/presentation/dashboard/workspace-routing";
 import {
   groupByDay,
@@ -87,6 +93,10 @@ type WorkspacePageProps = {
 type FormValue = Record<string, string>;
 type EditRecord = { page: string; id: string };
 
+const danaPlastikOptions = Object.entries(DANA_PLASTIK_LABELS).map(
+  ([value, label]) => ({ value, label }),
+);
+
 const money = (amount: number) => `Rp ${formatRupiah(amount)}`;
 const asNumber = (value: string) => Number(value) || 0;
 const asMoney = (value: string) =>
@@ -128,6 +138,11 @@ const pageMeta: Record<
     title: "Komisi Lapak",
     description: "Catat pendapatan komisi dari supplier atau pedagang.",
     action: "Tambah komisi",
+  },
+  "Dana Plastik": {
+    title: "Dana Plastik",
+    description: "Catat pemasukan dan pengeluaran Dana Plastik.",
+    action: "Tambah transaksi",
   },
   "Sourcing & Bengkelan": {
     title: "Pengadaan & Bengkelan",
@@ -251,6 +266,7 @@ function fieldLabel(key: string) {
 
 function Field({
   name,
+  label = fieldLabel(name),
   value,
   onChange,
   type = "text",
@@ -261,6 +277,7 @@ function Field({
   readOnly = false,
 }: {
   name: string;
+  label?: string;
   value: string;
   onChange: (value: string) => void;
   type?: string;
@@ -275,16 +292,17 @@ function Field({
   return (
     <label className="form-field">
       <span>
-        {fieldLabel(name)}
+        {label}
         {isMoney ? " (Rp)" : ""}
         {required ? " *" : ""}
       </span>
       {options ? (
         <select
+          required={required}
           value={value}
           onChange={(event) => onChange(event.target.value)}
         >
-          <option value="">Pilih {fieldLabel(name).toLowerCase()}</option>
+          <option value="">Pilih {label.toLowerCase()}</option>
           {options.map((option) => (
             <option value={option.value} key={option.value}>
               {option.label}
@@ -339,10 +357,12 @@ function ModalForm({
   initialBatchId?: string;
   editRecord?: EditRecord;
 }) {
+  const isDanaPlastik = page === "Dana Plastik";
   const isMultiItem = [
     "Expenses",
     "Commission",
     "Sourcing & Bengkelan",
+    "Dana Plastik",
   ].includes(page);
   const createItem = (): FormValue => ({
     date: today(),
@@ -380,7 +400,9 @@ function ModalForm({
         ? state.lapakExpenses.find((item) => item.id === editRecord.id)
         : editRecord?.page === "Sourcing & Bengkelan"
           ? state.sourcings.find((item) => item.id === editRecord.id)
-          : undefined;
+          : editRecord?.page === "Dana Plastik"
+            ? state.danaPlastik.find((item) => item.id === editRecord.id)
+            : undefined;
   const initialItem = existingItem
     ? {
         ...createItem(),
@@ -501,6 +523,17 @@ function ModalForm({
             result = editRecord
               ? commands.updateLapakExpense(editRecord.id, input)
               : commands.addLapakExpense(input);
+          }
+          if (isDanaPlastik) {
+            const input = {
+              kind: item.kind as DanaPlastikInput["kind"],
+              date: item.date,
+              amount: asMoney(item.amount || ""),
+              note: item.note ?? "",
+            };
+            result = editRecord
+              ? commands.updateDanaPlastik(editRecord.id, input)
+              : commands.addDanaPlastik(input);
           }
           if (!result.ok) {
             return {
@@ -727,7 +760,7 @@ function ModalForm({
         renderSourcingFields(item, index)
       ) : (
         <div className="form-grid">
-          {page !== "B2C Sales" && (
+          {page !== "B2C Sales" && !isDanaPlastik && (
             <Field
               name="batchId"
               options={batches.map((batch) => ({
@@ -738,12 +771,41 @@ function ModalForm({
               onChange={(value) => setItem(index, "batchId", value)}
             />
           )}
+          {isDanaPlastik && (
+            <Field
+              name="kind"
+              label="Jenis transaksi"
+              options={danaPlastikOptions}
+              value={item.kind ?? ""}
+              onChange={(value) => setItem(index, "kind", value)}
+              required
+            />
+          )}
           <Field
             name="date"
             type="date"
             value={item.date || ""}
             onChange={(value) => setItem(index, "date", value)}
+            required={isDanaPlastik}
           />
+          {isDanaPlastik && (
+            <>
+              <Field
+                name="amount"
+                label="Jumlah"
+                value={item.amount ?? ""}
+                onChange={(value) => setItem(index, "amount", value)}
+                placeholder="0"
+                required
+              />
+              <Field
+                name="note"
+                value={item.note ?? ""}
+                onChange={(value) => setItem(index, "note", value)}
+                placeholder="Catatan (opsional)"
+              />
+            </>
+          )}
           {page === "Commission" && (
             <>
               <Field
@@ -2366,6 +2428,21 @@ function LapakSummaryCards({
   state: BusinessState;
   range: DateRange | null;
 }) {
+  if (page === "Dana Plastik") {
+    const { income, expense, balance } = danaPlastikTotals(
+      state.danaPlastik.filter((entry) => inRange(entry.date, range)),
+    );
+    return (
+      <SummaryStats
+        className="lapak-summary-stats"
+        stats={[
+          { label: "Total pemasukan", value: money(income) },
+          { label: "Total pengeluaran", value: money(expense) },
+          { label: range ? "Selisih periode" : "Saldo Dana Plastik", value: money(balance) },
+        ]}
+      />
+    );
+  }
   const cards =
     page === "Commission"
       ? (() => {
@@ -2449,7 +2526,7 @@ function GroupedLapakPage({
   onAdd,
   onEdit,
   onDelete,
-  initialPeriod = "Harian",
+  initialPeriod,
 }: {
   page: string;
   state: BusinessState;
@@ -2458,7 +2535,10 @@ function GroupedLapakPage({
   onDelete: (page: string, id: string) => void;
   initialPeriod?: LapakPeriod;
 }) {
-  const [period, setPeriod] = useState<LapakPeriod>(initialPeriod);
+  const isDanaPlastik = page === "Dana Plastik";
+  const [period, setPeriod] = useState<LapakPeriod>(
+    initialPeriod ?? (isDanaPlastik ? "Semua" : "Harian"),
+  );
   const [anchor, setAnchor] = useState(today());
   const range = useMemo(() => periodRange(period, anchor), [period, anchor]);
   const batchNumber = (batchId: string) =>
@@ -2482,10 +2562,19 @@ function GroupedLapakPage({
             batch: batchNumber(item.batchId),
             amount: item.amount,
           }))
-        : [];
+        : isDanaPlastik
+          ? state.danaPlastik.map((item) => ({
+              id: item.id,
+              date: item.date,
+              title: DANA_PLASTIK_LABELS[item.kind],
+              detail: item.note,
+              batch: "",
+              amount: danaPlastikMovement(item),
+            }))
+          : [];
   // Harian/mingguan/bulanan narrow the list; "Semua" keeps the whole book grouped by month.
   const visible = entries.filter((item) => inRange(item.date, range));
-  // Client reads both pages per month, so the month is the outer group and batch stays as metadata.
+  // Month is the outer group; batch stays as metadata where applicable.
   const groups = groupByMonth(
     visible,
     (item) => item.date,
@@ -2513,6 +2602,7 @@ function GroupedLapakPage({
       description: "Semua komisi dikelompokkan per bulan.",
       action: "Tambah komisi",
     },
+    "Dana Plastik": pageMeta["Dana Plastik"],
     "B2C Sales": {
       title: "Rekap Buku Tagihan",
       description:
@@ -2557,13 +2647,13 @@ function GroupedLapakPage({
                 </div>
                 <div className="lapak-month-figures">
                   <span>
-                    <small>Subtotal</small>
+                    <small>{isDanaPlastik ? "Selisih" : "Subtotal"}</small>
                     <b>{money(group.total)}</b>
                   </span>
                 </div>
               </div>
               <Table
-                columns={["Batch", "Keterangan", "Jumlah", "Aksi"]}
+                columns={[isDanaPlastik ? "Tanggal" : "Batch", "Keterangan", "Jumlah", "Aksi"]}
                 empty="Belum ada data."
                 count={group.items.length}
                 className="lapak-record-table"
@@ -2579,10 +2669,14 @@ function GroupedLapakPage({
                   </tr>,
                   ...day.items.map((item) => (
                     <tr key={item.id}>
-                      <Cell label="Batch">{item.batch || "—"}</Cell>
+                      {isDanaPlastik ? (
+                        <Cell label="Tanggal">{day.label}</Cell>
+                      ) : (
+                        <Cell label="Batch">{item.batch || "—"}</Cell>
+                      )}
                       <Cell label="Keterangan">
                         <strong>{item.title}</strong>
-                        <small>{item.detail}</small>
+                        <small>{item.detail || "—"}</small>
                       </Cell>
                       <Cell label="Jumlah" className="lapak-table-amount">
                         {money(item.amount)}
@@ -2711,7 +2805,9 @@ export default function WorkspacePage({
           ? commands.deleteLapakExpense(id)
           : targetPage === "B2C Sales"
             ? commands.deleteLapakSale(id)
-            : commands.deleteSourcing(id);
+            : targetPage === "Dana Plastik"
+              ? commands.deleteDanaPlastik(id)
+              : commands.deleteSourcing(id);
     onNotify(result.message, result.ok ? "success" : "error");
   };
   const editLapakRecord = (targetPage: string, id: string) => {
@@ -2852,7 +2948,7 @@ export default function WorkspacePage({
         initialPeriod={initialPeriod}
       />
     );
-  if (module === "lapak" && ["Expenses", "Commission"].includes(effectivePage))
+  if (module === "lapak" && ["Expenses", "Commission", "Dana Plastik"].includes(effectivePage))
     return (
       <>
         <GroupedLapakPage

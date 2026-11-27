@@ -15,6 +15,7 @@ export const workspaceNavLabels: Record<Module, readonly string[]> = {
     "Komisi",
     "Pengadaan",
     "Pengeluaran",
+    "Dana Plastik",
   ],
   resto: [
     "Dashboard",

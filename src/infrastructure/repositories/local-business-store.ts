@@ -2,6 +2,7 @@ import { BusinessPersistenceError, type BusinessUpdater } from "@/src/applicatio
 import { defaultCompanyProfile, defaultOwnerUser, seedBusinessState, type BusinessState } from "@/src/domain/business-state";
 import { DIRECT_COST_CATEGORIES, USER_ROLES } from "@/src/domain/settings";
 import { isBusinessDate, retainDocumentSequences } from "@/src/domain/business-integrity";
+import { validateDanaPlastikEntry } from "@/src/domain/dana-plastik";
 
 export const BUSINESS_STORAGE_KEY = "sultan-seafood-business-v3";
 type StorageAccess = Pick<Storage, "getItem" | "setItem">;
@@ -13,6 +14,7 @@ const fields = {
   sourcings: ["date", "sourceType", "name", "type", "unit", "payment1Date", "payment2Date", "payment3Date", "note"],
   lapakSales: ["date", "customerName", "kind", "note", "createdAt"],
   lapakExpenses: ["batchId", "date", "expenseName", "notes"],
+  danaPlastik: [],
   products: ["sku", "name", "category", "size", "unit", "status"],
   suppliers: ["name", "contactName", "phone", "email", "address", "status"],
   restaurants: ["name", "contactName", "phone", "email", "address", "notes", "status"],
@@ -32,6 +34,7 @@ const amounts = {
   batches: [], commissions: ["amount"],
   sourcings: ["weight", "price", "total", "payment1", "payment2", "payment3"],
   lapakSales: ["amount"], lapakExpenses: ["amount"],
+  danaPlastik: [],
   products: ["defaultSellingPrice", "manualCost", "averageHpp", "latestPurchaseCost", "stockBalance", "minimumStock"],
   suppliers: [], restaurants: ["paymentTermDays"],
   receipts: ["subtotal"],
@@ -215,6 +218,7 @@ function migrateLegacyState(value: Record<string, unknown>): Record<string, unkn
   migrate("stockMovements", () => null);
   migrate("customerPrices", () => null);
   migrate("auditLogs", () => null);
+  if (value.danaPlastik === undefined) migrated.danaPlastik = [];
   if (value.users === undefined) migrated.users = [defaultOwnerUser()];
   if (value.company === undefined) migrated.company = defaultCompanyProfile();
   else if (isRecord(value.company)) {
@@ -274,6 +278,10 @@ export function normalizeBusinessState(input: unknown): BusinessState {
         if (!(entry.customerName as string).trim()) throw new Error("Pelanggan transaksi wajib diisi");
         if (!["KREDIT", "DEBIT"].includes(entry.kind as string)) throw new Error("Jenis transaksi buku tagihan tidak valid");
         if (!(entry.amount as number) || (entry.amount as number) <= 0) throw new Error("Nominal transaksi tidak valid");
+      }
+      if (key === "danaPlastik") {
+        const error = validateDanaPlastikEntry({ date: entry.date, kind: entry.kind, amount: entry.amount, note: entry.note });
+        if (error) throw new Error(`Dana Plastik: ${error}`);
       }
       if (key === "restaurants" && (!Number.isSafeInteger(entry.paymentTermDays) || (entry.paymentTermDays as number) > 3650)) throw new Error("Termin restoran tidak valid");
       if ((key === "invoices" || key === "payments") && entry.revision !== undefined && (!Number.isSafeInteger(entry.revision) || (entry.revision as number) < 0)) throw new Error("Revisi transaksi tidak valid");

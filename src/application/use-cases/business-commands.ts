@@ -4,6 +4,7 @@ import { calculateReceiptWeightedAverageCost, receiptSubtotal, skuFromName, vali
 import { isBusinessDate, reserveDocumentNumber, reserveSourcingNumber, retainDocumentSequences } from "@/src/domain/business-integrity";
 import { BusinessPersistenceError, type BusinessUpdater } from "@/src/application/ports/business-store";
 import { calculateInvoice, invoiceStatus, restoreInvoiceStock, type InvoiceInput } from "@/src/domain/invoice";
+import { validateDanaPlastikEntry, type DanaPlastikInput } from "@/src/domain/dana-plastik";
 
 export type CommandResult = { ok: boolean; message: string; id?: string };
 export type PaymentInput = { invoiceId: string; date: string; amount: number; method: string; reference: string; expectedRevision?: number };
@@ -166,6 +167,9 @@ export type BusinessCommands = {
   addCommission: (input: { batchId: string; date: string; partner: string; amount: number; note: string }) => CommandResult;
   updateCommission: (id: string, input: { batchId: string; date: string; partner: string; amount: number; note: string }) => CommandResult;
   deleteCommission: (id: string) => CommandResult;
+  addDanaPlastik: (input: DanaPlastikInput) => CommandResult;
+  updateDanaPlastik: (id: string, input: DanaPlastikInput) => CommandResult;
+  deleteDanaPlastik: (id: string) => CommandResult;
   addSourcing: (input: SourcingInput) => CommandResult;
   updateSourcing: (id: string, input: SourcingInput) => CommandResult;
   updateSourcingPayment: (id: string, payment: PaymentSlotArgument, input?: InstallmentInput | null) => CommandResult;
@@ -276,6 +280,25 @@ export function createBusinessCommands(persistState: (updater: BusinessUpdater) 
       const result = execute(stagedCommands);
       if (result.ok) setState(() => staged);
       return result;
+    },
+    addDanaPlastik: (input) => {
+      const error = validateDanaPlastikEntry(input);
+      if (error) return { ok: false, message: error };
+      const id = makeId("dana-plastik");
+      setState((state) => ({ ...state, danaPlastik: [...state.danaPlastik, { ...input, id, note: input.note.trim() }] }));
+      return { ok: true, id, message: "Transaksi Dana Plastik berhasil disimpan" };
+    },
+    updateDanaPlastik: (id, input) => {
+      const error = validateDanaPlastikEntry(input);
+      if (error) return { ok: false, message: error };
+      if (!getState().danaPlastik.some((entry) => entry.id === id)) return { ok: false, message: "Transaksi Dana Plastik tidak ditemukan" };
+      setState((state) => ({ ...state, danaPlastik: state.danaPlastik.map((entry) => entry.id === id ? { ...input, id, note: input.note.trim() } : entry) }));
+      return { ok: true, message: "Transaksi Dana Plastik berhasil diperbarui" };
+    },
+    deleteDanaPlastik: (id) => {
+      if (!getState().danaPlastik.some((entry) => entry.id === id)) return { ok: false, message: "Transaksi Dana Plastik tidak ditemukan" };
+      setState((state) => ({ ...state, danaPlastik: state.danaPlastik.filter((entry) => entry.id !== id) }));
+      return { ok: true, message: "Transaksi Dana Plastik berhasil dihapus" };
     },
     createBatch: (input) => {
       if (!input.startDate) return { ok: false, message: "Tanggal mulai batch wajib diisi" };

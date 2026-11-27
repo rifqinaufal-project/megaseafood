@@ -23,6 +23,7 @@ import {
   ShoppingBag,
   Store,
   Truck,
+  Wallet,
   WalletCards,
   X,
 } from "lucide-react";
@@ -86,6 +87,7 @@ const navItems: Record<
     { label: workspaceNavLabels.lapak[3], icon: WalletCards },
     { label: workspaceNavLabels.lapak[4], icon: Truck },
     { label: workspaceNavLabels.lapak[5], icon: CreditCard },
+    { label: workspaceNavLabels.lapak[6], icon: Wallet },
   ],
   resto: [
     { label: workspaceNavLabels.resto[0], icon: LayoutDashboard },

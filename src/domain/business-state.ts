@@ -1,4 +1,5 @@
 import { localDate } from "@/src/domain/business-integrity";
+import type { DanaPlastikEntry } from "@/src/domain/dana-plastik";
 
 export type RecordStatus = "ACTIVE" | "INACTIVE";
 export type SalesChannel = "RESTAURANT" | "ONLINE";
@@ -289,6 +290,7 @@ export interface BusinessState {
   sourcings: Sourcing[];
   lapakSales: LapakSale[];
   lapakExpenses: LapakExpense[];
+  danaPlastik: DanaPlastikEntry[];
   products: Product[];
   suppliers: Supplier[];
   restaurants: Restaurant[];
@@ -367,6 +369,7 @@ export const seedBusinessState = (): BusinessState => ({
   lapakExpenses: [
     { id: "lapak-expense-1", batchId: "batch-42", date: "2026-06-12", expenseName: "Es", amount: 420000, notes: "Es balok" },
   ],
+  danaPlastik: [],
   products: [
     { id: "product-1", sku: "UDG-3140", name: "Udang Vaname 31/40", category: "Udang", size: "31/40", unit: "kg", defaultSellingPrice: 86000, trackStock: true, manualCost: 0, averageHpp: 72000, latestPurchaseCost: 72000, stockBalance: 8, minimumStock: 15, status: "ACTIVE" },
     { id: "product-2", sku: "KER-001", name: "Kerang Hijau", category: "Kerang", size: "", unit: "kg", defaultSellingPrice: 32000, trackStock: true, manualCost: 0, averageHpp: 24000, latestPurchaseCost: 24000, stockBalance: 4, minimumStock: 10, status: "ACTIVE" },
@@ -405,6 +408,7 @@ export const emptyBusinessState = (): BusinessState => ({
   sourcings: [],
   lapakSales: [],
   lapakExpenses: [],
+  danaPlastik: [],
   products: [],
   suppliers: [],
   restaurants: [],

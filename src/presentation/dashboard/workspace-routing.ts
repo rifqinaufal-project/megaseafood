@@ -58,6 +58,7 @@ const visiblePages: Record<WorkspaceModule, Record<string, string>> = {
     komisi: "Komisi",
     pengadaan: "Pengadaan",
     pengeluaran: "Pengeluaran",
+    "dana-plastik": "Dana Plastik",
     laporan: "Laporan",
   },
   resto: {

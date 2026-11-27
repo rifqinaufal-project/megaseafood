@@ -15,6 +15,7 @@ import {
   receiptOutstanding,
 } from "../src/domain/business-integrity";
 import WorkspacePage from "../src/presentation/dashboard/WorkspacePage";
+import { danaPlastikTotals, type DanaPlastikInput } from "../src/domain/dana-plastik";
 import { buildLedgerGroups } from "../src/presentation/dashboard/TagihanWorkspace";
 import {
   groupByDay,
@@ -1616,6 +1617,41 @@ test("invalid later items abort the whole transaction", () => {
   assert.equal(result.ok, false);
   assert.equal(fixture.writes(), 0);
   assert.equal(fixture.store.getSnapshot().state, initial);
+});
+
+test("Dana Plastik loads legacy data and persists independent income and expenses", () => {
+  const legacy: Partial<BusinessState> = seedBusinessState();
+  delete legacy.danaPlastik;
+  const fixture = storageFixture(JSON.stringify(legacy));
+  const { commands, store } = fixture;
+  assert.deepEqual(store.getSnapshot().state.danaPlastik, []);
+
+  const income: DanaPlastikInput = {
+    date: "2026-11-26",
+    kind: "PEMASUKAN",
+    amount: 50_000,
+    note: " Dana masuk ",
+  };
+  const expense: DanaPlastikInput = { ...income, kind: "PENGELUARAN", amount: 15_000, note: "" };
+  const saveBoth = (second: DanaPlastikInput) => commands.runTransaction((staged) => {
+    const first = staged.addDanaPlastik(income);
+    return first.ok ? staged.addDanaPlastik(second) : first;
+  });
+  assert.equal(saveBoth({ ...expense, amount: 0 }).ok, false);
+  assert.equal(fixture.writes(), 0);
+  assert.equal(saveBoth(expense).ok, true);
+  assert.equal(fixture.writes(), 1);
+
+  const reloaded = normalizeBusinessState(JSON.parse(fixture.saved()!));
+  assert.deepEqual(danaPlastikTotals(reloaded.danaPlastik), { income: 50_000, expense: 15_000, balance: 35_000 });
+  assert.deepEqual(reloaded.commissions, legacy.commissions);
+  const [deposit, withdrawal] = reloaded.danaPlastik;
+  assert.equal(deposit.note, "Dana masuk");
+  assert.equal(commands.updateDanaPlastik(withdrawal.id, { ...expense, date: "2026-02-30" }).ok, false);
+  assert.equal(commands.updateDanaPlastik(withdrawal.id, { ...expense, amount: 20_000 }).ok, true);
+  assert.equal(danaPlastikTotals(store.getSnapshot().state.danaPlastik).balance, 30_000);
+  assert.equal(commands.deleteDanaPlastik(deposit.id).ok, true);
+  assert.equal(danaPlastikTotals(store.getSnapshot().state.danaPlastik).balance, -20_000);
 });
 
 test("stale tabs do not overwrite newer data, and retry uses the latest state", () => {

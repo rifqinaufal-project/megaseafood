@@ -26,6 +26,7 @@ test("workspace navigation has one clear menu per module", () => {
     "Komisi",
     "Pengadaan",
     "Pengeluaran",
+    "Dana Plastik",
   ]);
   assert.deepEqual(workspaceNavLabels.resto, [
     "Dashboard",
@@ -55,6 +56,7 @@ test("visible workspace labels resolve to their existing page implementations", 
       Komisi: "Commission",
       Pengadaan: "Sourcing & Bengkelan",
       Pengeluaran: "Expenses",
+      "Dana Plastik": "Dana Plastik",
     },
     resto: {
       Stok: "Stock, Price & Cost",
@@ -122,6 +124,7 @@ test("dashboard routes round-trip visible workspace navigation", () => {
     ["/dashboard", { module: "overview", page: null }],
     ["/dashboard/lapak", { module: "lapak", page: "Dashboard" }],
     ["/dashboard/lapak/batch", { module: "lapak", page: "Batch" }],
+    ["/dashboard/lapak/dana-plastik", { module: "lapak", page: "Dana Plastik" }],
     [
       "/dashboard/lapak/batch/batch-42",
       { module: "lapak", page: "Batch", batchId: "batch-42" },
@@ -138,6 +141,10 @@ test("dashboard routes round-trip visible workspace navigation", () => {
   assert.equal(
     dashboardPathForTarget("lapak", "Batch"),
     "/dashboard/lapak/batch",
+  );
+  assert.equal(
+    dashboardPathForTarget("lapak", "Dana Plastik"),
+    "/dashboard/lapak/dana-plastik",
   );
   assert.equal(
     dashboardPathForTarget("lapak", "Batch", undefined, "batch-42"),
