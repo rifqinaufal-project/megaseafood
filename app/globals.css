@@ -1,7 +1,4 @@
 @import "tailwindcss";
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
-@import "../src/ui/tokens.css";
 
 .public-invoice-page {
   min-height: 100vh;
@@ -172,15 +169,15 @@
 }
 
 :root {
-  --legacy-accent: #1c3a6e;
+  --accent: #1c3a6e;
   --accent-deep: #12264a;
   --accent-soft: #eef2f8;
   --ink: #17191d;
-  --legacy-muted: #74797f;
+  --muted: #74797f;
   --faint: #a3a7ac;
   --line: #efefed;
   --canvas: #f4f4f2;
-  --legacy-card: #ffffff;
+  --card: #ffffff;
   --green: #1f9d6d;
   --amber: #b98a2f;
   --red: #cf5b5b;
@@ -215,7 +212,7 @@
 }
 .toast-info .toast-check {
   background: var(--accent-soft);
-  color: var(--legacy-accent);
+  color: var(--accent);
 }
 html,
 body {
@@ -226,7 +223,7 @@ body {
   background: var(--canvas);
   color: var(--ink);
   font-family:
-    var(--font-plus-jakarta-sans),
+    var(--font-geist-sans),
     -apple-system,
     BlinkMacSystemFont,
     "Segoe UI",
@@ -288,7 +285,7 @@ button {
   display: flex;
   align-items: center;
   gap: 11px;
-  background: var(--legacy-card);
+  background: var(--card);
   border-radius: 999px;
   padding: 8px 22px 8px 9px;
   box-shadow: var(--shadow);
@@ -298,7 +295,7 @@ button {
   height: 40px;
   width: 40px;
   border-radius: 50%;
-  background: var(--legacy-accent);
+  background: var(--accent);
   color: #fff;
   display: flex;
   align-items: center;
@@ -314,7 +311,7 @@ button {
   display: flex;
   gap: 4px;
   align-items: center;
-  background: var(--legacy-card);
+  background: var(--card);
   border-radius: 999px;
   padding: 6px;
   box-shadow: var(--shadow);
@@ -333,7 +330,7 @@ button {
 .module-nav button {
   border: 0;
   background: transparent;
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 13.5px;
   font-weight: 600;
   white-space: nowrap;
@@ -369,7 +366,7 @@ button {
   display: flex;
   align-items: center;
   gap: 2px;
-  background: var(--legacy-card);
+  background: var(--card);
   border-radius: 999px;
   padding: 6px;
   box-shadow: var(--shadow);
@@ -405,7 +402,7 @@ button {
   display: flex;
   align-items: center;
   gap: 11px;
-  background: var(--legacy-card);
+  background: var(--card);
   border-radius: 999px;
   padding: 6px 18px 6px 7px;
   border: 1px solid var(--line);
@@ -438,7 +435,7 @@ button {
   border-radius: 50%;
   flex: 0 0 auto;
   background: var(--accent-soft);
-  color: var(--legacy-accent);
+  color: var(--accent);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -460,7 +457,7 @@ button {
   flex-direction: column;
   align-items: stretch;
   gap: 6px;
-  background: var(--legacy-card);
+  background: var(--card);
   border-radius: 28px;
   padding: 18px 12px;
   border: 1px solid var(--line);
@@ -492,7 +489,7 @@ button {
 .sidebar-heading small {
   display: block;
   margin-top: 5px;
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 11px;
   line-height: 1.45;
 }
@@ -568,8 +565,8 @@ button {
 }
 .rail-btn.active {
   background: var(--accent-soft);
-  color: var(--legacy-accent);
-  box-shadow: inset 3px 0 0 var(--legacy-accent);
+  color: var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 .rail-label {
   font-size: 12.5px;
@@ -594,7 +591,7 @@ button {
 .back-link {
   border: 0;
   background: transparent;
-  color: var(--legacy-accent);
+  color: var(--accent);
   padding: 0;
   font-size: 13px;
   font-weight: 700;
@@ -616,12 +613,12 @@ button {
   line-height: 1.05;
 }
 .batch-detail-head p:not(.eyebrow) {
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 14px;
   margin: 10px 0 7px;
 }
 .batch-detail-note {
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 12px;
   font-weight: 500;
 }
@@ -702,7 +699,7 @@ button {
   display: flex;
   gap: 4px;
   padding: 5px;
-  background: var(--legacy-card);
+  background: var(--card);
   border: 1px solid var(--line);
   border-radius: 999px;
   box-shadow: var(--shadow);
@@ -710,7 +707,7 @@ button {
 .period-switcher button {
   border: 0;
   background: transparent;
-  color: var(--legacy-muted);
+  color: var(--muted);
   border-radius: 999px;
   padding: 10px 14px;
   font-size: 12px;
@@ -721,7 +718,7 @@ button {
   background: #f4f4f2;
 }
 .period-switcher button.active {
-  background: var(--legacy-accent);
+  background: var(--accent);
   color: #fff;
 }
 .period-caption {
@@ -758,7 +755,7 @@ button {
   background: transparent;
   padding: 16px 8px;
   text-align: left;
-  color: var(--legacy-muted);
+  color: var(--muted);
 }
 .batch-dashboard-row:last-child {
   border-bottom: 0;
@@ -812,12 +809,12 @@ button {
 }
 .lapak-group-heading small {
   display: block;
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 12px;
   margin-top: 6px;
 }
 .lapak-group-heading > strong {
-  color: var(--legacy-accent);
+  color: var(--accent);
   font-size: 12px;
   white-space: nowrap;
 }
@@ -863,7 +860,7 @@ button {
   cursor: pointer;
 }
 .batch-list-table .batch-table-row:focus-visible {
-  outline: 2px solid var(--legacy-accent);
+  outline: 2px solid var(--accent);
   outline-offset: -2px;
   background: #fafaf8;
 }
@@ -875,7 +872,7 @@ button {
   font-variant-numeric: tabular-nums;
 }
 .batch-list-table .batch-table-date {
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -883,7 +880,7 @@ button {
 .batch-list-table .batch-table-identity small {
   display: block;
   margin-top: 4px;
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 11px;
 }
 .batch-list-table .batch-table-amount {
@@ -928,14 +925,14 @@ button {
   padding: 0 9px;
   border-radius: 999px;
   background: var(--accent-soft);
-  color: var(--legacy-accent);
+  color: var(--accent);
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.6px;
   text-transform: uppercase;
 }
 .sourcing-outstanding {
-  color: var(--legacy-accent) !important;
+  color: var(--accent) !important;
 }
 .sourcing-paid {
   color: var(--green) !important;
@@ -961,7 +958,7 @@ button {
   min-width: 130px;
   white-space: normal;
   overflow-wrap: anywhere;
-  color: var(--legacy-muted);
+  color: var(--muted);
 }
 .sourcing-record-table td.row-actions {
   white-space: nowrap;
@@ -995,7 +992,7 @@ button {
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--legacy-accent);
+  color: var(--accent);
   font-size: 11px;
   font-weight: 700;
 }
@@ -1011,7 +1008,7 @@ button {
   border: 1px dashed #c7d4e6;
   border-radius: 999px;
   background: #f7faff;
-  color: var(--legacy-accent);
+  color: var(--accent);
   font-size: 11.5px;
   font-weight: 700;
   white-space: nowrap;
@@ -1054,7 +1051,7 @@ button {
   outline: 0;
 }
 .sourcing-inline-payment-editor input:focus {
-  border-color: var(--legacy-accent);
+  border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 .sourcing-inline-payment-actions {
@@ -1072,7 +1069,7 @@ button {
   font-weight: 700;
 }
 .inline-save-button {
-  background: var(--legacy-accent);
+  background: var(--accent);
   color: #fff;
 }
 .inline-save-button:hover {
@@ -1081,7 +1078,7 @@ button {
 .inline-cancel-button {
   border-color: var(--line) !important;
   background: #fff;
-  color: var(--legacy-muted);
+  color: var(--muted);
 }
 .inline-cancel-button:hover {
   color: var(--ink);
@@ -1124,7 +1121,7 @@ button {
 .sourcing-edit-button {
   border-color: #d5e1f4;
   background: #edf3ff;
-  color: var(--legacy-accent);
+  color: var(--accent);
 }
 .sourcing-edit-button:hover {
   border-color: #b7cce9;
@@ -1201,7 +1198,7 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 11.5px;
   font-weight: 700;
   white-space: nowrap;
@@ -1220,7 +1217,7 @@ button {
 }
 .ledger-filter select:focus,
 .ledger-filter input:focus {
-  border-color: var(--legacy-accent);
+  border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 .ledger-reset {
@@ -1257,7 +1254,7 @@ button {
   align-items: center;
   gap: 10px;
   font-size: 12px;
-  color: var(--legacy-muted);
+  color: var(--muted);
 }
 .period-picker input,
 .period-month-picker select {
@@ -1266,7 +1263,7 @@ button {
   padding: 8px 10px;
   font-size: 12px;
   color: var(--ink);
-  background: var(--legacy-card);
+  background: var(--card);
 }
 .period-month-picker {
   display: inline-flex;
@@ -1286,7 +1283,7 @@ button {
   align-items: center;
   gap: 4px;
   padding: 4px;
-  background: var(--legacy-card);
+  background: var(--card);
   border: 1px solid var(--line);
   border-radius: 999px;
 }
@@ -1297,7 +1294,7 @@ button {
   min-height: 30px;
   border: 0;
   background: transparent;
-  color: var(--legacy-muted);
+  color: var(--muted);
   border-radius: 999px;
   padding: 0 10px;
   font-size: 12px;
@@ -1309,7 +1306,7 @@ button {
   background: #f4f4f2;
 }
 .period-stepper .period-today {
-  color: var(--legacy-accent);
+  color: var(--accent);
 }
 
 /* ---------- Lapak: pengelompokan per bulan (Tagihan, Komisi, Pengadaan, Pengeluaran) ---------- */
@@ -1382,7 +1379,7 @@ button {
   gap: 8px;
   padding: 10px 12px 12px;
   border: 1px solid #e5e9ee;
-  border-left: 3px solid var(--legacy-accent);
+  border-left: 3px solid var(--accent);
   border-radius: 12px;
   background: #fbfcfd;
 }
@@ -1390,7 +1387,7 @@ button {
   display: flex;
   align-items: center;
   gap: 10px;
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 12px;
 }
 .lapak-day-divider::after {
@@ -1415,7 +1412,7 @@ button {
   border-top: 2px solid #d8e0ea;
   border-bottom: 1px solid var(--line);
   background: #f7f9fc;
-  color: var(--legacy-muted);
+  color: var(--muted);
 }
 .lapak-day-table-divider strong {
   color: var(--ink);
@@ -1494,7 +1491,7 @@ button {
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: var(--legacy-card);
+  background: var(--card);
 }
 .sourcing-payment-slot > span {
   color: var(--faint);
@@ -1519,7 +1516,7 @@ button {
   overflow: hidden;
   border-radius: 18px;
   border: 1px solid var(--line);
-  background: var(--legacy-card);
+  background: var(--card);
 }
 .ledger-card.is-open {
   border-color: #dbe3ef;
@@ -1609,7 +1606,7 @@ button {
   border: 1px solid #e5e5e2;
   border-radius: 999px;
   background: #fff;
-  color: var(--legacy-accent);
+  color: var(--accent);
   font-size: 11.5px;
   font-weight: 700;
   cursor: pointer;
@@ -1678,7 +1675,7 @@ button {
   font-size: 11.5px;
 }
 .ledger-table td.ledger-date {
-  color: var(--legacy-muted);
+  color: var(--muted);
   white-space: nowrap;
 }
 .ledger-table td.ledger-amount {
@@ -1692,7 +1689,7 @@ button {
 .ledger-name small {
   display: block;
   margin-top: 3px;
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 11.5px;
   font-weight: 400;
   white-space: normal;
@@ -1733,7 +1730,7 @@ button {
   border: 1px solid #e7e7e4;
   border-radius: 8px;
   background: #fff;
-  color: var(--legacy-muted);
+  color: var(--muted);
   cursor: pointer;
 }
 .ledger-icon-button + .ledger-icon-button {
@@ -1741,7 +1738,7 @@ button {
 }
 .ledger-icon-button:hover:not(:disabled) {
   border-color: #cdd8e8;
-  color: var(--legacy-accent);
+  color: var(--accent);
   background: #f7f9fc;
 }
 .ledger-icon-button.is-danger:hover:not(:disabled) {
@@ -1761,7 +1758,7 @@ button {
 }
 .ledger-detail-note {
   margin: 0 0 12px;
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 12px;
   line-height: 1.6;
   max-width: 74ch;
@@ -1791,7 +1788,7 @@ button {
 }
 .ledger-history-date {
   min-width: 92px;
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-weight: 600;
 }
 .ledger-history-amount {
@@ -1804,7 +1801,7 @@ button {
   font-variant-numeric: tabular-nums;
 }
 .ledger-history small {
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 11.5px;
 }
 
@@ -1815,7 +1812,7 @@ button {
   gap: 12px;
   flex-wrap: wrap;
   margin-top: 16px;
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 12px;
 }
 .ledger-pagination > div {
@@ -1888,7 +1885,7 @@ button {
 }
 .ledger-line input:focus,
 .ledger-line select:focus {
-  border-color: var(--legacy-accent);
+  border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 .ledger-add-line {
@@ -1905,7 +1902,7 @@ button {
   border-radius: 14px;
   background: #fafaf8;
   font-size: 12px;
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-weight: 600;
 }
 .ledger-preview b {
@@ -2105,7 +2102,7 @@ button {
   font-weight: 700;
 }
 .welcome-row p:not(.eyebrow) {
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 14px;
   margin: 10px 0 0;
 }
@@ -2139,11 +2136,11 @@ button {
 
 .range-select {
   height: 48px;
-  background: var(--legacy-card);
+  background: var(--card);
   border: 1px solid var(--line);
   border-radius: 999px;
   padding: 0 18px;
-  color: var(--legacy-muted);
+  color: var(--muted);
   display: flex;
   align-items: center;
   gap: 9px;
@@ -2179,7 +2176,7 @@ button {
   height: 48px;
   padding: 0 24px;
   color: #fff;
-  background: var(--legacy-accent);
+  background: var(--accent);
   box-shadow: 0 8px 18px rgba(28, 58, 110, 0.25);
 }
 .primary-button:hover {
@@ -2206,12 +2203,12 @@ button {
   height: 48px;
   padding: 0 20px;
   border: 1px solid var(--line);
-  background: var(--legacy-card);
-  color: var(--legacy-muted);
+  background: var(--card);
+  color: var(--muted);
   box-shadow: var(--shadow);
 }
 .secondary-outline-button:hover {
-  color: var(--legacy-accent);
+  color: var(--accent);
 }
 
 /* ---------- Stat cards ---------- */
@@ -2226,7 +2223,7 @@ button {
   padding: 22px 22px 20px;
   border-radius: 26px;
   border: 1px solid var(--line);
-  background: var(--legacy-card);
+  background: var(--card);
   box-shadow: var(--shadow);
 }
 .stat-card.primary {
@@ -2239,7 +2236,7 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 12.5px;
   font-weight: 600;
 }
@@ -2328,7 +2325,7 @@ button {
   border: 1px solid var(--line);
   border-radius: 24px;
   padding: 22px;
-  background: var(--legacy-card);
+  background: var(--card);
   box-shadow: var(--shadow);
   color: var(--ink);
   text-align: left;
@@ -2364,14 +2361,14 @@ button {
   align-items: center;
   justify-content: center;
   border-radius: 14px;
-  color: var(--legacy-accent);
+  color: var(--accent);
   background: var(--accent-soft);
 }
 .workspace-entry-link {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  color: var(--legacy-accent);
+  color: var(--accent);
   font-size: 11.5px;
   font-weight: 800;
 }
@@ -2385,7 +2382,7 @@ button {
   max-width: 42ch;
   min-height: 38px;
   margin: 7px 0 20px;
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 12.5px;
   line-height: 1.55;
 }
@@ -2428,7 +2425,7 @@ button {
   margin-bottom: 0;
 }
 .panel {
-  background: var(--legacy-card);
+  background: var(--card);
   border: 1px solid var(--line);
   border-radius: 26px;
   padding: 24px;
@@ -2450,8 +2447,8 @@ button {
 .select-button,
 .filter-button {
   border: 1px solid var(--line);
-  background: var(--legacy-card);
-  color: var(--legacy-muted);
+  background: var(--card);
+  color: var(--muted);
   border-radius: 999px;
   padding: 10px 16px;
   display: flex;
@@ -2505,7 +2502,7 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  color: var(--legacy-accent);
+  color: var(--accent);
   border: 0;
   background: transparent;
   padding: 0;
@@ -2549,7 +2546,7 @@ button {
   display: flex;
   gap: 18px;
   margin-top: 24px;
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 12px;
   font-weight: 600;
 }
@@ -2565,7 +2562,7 @@ button {
   display: inline-block;
 }
 .legend-profit {
-  background: var(--legacy-accent);
+  background: var(--accent);
 }
 .legend-cost {
   background: #dfe2e6;
@@ -2607,7 +2604,7 @@ button {
   min-height: 10px;
 }
 .profit-bar {
-  background: var(--legacy-accent);
+  background: var(--accent);
 }
 .cost-bar {
   background: #dfe2e6;
@@ -2627,7 +2624,7 @@ button {
 .cash-total span,
 .cash-total small {
   display: block;
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 12px;
 }
 .cash-total strong {
@@ -2663,7 +2660,7 @@ button {
   flex: 0 0 auto;
 }
 .wallet-dot.navy {
-  background: var(--legacy-accent);
+  background: var(--accent);
 }
 .wallet-dot.blue {
   background: #6b87b5;
@@ -2753,7 +2750,7 @@ th {
   border-bottom: 1px solid var(--line);
 }
 td {
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 12.5px;
   padding: 14px 10px;
   border-bottom: 1px solid #f4f4f2;
@@ -2768,7 +2765,7 @@ td strong {
   font-weight: 600;
 }
 .record-id {
-  color: var(--legacy-accent);
+  color: var(--accent);
   font-weight: 700;
   font-size: 12px;
 }
@@ -2802,7 +2799,7 @@ td strong {
 }
 .status-berjalan,
 .status-diproses {
-  color: var(--legacy-accent);
+  color: var(--accent);
   background: var(--accent-soft);
 }
 .status-tercatat {
@@ -2836,7 +2833,7 @@ td strong {
   min-height: 100%;
 }
 .panel-icon {
-  color: var(--legacy-accent);
+  color: var(--accent);
 }
 .operation-highlight {
   background: #f7f7f5;
@@ -2846,13 +2843,13 @@ td strong {
 }
 .operation-highlight strong {
   font-size: 38px;
-  color: var(--legacy-accent);
+  color: var(--accent);
   letter-spacing: -1.6px;
   display: block;
   font-weight: 700;
 }
 .operation-highlight span {
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 12px;
   display: block;
 }
@@ -2875,7 +2872,7 @@ td strong {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--legacy-accent);
+  background: var(--accent);
 }
 .operation-foot {
   display: flex;
@@ -2885,7 +2882,7 @@ td strong {
   margin-top: 10px;
 }
 .operation-foot strong {
-  color: var(--legacy-accent);
+  color: var(--accent);
 }
 .stock-alert {
   display: flex;
@@ -2900,7 +2897,7 @@ td strong {
   align-items: center;
   justify-content: center;
   background: var(--accent-soft);
-  color: var(--legacy-accent);
+  color: var(--accent);
   border-radius: 50%;
   font-size: 20px;
   font-weight: 800;
@@ -2928,11 +2925,11 @@ td strong {
 .stock-items span {
   display: flex;
   justify-content: space-between;
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 12.5px;
 }
 .stock-items b {
-  color: var(--legacy-accent);
+  color: var(--accent);
 }
 .resto-dashboard-foot {
   margin-top: 16px;
@@ -2954,7 +2951,7 @@ td strong {
   display: block;
 }
 .dashboard-quick-stats span {
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 12px;
 }
 .dashboard-quick-stats strong {
@@ -2986,7 +2983,7 @@ td strong {
   border: 0;
 }
 .attention-row:hover .attention-copy strong {
-  color: var(--legacy-accent);
+  color: var(--accent);
 }
 .attention-row > svg {
   color: var(--faint);
@@ -3001,7 +2998,7 @@ td strong {
   justify-content: center;
 }
 .navy-bg {
-  color: var(--legacy-accent);
+  color: var(--accent);
   background: var(--accent-soft);
 }
 .blue-bg {
@@ -3009,7 +3006,7 @@ td strong {
   background: #eef2f8;
 }
 .light-bg {
-  color: var(--legacy-muted);
+  color: var(--muted);
   background: #f4f4f2;
 }
 .attention-copy {
@@ -3149,7 +3146,7 @@ td strong {
   flex: 0 0 auto;
   border-radius: 12px;
   background: #eff3f8;
-  color: var(--legacy-accent);
+  color: var(--accent);
 }
 .global-search-result-copy {
   display: flex;
@@ -3246,7 +3243,7 @@ td strong {
   align-items: flex-start;
 }
 .modal-copy {
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 13px;
   line-height: 1.6;
   margin: 10px 0 22px;
@@ -3266,7 +3263,7 @@ td strong {
   padding: 14px 16px;
   border-radius: 20px;
   text-align: left;
-  color: var(--legacy-muted);
+  color: var(--muted);
 }
 .quick-options button:hover {
   background: #f9f9f7;
@@ -3279,7 +3276,7 @@ td strong {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--legacy-accent);
+  color: var(--accent);
   background: var(--accent-soft);
   flex: 0 0 auto;
 }
@@ -3442,11 +3439,11 @@ td strong {
 .form-field input:focus,
 .form-field select:focus,
 .form-field textarea:focus {
-  border-color: var(--legacy-accent);
+  border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 .form-field input[readonly] {
-  color: var(--legacy-muted);
+  color: var(--muted);
   background: #f1f1ef;
   cursor: default;
 }
@@ -3471,7 +3468,7 @@ td strong {
   height: 17px;
   margin: 0;
   padding: 0;
-  accent-color: var(--legacy-accent);
+  accent-color: var(--accent);
 }
 .stock-toggle span {
   font-size: 12px;
@@ -3537,7 +3534,7 @@ td strong {
   font-weight: 700;
 }
 .workspace-page-head p:not(.eyebrow) {
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 14px;
   margin: 10px 0 0;
 }
@@ -3553,7 +3550,7 @@ td strong {
   margin-bottom: 16px;
 }
 .resource-stat {
-  background: var(--legacy-card);
+  background: var(--card);
   border: 1px solid var(--line);
   border-radius: 26px;
   padding: 22px;
@@ -3561,7 +3558,7 @@ td strong {
 }
 .resource-stat > span {
   display: block;
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 12.5px;
   font-weight: 600;
 }
@@ -3591,7 +3588,7 @@ td strong {
   font-size: 12px;
 }
 .resource-primary-cell {
-  color: var(--legacy-accent);
+  color: var(--accent);
   font-weight: 700;
 }
 .clickable-row {
@@ -3641,7 +3638,7 @@ td strong {
   color: var(--ink);
 }
 .invoice-hint {
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 12px;
   line-height: 1.65;
 }
@@ -3654,7 +3651,7 @@ td strong {
   border-color: #c06555;
 }
 .invoice-field :disabled {
-  color: var(--legacy-muted);
+  color: var(--muted);
   background: #efefed;
 }
 .invoice-lines {
@@ -3687,7 +3684,7 @@ td strong {
   font-size: 13px;
 }
 .invoice-line-total span {
-  color: var(--legacy-muted);
+  color: var(--muted);
 }
 .invoice-summary {
   position: sticky;
@@ -3708,7 +3705,7 @@ td strong {
 }
 .invoice-summary dt,
 .invoice-document-totals dt {
-  color: var(--legacy-muted);
+  color: var(--muted);
 }
 .invoice-summary dd,
 .invoice-document-totals dd {
@@ -3724,7 +3721,7 @@ td strong {
 }
 .invoice-grand-total dt,
 .invoice-grand-total dd {
-  color: var(--legacy-accent);
+  color: var(--accent);
   font-weight: 700;
 }
 .invoice-form-actions {
@@ -3744,7 +3741,7 @@ td strong {
   justify-content: space-between;
   gap: 6px;
   line-height: 1.6;
-  color: var(--legacy-muted);
+  color: var(--muted);
 }
 .invoice-stock-preview span {
   color: var(--ink);
@@ -3778,7 +3775,7 @@ td strong {
   align-items: center;
   gap: 10px;
   font-size: 12px;
-  color: var(--legacy-muted);
+  color: var(--muted);
 }
 .invoice-status-filter select {
   border: 1px solid var(--line);
@@ -3789,7 +3786,7 @@ td strong {
 }
 .invoice-cell-note {
   display: block;
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 11px;
   margin-top: 6px;
 }
@@ -3815,12 +3812,12 @@ td strong {
   overflow-wrap: anywhere;
 }
 .invoice-brand {
-  color: var(--legacy-accent);
+  color: var(--accent);
   font-size: 26px;
   letter-spacing: -1px;
 }
 .invoice-document-head p {
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 12px;
   margin: 8px 0 0;
 }
@@ -3837,7 +3834,7 @@ td strong {
   overflow-wrap: anywhere;
 }
 .invoice-document-meta span {
-  color: var(--legacy-muted);
+  color: var(--muted);
   margin-bottom: 8px;
   font-size: 12px;
 }
@@ -4013,7 +4010,7 @@ td strong {
 .resto-tabs button {
   border: 0;
   background: transparent;
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 12.5px;
   font-weight: 600;
   padding: 9px 16px;
@@ -4025,7 +4022,7 @@ td strong {
 }
 .resto-tabs button.active {
   background: #fff;
-  color: var(--legacy-accent);
+  color: var(--accent);
   box-shadow: var(--shadow);
 }
 .resto-toolbar {
@@ -4062,7 +4059,7 @@ td strong {
   border: 0;
   border-radius: 999px;
   background: var(--accent-soft);
-  color: var(--legacy-accent);
+  color: var(--accent);
   font-size: 12px;
   font-weight: 600;
 }
@@ -4092,7 +4089,7 @@ td strong {
 }
 .tab-note {
   margin: 0 0 14px;
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 12.5px;
   line-height: 1.6;
 }
@@ -4130,7 +4127,7 @@ td strong {
   justify-content: space-between;
   gap: 12px;
   padding: 14px 4px 0;
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 12.5px;
 }
 .pager > div {
@@ -4147,14 +4144,14 @@ td strong {
   border: 1px solid var(--line);
   border-radius: 50%;
   background: #fff;
-  color: var(--legacy-muted);
+  color: var(--muted);
 }
 .pager button:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
 .pager button:not(:disabled):hover {
-  color: var(--legacy-accent);
+  color: var(--accent);
 }
 @media (max-width: 1100px) {
   .resource-stats-4,
@@ -4848,7 +4845,7 @@ td strong {
   }
   .batch-list-table td.batch-table-date {
     grid-column: 1 / -1;
-    color: var(--legacy-accent);
+    color: var(--accent);
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.02em;
@@ -5092,7 +5089,7 @@ td strong {
 }
 .invoice-overview-top > div:first-child > span {
   display: block;
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 12.5px;
   font-weight: 600;
 }
@@ -5109,7 +5106,7 @@ td strong {
   display: flex;
   align-items: center;
   gap: 10px;
-  color: var(--legacy-accent);
+  color: var(--accent);
   flex-shrink: 0;
 }
 .invoice-overview-count > svg {
@@ -5125,7 +5122,7 @@ td strong {
   line-height: 1;
 }
 .invoice-overview-count small {
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 11px;
 }
 .invoice-overview-bar {
@@ -5186,7 +5183,7 @@ td strong {
 .invoice-overview-stats small {
   display: block;
   margin-top: 6px;
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 12px;
 }
 .invoice-overview-stats strong {
@@ -5294,7 +5291,7 @@ button.metric-card {
   cursor: pointer;
 }
 .metric-card.is-link:hover {
-  border-color: var(--legacy-accent);
+  border-color: var(--accent);
 }
 .metric-head {
   display: flex;
@@ -5317,7 +5314,7 @@ button.metric-card {
   height: 32px;
   border-radius: 10px;
   background: var(--accent-soft);
-  color: var(--legacy-accent);
+  color: var(--accent);
   flex-shrink: 0;
 }
 .internal-tag {
@@ -5337,7 +5334,7 @@ button.metric-card {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 11.5px;
   font-weight: 600;
 }
@@ -5380,7 +5377,7 @@ button.metric-card {
 }
 .chart-kicker {
   margin: 0;
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 12px;
   font-weight: 700;
 }
@@ -5415,14 +5412,14 @@ button.metric-card {
   width: 100%;
   max-width: 34px;
   border-radius: 8px 8px 3px 3px;
-  background: var(--legacy-accent);
+  background: var(--accent);
 }
 .mini-bar small {
   color: var(--faint);
   font-size: 10.5px;
 }
 .mini-bar-value {
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 10px;
   font-weight: 700;
   white-space: nowrap;
@@ -5478,7 +5475,7 @@ button.metric-card {
   justify-content: space-between;
   gap: 12px;
   font-size: 12.5px;
-  color: var(--legacy-muted);
+  color: var(--muted);
 }
 .cost-list b {
   color: var(--ink);
@@ -5494,7 +5491,7 @@ button.metric-card {
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: var(--legacy-accent);
+  background: var(--accent);
 }
 .summary-list {
   display: flex;
@@ -5519,7 +5516,7 @@ button.metric-card {
   justify-content: space-between;
   gap: 12px;
   font-size: 12.5px;
-  color: var(--legacy-muted);
+  color: var(--muted);
 }
 .summary-row > span {
   display: flex;
@@ -5592,14 +5589,14 @@ button.metric-card {
 }
 .sort-button svg.on {
   opacity: 1;
-  color: var(--legacy-accent);
+  color: var(--accent);
 }
 .report-foot {
   display: flex;
   justify-content: space-between;
   gap: 12px;
   padding: 14px 10px 0;
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 12.5px;
 }
 .report-foot b {
@@ -5705,7 +5702,7 @@ button.metric-card {
   border-radius: 8px;
   border: 1px solid #cfdcf0;
   background: var(--accent-soft);
-  color: var(--legacy-accent);
+  color: var(--accent);
   font-size: 11.5px;
   font-weight: 700;
 }
@@ -5716,17 +5713,17 @@ button.metric-card {
   line-height: 1.35;
 }
 .margin-cell b {
-  color: var(--legacy-accent);
+  color: var(--accent);
   font-size: 12.5px;
 }
 .margin-cell small {
-  color: var(--legacy-accent);
+  color: var(--accent);
   opacity: 0.75;
   font-size: 10.5px;
 }
 .invoice-scale-margin dt,
 .invoice-scale-margin dd {
-  color: var(--legacy-accent);
+  color: var(--accent);
 }
 .side-heading {
   display: flex;
@@ -5773,7 +5770,7 @@ button.metric-card {
   display: flex;
   justify-content: space-between;
   gap: 14px;
-  color: var(--legacy-muted);
+  color: var(--muted);
 }
 .side-rows b {
   color: var(--ink);
@@ -5786,7 +5783,7 @@ button.metric-card {
 }
 .side-rows .muted-row b {
   font-weight: 600;
-  color: var(--legacy-muted);
+  color: var(--muted);
 }
 .side-card {
   padding: 14px;
@@ -5811,7 +5808,7 @@ button.metric-card {
   gap: 12px;
 }
 .side-balance > div:first-child > span {
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 12px;
   font-weight: 700;
 }
@@ -5861,7 +5858,7 @@ button.metric-card {
   border-radius: 14px;
   border: 1px solid #cfdcf0;
   background: var(--accent-soft);
-  color: var(--legacy-accent);
+  color: var(--accent);
   font-size: 12px;
   font-weight: 700;
 }
@@ -5969,7 +5966,7 @@ button.metric-card {
   padding: 2px 8px;
   border-radius: 999px;
   background: #f4f4f2;
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 10.5px;
   font-weight: 700;
 }
@@ -6015,7 +6012,7 @@ button.metric-card {
 }
 .ie-customer-card p {
   font-weight: 500;
-  color: var(--legacy-muted);
+  color: var(--muted);
 }
 .ie-empty {
   display: flex;
@@ -6044,7 +6041,7 @@ button.metric-card {
 .ie-empty p {
   max-width: 300px;
   margin: 0 0 10px;
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 12.5px;
   line-height: 1.6;
 }
@@ -6105,7 +6102,7 @@ button.metric-card {
 }
 .ie-table td select:focus,
 .ie-table td input:focus {
-  border-color: var(--legacy-accent);
+  border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 .ie-table td [aria-invalid="true"] {
@@ -6137,7 +6134,7 @@ button.metric-card {
 .ie-unit {
   display: inline-block;
   padding-top: 11px;
-  color: var(--legacy-muted);
+  color: var(--muted);
 }
 .ie-dash {
   color: #c9c9c4;
@@ -6162,7 +6159,7 @@ button.metric-card {
   font-variant-numeric: tabular-nums;
 }
 .ie-subtotal small {
-  color: var(--legacy-accent);
+  color: var(--accent);
   font-weight: 600;
 }
 .ie-row-actions {
@@ -6177,11 +6174,11 @@ button.metric-card {
 }
 .ie-scale.is-active {
   background: var(--accent-soft);
-  color: var(--legacy-accent);
+  color: var(--accent);
 }
 .ie-scale:hover {
   background: var(--accent-soft);
-  color: var(--legacy-accent);
+  color: var(--accent);
 }
 .ie-table tr.ie-scale-row td {
   padding: 0 10px 12px;
@@ -6205,7 +6202,7 @@ button.metric-card {
 .ie-scale-editor label span {
   display: block;
   margin-bottom: 4px;
-  color: var(--legacy-accent);
+  color: var(--accent);
   font-size: 10px;
   font-weight: 700;
 }
@@ -6216,7 +6213,7 @@ button.metric-card {
 }
 .ie-scale-editor p {
   margin: 0 0 8px;
-  color: var(--legacy-accent);
+  color: var(--accent);
   font-size: 12px;
   font-weight: 700;
   text-align: left;
@@ -6245,7 +6242,7 @@ button.metric-card {
 }
 .ie-total span {
   display: block;
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 12px;
   font-weight: 600;
 }
@@ -6458,7 +6455,7 @@ button.metric-card {
   border: 1px dashed #cfcfca;
   border-radius: 14px;
   background: #fafaf8;
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 12.5px;
   line-height: 1.6;
 }
@@ -6506,7 +6503,7 @@ button.metric-card {
 }
 .ie-cost-item select:focus,
 .ie-cost-item input:focus {
-  border-color: var(--legacy-accent);
+  border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 .ie-cost-item [aria-invalid="true"] {
@@ -6568,7 +6565,7 @@ button.metric-card {
 }
 .settings-main textarea:focus {
   outline: 0;
-  border-color: var(--legacy-accent);
+  border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 .settings-main input.mono,
@@ -6583,7 +6580,7 @@ button.metric-card {
 }
 .settings-preview > p {
   margin: 6px 0 0;
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 12px;
   line-height: 1.6;
 }
@@ -6620,7 +6617,7 @@ button.metric-card {
   word-break: break-all;
 }
 .settings-bank small {
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 11.5px;
 }
 .settings-aside .side-title {
@@ -6704,7 +6701,7 @@ button.metric-card {
   padding: 8px;
   border: 1px solid var(--line);
   border-radius: 18px;
-  background: var(--legacy-card);
+  background: var(--card);
   box-shadow: 0 18px 40px rgba(20, 30, 50, 0.16);
 }
 .account-dropdown-head {
@@ -6752,7 +6749,7 @@ button.metric-card {
   background: var(--canvas);
 }
 .auth-loading {
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 13px;
 }
 .auth-card {
@@ -6761,7 +6758,7 @@ button.metric-card {
   padding: 32px;
   border: 1px solid var(--line);
   border-radius: 28px;
-  background: var(--legacy-card);
+  background: var(--card);
   box-shadow: var(--shadow);
 }
 .auth-brand {
@@ -6789,7 +6786,7 @@ button.metric-card {
 }
 .auth-lead {
   margin: 8px 0 20px;
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 13px;
   line-height: 1.6;
 }
@@ -6807,13 +6804,13 @@ button.metric-card {
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: var(--legacy-muted);
+  color: var(--muted);
   font-size: 13px;
   font-weight: 700;
 }
 .auth-tabs button.active {
   background: #fff;
-  color: var(--legacy-accent);
+  color: var(--accent);
   box-shadow: 0 2px 8px rgba(20, 30, 50, 0.08);
 }
 .auth-field {
@@ -6837,7 +6834,7 @@ button.metric-card {
   font-size: 14px;
 }
 .auth-field input:focus {
-  border-color: var(--legacy-accent);
+  border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 .auth-field input[aria-invalid="true"] {
@@ -6862,7 +6859,7 @@ button.metric-card {
   border: 0;
   border-radius: 10px;
   background: transparent;
-  color: var(--legacy-muted);
+  color: var(--muted);
 }
 .auth-eye:hover {
   background: #f1f1ef;
@@ -6926,7 +6923,7 @@ button.metric-card {
   text-overflow: ellipsis;
 }
 .combobox > input[role="combobox"]:focus {
-  border-color: var(--legacy-accent);
+  border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 .combobox > input[role="combobox"]:disabled {
@@ -6990,7 +6987,7 @@ button.metric-card {
   background: var(--accent-soft);
 }
 .combobox-list li[aria-selected="true"] {
-  color: var(--legacy-accent);
+  color: var(--accent);
   font-weight: 700;
 }
 .combobox-list li.combobox-empty {

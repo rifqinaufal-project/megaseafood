@@ -181,26 +181,6 @@ export function periodLabel(period: LapakPeriod, anchor: string): string {
 export const inRange = (date: string, range: DateRange | null) =>
   !range || (date >= range.from && date <= range.to);
 
-/** Geser anchor satu periode ke depan (+1) atau ke belakang (-1). "Semua" tidak punya anchor, jadi tidak digeser. */
-export function stepPeriodAnchor(period: LapakPeriod, anchor: string, direction: -1 | 1): string {
-  if (period === "Harian") return shiftDays(anchor, direction);
-  if (period === "Mingguan") return shiftDays(anchor, direction * 7);
-  if (period === "Bulanan") return shiftMonths(anchor, direction);
-  return anchor;
-}
-
-/** Membaca `?periode=` dari URL. Nilai tidak dikenal jatuh ke "Harian", sesuai default halaman. */
-export function parsePeriodParam(value: string | null | undefined): LapakPeriod {
-  return (LAPAK_PERIODS as readonly string[]).includes(value ?? "")
-    ? (value as LapakPeriod)
-    : "Harian";
-}
-
-/** Membaca `?tanggal=` dari URL dalam format YYYY-MM-DD. */
-export function isDateParam(value: string | null | undefined): value is string {
-  return /^\d{4}-\d{2}-\d{2}$/.test(value ?? "");
-}
-
 export type MonthGroup<T> = {
   key: string;
   label: string;

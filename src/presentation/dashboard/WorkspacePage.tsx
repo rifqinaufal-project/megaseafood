@@ -30,16 +30,6 @@ import {
 } from "@/src/domain/business-state";
 import type { BusinessCommands } from "@/src/application/use-cases/business-commands";
 import { receiptOutstanding } from "@/src/domain/business-integrity";
-import { asMoney, asNumber, validateFormItem } from "@/src/domain/form-input";
-import {
-  sourcingOutstanding,
-  sourcingPaid,
-  sourcingTotals,
-} from "@/src/domain/sourcing";
-import {
-  commissionSummary,
-  lapakExpenseSummary,
-} from "@/src/domain/lapak-summary";
 import { resolveWorkspacePage } from "@/src/presentation/dashboard/workspace-routing";
 import {
   groupByDay,
@@ -98,6 +88,9 @@ type FormValue = Record<string, string>;
 type EditRecord = { page: string; id: string };
 
 const money = (amount: number) => `Rp ${formatRupiah(amount)}`;
+const asNumber = (value: string) => Number(value) || 0;
+const asMoney = (value: string) =>
+  Number(value.replace(/\./g, "").replace(",", ".")) || 0;
 const moneyFields = new Set([
   "amount",
   "unitCost",
@@ -421,12 +414,33 @@ function ModalForm({
     (supplier) => supplier.status === "ACTIVE",
   );
 
-  const validateItem = (item: FormValue) =>
-    validateFormItem(
-      page,
-      item,
-      batches.some((candidate) => candidate.id === item.batchId),
-    );
+  const validateItem = (item: FormValue) => {
+    const needsBatch = ["Commission", "Expenses"].includes(page);
+    const batch = batches.find((candidate) => candidate.id === item.batchId);
+    if (needsBatch && !batch) return "Pilih batch Lapak yang tersedia";
+    if (
+      page === "Commission" &&
+      (!item.partner?.trim() || asMoney(item.amount || "") === 0)
+    )
+      return "Partner dan jumlah komisi wajib diisi; komisi boleh positif atau negatif";
+    if (
+      page === "Expenses" &&
+      (!item.expenseName?.trim() || asMoney(item.amount || "") <= 0)
+    )
+      return "Nama dan jumlah pengeluaran wajib diisi";
+    if (
+      page === "Sourcing & Bengkelan" &&
+      (!item.name?.trim() ||
+        !item.type?.trim() ||
+        asNumber(item.weight || "0") <= 0 ||
+        asMoney(item.price || "") <= 0 ||
+        asMoney(item.payment1 || "") < 0 ||
+        asMoney(item.payment2 || "") < 0 ||
+        asMoney(item.payment3 || "") < 0)
+    )
+      return "Nama, jenis, bobot, dan harga pengadaan wajib valid";
+    return null;
+  };
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -1945,7 +1959,10 @@ function SourcingWorkspacePage({
     (item) => item.date,
     (item) => item.total,
   ).map((month) => {
-    const paid = month.items.reduce((sum, item) => sum + sourcingPaid(item), 0);
+    const paid = month.items.reduce(
+      (sum, item) => sum + item.payment1 + item.payment2 + item.payment3,
+      0,
+    );
     return {
       ...month,
       days: groupByDay(
@@ -1957,7 +1974,12 @@ function SourcingWorkspacePage({
       outstanding: month.total - paid,
     };
   });
-  const { total, paid, outstanding } = sourcingTotals(rows);
+  const total = rows.reduce((sum, item) => sum + item.total, 0);
+  const paid = rows.reduce(
+    (sum, item) => sum + item.payment1 + item.payment2 + item.payment3,
+    0,
+  );
+  const outstanding = total - paid;
   const beginPayment = (
     item: BusinessState["sourcings"][number],
     paymentNumber: 1 | 2 | 3,
@@ -2200,8 +2222,9 @@ function SourcingWorkspacePage({
                           </td>
                         </tr>
                         {day.items.map((item) => {
-                          const itemPaid = sourcingPaid(item);
-                          const itemOutstanding = sourcingOutstanding(item);
+                          const itemPaid =
+                            item.payment1 + item.payment2 + item.payment3;
+                          const itemOutstanding = item.total - itemPaid;
                           return (
                             <Fragment key={item.id}>
                               <tr>
@@ -2346,46 +2369,56 @@ function LapakSummaryCards({
   const cards =
     page === "Commission"
       ? (() => {
-          const summary = commissionSummary(state.commissions, range);
+          const commissions = state.commissions.filter((item) =>
+            inRange(item.date, range),
+          );
+          const total = commissions.reduce((sum, item) => sum + item.amount, 0);
+          const partners = new Set(
+            commissions.map((item) => item.partner.trim()).filter(Boolean),
+          ).size;
           return [
             {
               label: "Total komisi",
-              value: money(summary.total),
+              value: money(total),
               detail: range
-                ? `${summary.count} catatan pada periode ini`
-                : `${summary.count} catatan tercatat`,
+                ? `${commissions.length} catatan pada periode ini`
+                : `${commissions.length} catatan tercatat`,
             },
             {
               label: "Partner penerima",
-              value: summary.partners.toLocaleString("id-ID"),
+              value: partners.toLocaleString("id-ID"),
               detail: "partner unik pada data komisi",
             },
             {
               label: "Rata-rata komisi",
-              value: money(summary.average),
+              value: money(commissions.length ? total / commissions.length : 0),
               detail: "nilai rata-rata per catatan",
             },
           ];
         })()
       : page === "Expenses"
         ? (() => {
-            const summary = lapakExpenseSummary(state.lapakExpenses, range);
+            const expenses = state.lapakExpenses.filter((item) =>
+              inRange(item.date, range),
+            );
+            const total = expenses.reduce((sum, item) => sum + item.amount, 0);
+            const batches = new Set(expenses.map((item) => item.batchId)).size;
             return [
               {
                 label: "Total pengeluaran",
-                value: money(summary.total),
+                value: money(total),
                 detail: range
-                  ? `${summary.count} catatan pada periode ini`
-                  : `${summary.count} catatan tercatat`,
+                  ? `${expenses.length} catatan pada periode ini`
+                  : `${expenses.length} catatan tercatat`,
               },
               {
                 label: "Batch terdampak",
-                value: summary.batches.toLocaleString("id-ID"),
+                value: batches.toLocaleString("id-ID"),
                 detail: "batch dengan biaya tercatat",
               },
               {
                 label: "Rata-rata biaya",
-                value: money(summary.average),
+                value: money(expenses.length ? total / expenses.length : 0),
                 detail: "nilai rata-rata per catatan",
               },
             ];

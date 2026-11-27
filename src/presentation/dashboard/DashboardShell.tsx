@@ -47,16 +47,6 @@ import {
   topProfitBatches,
 } from "@/src/domain/lapak-dashboard";
 import {
-  commissionTotalForBatch,
-  expenseTotalForBatch,
-  lapakPeriodTotals,
-} from "@/src/domain/lapak-totals";
-import {
-  invoiceRevenueTotal,
-  unpaidInvoiceReceivable,
-  unpaidInvoices,
-} from "@/src/domain/resto-summary";
-import {
   dayMonthLabel,
   groupByDay,
   groupByMonth,
@@ -192,8 +182,16 @@ function LapakDashboard({
   const sourcings = business.sourcings.filter((item) => inPeriod(item.date));
   const sales = business.lapakSales.filter((item) => inPeriod(item.date));
   const expenses = business.lapakExpenses.filter((item) => inPeriod(item.date));
-  const { commissionTotal, salesTotal, sourcingTotal, expenseTotal } =
-    lapakPeriodTotals({ commissions, sales, sourcings, expenses });
+  const commissionTotal = commissions.reduce(
+    (sum, item) => sum + item.amount,
+    0,
+  );
+  const salesTotal = sales.reduce(
+    (sum, item) => sum + (item.kind === "KREDIT" ? item.amount : 0),
+    0,
+  );
+  const sourcingTotal = sourcings.reduce((sum, item) => sum + item.total, 0);
+  const expenseTotal = expenses.reduce((sum, item) => sum + item.amount, 0);
   const batchIds = [
     ...new Set(
       // Sales are standalone, so only commission and expense records mark a batch as used.
@@ -365,8 +363,12 @@ function LapakDashboard({
                   .flatMap((day) => day.items)
                   .map((batch) => {
                     const batchId = batch.id;
-                     const batchCommission = commissionTotalForBatch(commissions, batch);
-                     const batchCosts = expenseTotalForBatch(expenses, batch);
+                    const batchCommission = commissions
+                      .filter((item) => item.batchId === batchId)
+                      .reduce((sum, item) => sum + item.amount, 0);
+                    const batchCosts = expenses
+                      .filter((item) => item.batchId === batchId)
+                      .reduce((sum, item) => sum + item.amount, 0);
                     return (
                       <button
                         className="batch-dashboard-row"
@@ -634,8 +636,13 @@ function OverviewWorkspaceCards({
       (sum, item) => sum + (item.kind === "KREDIT" ? item.amount : 0),
       0,
     );
-  const restoRevenue = invoiceRevenueTotal(business.invoices);
-  const outstandingInvoices = unpaidInvoices(business.invoices).length;
+  const restoRevenue = business.invoices.reduce(
+    (sum, invoice) => sum + invoice.total,
+    0,
+  );
+  const outstandingInvoices = business.invoices.filter(
+    (invoice) => invoice.outstandingAmount > 0,
+  ).length;
 
   return (
     <section
@@ -727,14 +734,19 @@ function OverviewAttentionPanel({
   business: BusinessState;
   onNavigate: NavigateTarget;
 }) {
-  const outstandingInvoices = unpaidInvoices(business.invoices);
+  const outstandingInvoices = business.invoices.filter(
+    (invoice) => invoice.outstandingAmount > 0,
+  );
   const lowStockProducts = business.products.filter(
     (product) =>
       product.status === "ACTIVE" &&
       product.trackStock !== false &&
       product.stockBalance <= product.minimumStock,
   );
-  const totalReceivables = unpaidInvoiceReceivable(outstandingInvoices);
+  const totalReceivables = outstandingInvoices.reduce(
+    (sum, invoice) => sum + invoice.outstandingAmount,
+    0,
+  );
   const items = [
     {
       title: outstandingInvoices.length
