@@ -11,8 +11,8 @@
     --resto-ink: #f7f7f7;
     --resto-muted-ink: #b3b3b3;
     --resto-faint: #929292;
-    --resto-accent: #1f4f8f;
-    --resto-accent-soft: #223c5a;
+    --resto-accent: #080808;
+    --resto-accent-soft: #292929;
     --resto-green: #83d7b6;
     --resto-success-surface: #1f3b34;
     --resto-success-border: #31594e;
@@ -1296,5 +1296,252 @@
   html[data-dashboard-theme="light"] .dashboard-night.dashboard-charcoal-overlay .production-summary {
     background: var(--dashboard-accent-surface);
     border-color: var(--dashboard-accent-border);
+  }
+}
+
+/* Full Resto dashboard redesign: concise hierarchy and dedicated chart primitives. */
+.resto-minimal-dashboard { gap: 16px; }
+.resto-minimal-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding: 4px 0 8px; }
+.resto-minimal-header h1 { text-wrap: balance; }
+.resto-minimal-actions { display: flex; align-items: flex-end; gap: 8px; }
+.resto-minimal-actions .lapak-period-control { min-width: min(100%, 22rem); }
+.resto-minimal-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.resto-minimal-kpis .resto-dashboard-stat { padding: 16px; border: 1px solid color-mix(in srgb, var(--line) 65%, transparent); box-shadow: none; }
+.resto-minimal-kpis .lapak-tile-icon { width: 30px; height: 30px; margin-bottom: 10px; border-radius: 8px; }
+.resto-minimal-top-grid, .resto-minimal-lower-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(19rem, .85fr); gap: 8px; }
+.resto-minimal-lower-grid { grid-template-columns: minmax(0, 1.45fr) minmax(19rem, .85fr); }
+.resto-minimal-top-grid > .lapak-tile, .resto-minimal-lower-grid > .lapak-tile, .resto-minimal-operations { border: 1px solid color-mix(in srgb, var(--line) 65%, transparent); box-shadow: none; }
+.resto-minimal-chart-card, .resto-minimal-summary-card, .resto-minimal-stock-card, .resto-minimal-operations { padding: 20px; }
+.resto-minimal-section-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.resto-minimal-section-heading h2 { margin-top: 3px; font-size: 1.08rem; letter-spacing: -.025em; }
+.resto-minimal-section-heading p { max-width: 42ch; margin-top: 5px; color: var(--tile-muted); font-size: .75rem; }
+.resto-minimal-total-link { padding: 2px 0; border: 0; background: transparent; color: var(--ink); font-size: clamp(1.15rem, 2vw, 1.6rem); font-weight: 650; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.resto-minimal-total-link:hover { color: var(--accent); }
+.resto-minimal-chart-meta { display: flex; justify-content: space-between; gap: 10px; margin-top: 22px; color: var(--tile-muted); font-size: .7rem; }
+.resto-minimal-chart { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); align-items: end; gap: clamp(7px, 1.4vw, 15px); min-height: 224px; margin-top: 14px; padding: 0 2px; }
+.resto-minimal-chart-item { display: grid; grid-template-rows: 2.4rem 1fr 1.25rem; align-items: end; height: 224px; min-width: 0; text-align: center; }
+.resto-minimal-chart-item > strong { align-self: end; overflow: hidden; font-size: .64rem; line-height: 1.15; text-overflow: ellipsis; white-space: nowrap; }
+.resto-minimal-chart-track { position: relative; display: flex; align-items: flex-end; justify-content: center; height: 148px; overflow: hidden; border-bottom: 1px solid color-mix(in srgb, var(--tile-muted) 30%, transparent); background: repeating-linear-gradient(to bottom, transparent 0, transparent 48px, color-mix(in srgb, var(--tile-muted) 13%, transparent) 49px, transparent 50px); }
+.resto-minimal-chart-track::after { position: absolute; right: 0; bottom: 0; left: 0; height: 1px; background: color-mix(in srgb, var(--tile-muted) 30%, transparent); content: ""; }
+.resto-minimal-chart-track > i { z-index: 1; display: block; width: min(100%, 32px); min-height: 4px; border-radius: 7px 7px 2px 2px; background: var(--dashboard-chart-accent); transition: height .2s ease, filter .16s ease, transform .16s ease; }
+.resto-minimal-chart-track > i.is-negative { border-radius: 2px 2px 7px 7px; background: var(--dashboard-danger); }
+.resto-minimal-chart-item > small { align-self: center; overflow: hidden; color: var(--tile-muted); font-size: .64rem; text-overflow: ellipsis; white-space: nowrap; }
+.resto-minimal-chart-item:hover .resto-minimal-chart-track > i, .resto-minimal-chart-item:focus-within .resto-minimal-chart-track > i { filter: brightness(1.15); transform: scaleX(1.12); }
+.resto-minimal-summary-card .internal-tag { margin-top: 2px; }
+.resto-minimal-profit-value { display: block; margin-top: 28px; font-size: clamp(1.45rem, 2.6vw, 2rem); font-weight: 650; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+.resto-minimal-margin { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; padding: 10px 12px; border-radius: 10px; background: var(--tile-raised); color: var(--tile-muted); font-size: .75rem; }
+.resto-minimal-margin b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.resto-minimal-breakdown { display: grid; gap: 10px; margin-top: 18px; }
+.resto-minimal-breakdown .summary-row { padding-top: 9px; border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent); }
+.resto-minimal-stock-card .lapak-tile-icon { width: 30px; height: 30px; margin: 0; border-radius: 8px; background: var(--tile-raised); color: var(--accent); }
+.resto-minimal-stock-value { display: block; margin-top: 26px; font-size: clamp(1.35rem, 2.3vw, 1.8rem); font-weight: 650; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.resto-minimal-stock-list, .resto-minimal-operation-list, .resto-minimal-cost-list { display: grid; margin-top: 18px; }
+.resto-minimal-stock-list li, .resto-minimal-operation-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent); font-size: .74rem; }
+.resto-minimal-stock-list li span, .resto-minimal-operation-list li > span { min-width: 0; overflow-wrap: anywhere; }
+.resto-minimal-stock-list li b, .resto-minimal-operation-list li > b { flex: 0 0 auto; font-size: .72rem; font-variant-numeric: tabular-nums; text-align: right; }
+.resto-minimal-stock-list small { color: var(--tile-muted); font-weight: 400; }
+.resto-minimal-text-action { display: inline-flex; align-items: center; gap: 3px; padding: 4px 0; border: 0; background: transparent; color: var(--tile-muted); font-size: .72rem; }
+.resto-minimal-text-action:hover { color: var(--ink); }
+.resto-minimal-stock-card .resto-minimal-text-action { margin-top: 16px; }
+.resto-minimal-operations { margin-top: 0; }
+.resto-minimal-operation-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin-top: 18px; }
+.resto-minimal-operation-grid > section { min-width: 0; padding: 0 16px; border-left: 1px solid var(--dashboard-border); }
+.resto-minimal-operation-grid > section:first-child { padding-left: 0; border-left: 0; }
+.resto-minimal-operation-grid > section:last-child { padding-right: 0; }
+.resto-minimal-operation-grid section > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.resto-minimal-operation-grid h3 { font-size: .9rem; font-weight: 600; }
+.resto-minimal-operation-grid header p { margin-top: 4px; color: var(--tile-muted); font-size: .7rem; }
+.resto-minimal-operation-list li > span { display: grid; gap: 3px; }
+.resto-minimal-operation-list li > span small { color: var(--tile-muted); font-size: .66rem; }
+.resto-minimal-operation-list li > b { display: grid; justify-items: end; gap: 4px; }
+.resto-minimal-operation-list li > b em { font-style: normal; }
+.resto-minimal-cost-list { gap: 12px; }
+.resto-minimal-cost-list li > div:first-child { display: flex; justify-content: space-between; gap: 10px; font-size: .72rem; }
+.resto-minimal-cost-list li > div:first-child b { font-variant-numeric: tabular-nums; }
+.resto-minimal-cost-track { height: 7px; margin-top: 6px; overflow: hidden; border-radius: 99px; background: var(--tile-raised); }
+.resto-minimal-cost-track i { display: block; height: 100%; border-radius: inherit; background: var(--dashboard-chart-accent); }
+@media (max-width: 950px) {
+  .resto-minimal-header { align-items: flex-start; flex-direction: column; }
+  .resto-minimal-actions { width: 100%; justify-content: space-between; }
+  .resto-minimal-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .resto-minimal-top-grid, .resto-minimal-lower-grid { grid-template-columns: 1fr; }
+  .resto-minimal-operation-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 22px; }
+  .resto-minimal-operation-grid > section:nth-child(3) { padding-left: 0; border-left: 0; }
+}
+@media (max-width: 600px) {
+  .resto-minimal-actions { align-items: stretch; flex-direction: column; }
+  .resto-minimal-actions .lapak-period-control { width: 100%; }
+  .resto-minimal-kpis { grid-template-columns: 1fr; }
+  .resto-minimal-chart { gap: 4px; }
+  .resto-minimal-chart-item > strong, .resto-minimal-chart-item > small { font-size: .56rem; }
+  .resto-minimal-chart-track > i { width: min(100%, 24px); }
+  .resto-minimal-chart-card, .resto-minimal-summary-card, .resto-minimal-stock-card, .resto-minimal-operations { padding: 14px; }
+  .resto-minimal-operation-grid { grid-template-columns: 1fr; gap: 0; }
+  .resto-minimal-operation-grid > section, .resto-minimal-operation-grid > section:first-child, .resto-minimal-operation-grid > section:nth-child(3), .resto-minimal-operation-grid > section:last-child { padding: 14px 0; border-top: 1px solid var(--dashboard-border); border-left: 0; }
+  .resto-minimal-operation-grid > section:first-child { padding-top: 0; border-top: 0; }
+  .resto-minimal-operation-grid > section:last-child { padding-bottom: 0; }
+}
+
+/* Resto workspace system refinement: one consistent card/toolbar/control language. */
+@media screen {
+  .dashboard-app .dashboard-resto-canvas .workspace-page {
+    max-width: 100%;
+  }
+
+  .dashboard-app .dashboard-resto-canvas :is(.panel, .resource-panel, .invoice-summary, .invoice-section, .invoice-detail-side > .panel, .settings-bank, .settings-preview) {
+    border-radius: 16px;
+    background: var(--resto-surface);
+    border-color: var(--resto-line);
+    box-shadow: none;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resource-panel {
+    padding: 16px;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resource-toolbar {
+    margin: 0 0 14px;
+    padding: 0;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-toolbar .table-search,
+  .dashboard-app .dashboard-resto-canvas .resto-toolbar .toolbar-select,
+  .dashboard-app .dashboard-resto-canvas .resto-toolbar .secondary-outline-button,
+  .dashboard-app .dashboard-resto-canvas .resto-toolbar .resto-primary-action {
+    min-height: 40px;
+    height: 40px;
+    border-radius: 10px;
+    box-shadow: none;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-toolbar .table-search,
+  .dashboard-app .dashboard-resto-canvas .resto-toolbar .toolbar-select,
+  .dashboard-app .dashboard-resto-canvas .resto-toolbar .secondary-outline-button {
+    background: var(--resto-surface);
+    border-color: var(--resto-line);
+    color: var(--resto-ink);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-toolbar .table-search {
+    padding-inline: 12px;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-toolbar .toolbar-select {
+    appearance: auto;
+    padding-inline: 11px 30px;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-toolbar .secondary-outline-button:hover,
+  .dashboard-app .dashboard-resto-canvas .resto-toolbar .toolbar-select:hover,
+  .dashboard-app .dashboard-resto-canvas .resto-toolbar .table-search:focus-within {
+    background: var(--resto-raised);
+    border-color: var(--resto-line);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-tabs {
+    margin-bottom: 14px;
+    padding: 3px;
+    border: 0;
+    border-radius: 11px;
+    background: var(--resto-raised);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-tabs button {
+    min-height: 36px;
+    border-radius: 8px;
+    color: var(--resto-muted-ink);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-tabs button.active {
+    background: var(--resto-surface);
+    color: var(--resto-ink);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 8%);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .toolbar-filters {
+    align-items: center;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-table {
+    border-collapse: separate;
+    border-spacing: 0;
+    overflow: hidden;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-table thead th {
+    height: 40px;
+    padding-block: 9px;
+    background: var(--resto-raised);
+    font-size: .68rem;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-table tbody td {
+    min-height: 52px;
+    padding-block: 12px;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-table tbody tr:hover td,
+  .dashboard-app .dashboard-resto-canvas .resto-table tbody tr:focus-within td {
+    background: var(--resto-raised);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-action-button {
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--resto-line);
+    border-radius: 9px;
+    background: var(--resto-surface);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-action-button:hover,
+  .dashboard-app .dashboard-resto-canvas .resto-action-button[aria-expanded="true"] {
+    background: var(--resto-raised);
+    border-color: var(--resto-line);
+  }
+
+  .dashboard-app .dashboard-resto-canvas :is(.form-field :is(input, select, textarea), .invoice-field :is(input, select, textarea), .combobox > input[role="combobox"], .invoice-workspace .ie-table :is(td input, td select, td textarea)) {
+    min-height: 42px;
+    border-color: var(--resto-line);
+    border-radius: 10px;
+    background: var(--resto-surface);
+    color: var(--resto-ink);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .combobox > input[role="combobox"] {
+    padding-inline: 12px 34px;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .combobox-list,
+  .dashboard-night.dashboard-charcoal-overlay.resto-action-menu {
+    border: 1px solid var(--resto-line);
+    border-radius: 12px;
+    background: var(--resto-surface);
+    box-shadow: 0 14px 34px rgb(0 0 0 / 16%);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .combobox-list li:hover,
+  .dashboard-app .dashboard-resto-canvas .combobox-list li.active,
+  .dashboard-app .dashboard-resto-canvas .combobox-list li[aria-selected="true"] {
+    background: var(--resto-raised);
+    color: var(--resto-ink);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .pager {
+    padding-top: 16px;
+  }
+}
+
+@media screen and (max-width: 720px) {
+  .dashboard-app .dashboard-resto-canvas .resource-panel {
+    padding: 12px;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-toolbar .table-search,
+  .dashboard-app .dashboard-resto-canvas .resto-toolbar .toolbar-select,
+  .dashboard-app .dashboard-resto-canvas .resto-toolbar .secondary-outline-button,
+  .dashboard-app .dashboard-resto-canvas .resto-toolbar .resto-primary-action {
+    width: 100%;
   }
 }

@@ -32,20 +32,22 @@
   --dashboard-muted: #343434;
   --dashboard-muted-foreground: #b3b3b3;
   --dashboard-border: #3a3a3a;
-  --dashboard-ring: #6f9fd5;
+  --dashboard-ring: #d4d4d4;
   --dashboard-danger: #f39794;
   --dashboard-warning: #edc783;
   --dashboard-success: #83d7b6;
   --dashboard-primary-foreground: #ffffff;
-  --dashboard-accent-foreground: #9fc3e6;
+  --dashboard-accent-foreground: #eeeeee;
+  --dashboard-chart-accent: #f1f1f1;
+  --dashboard-chart-foreground: #111111;
   --dashboard-nav-active: #343434;
   --dashboard-nav-active-foreground: #f7f7f7;
   --ink: #f7f7f7;
-  --accent: #1f4f8f;
-  --accent-deep: #173c6f;
-  --accent-soft: #223c5a;
-  --dashboard-accent-surface: #1b304a;
-  --dashboard-accent-border: #34567d;
+  --accent: #080808;
+  --accent-deep: #252525;
+  --accent-soft: #292929;
+  --dashboard-accent-surface: #202020;
+  --dashboard-accent-border: #414141;
   --muted: var(--dashboard-muted-foreground);
   --faint: #a0a0a0;
   --line: var(--dashboard-border);
@@ -245,7 +247,7 @@
   --dashboard-muted: #edf1f6;
   --dashboard-muted-foreground: #506078;
   --dashboard-border: #dce3ec;
-  --dashboard-ring: #3865a5;
+  --dashboard-ring: #252525;
   --dashboard-danger: #a13526;
   --dashboard-warning: #795719;
   --dashboard-success: #237452;
@@ -7211,29 +7213,31 @@ button.metric-card {
 @media screen {
   .dashboard-app.dashboard-light {
     color-scheme: light;
-    --dashboard-canvas: #e9ebf0;
-    --dashboard-surface: #ffffff;
-    --dashboard-muted: #eef0f3;
+    --dashboard-canvas: #ffffff;
+    --dashboard-surface: #f7f7f7;
+    --dashboard-muted: #f0f1f4;
     --dashboard-muted-foreground: #68707c;
     --dashboard-border: #dfe3e8;
-    --dashboard-ring: #2b5e98;
+    --dashboard-ring: #252525;
     --dashboard-danger: #b94d4d;
     --dashboard-warning: #956d1d;
     --dashboard-success: #19734f;
     --dashboard-primary-foreground: #ffffff;
-    --dashboard-accent-foreground: #1d4f91;
+    --dashboard-accent-foreground: #111111;
+    --dashboard-chart-accent: #111111;
+    --dashboard-chart-foreground: #ffffff;
     --dashboard-nav-active: #ffffff;
     --dashboard-nav-active-foreground: #20232a;
     --ink: #20232a;
-    --accent: #1d4f91;
-    --accent-deep: #153b6d;
-    --accent-soft: #e8f0fa;
+    --accent: #111111;
+    --accent-deep: #303030;
+    --accent-soft: #efefef;
     --muted: #68707c;
     --faint: #8a919c;
     --line: #dfe3e8;
     --card: #ffffff;
-    --dashboard-accent-surface: #e8f0fa;
-    --dashboard-accent-border: #bfd1e6;
+    --dashboard-accent-surface: #f0f0f0;
+    --dashboard-accent-border: #d5d5d5;
     --green: #19734f;
     --red: #b94d4d;
     --amber: #956d1d;
@@ -7250,26 +7254,22 @@ button.metric-card {
     border-color: var(--dashboard-border);
   }
 
-  .dashboard-app.dashboard-light .dashboard-content-pane {
-    background: var(--dashboard-canvas);
-  }
-
   .dashboard-app.dashboard-light :is(.lapak-overview, .resto-dashboard) .lapak-overview-periods button:hover:not([aria-pressed="true"]) {
     background: var(--dashboard-muted);
     color: var(--ink);
   }
 
   .dashboard-app.dashboard-light .dashboard-resto-canvas {
-    --resto-canvas: #e9ebf0;
+    --resto-canvas: var(--dashboard-surface);
     --resto-surface: #ffffff;
-    --resto-raised: #f0f1f4;
+    --resto-raised: var(--dashboard-muted);
     --resto-muted: #eef0f3;
     --resto-line: #dfe3e8;
     --resto-ink: #20232a;
     --resto-muted-ink: #68707c;
     --resto-faint: #8a919c;
-    --resto-accent: #1d4f91;
-    --resto-accent-soft: #e8f0fa;
+    --resto-accent: #111111;
+    --resto-accent-soft: #efefef;
     --resto-green: #19734f;
     --resto-success-surface: #e5f3eb;
     --resto-success-border: #c8e4d4;
@@ -7282,7 +7282,7 @@ button.metric-card {
   }
 
   .dashboard-app.dashboard-light .dashboard-resto-canvas :is(.panel, .resource-stat, .dashboard-stat, .metric-card, .chart-card, .profit-card) {
-    background: #ffffff;
+    background: var(--resto-surface);
     border-color: #dfe3e8;
     box-shadow: var(--shadow);
   }
@@ -7294,7 +7294,7 @@ button.metric-card {
 
   .dashboard-app.dashboard-light .dashboard-resto-canvas .resto-table tbody tr,
   .dashboard-app.dashboard-light .dashboard-resto-canvas .resto-table tbody td {
-    background: #ffffff;
+    background: var(--resto-surface);
     color: #20232a;
   }
 
@@ -7337,7 +7337,7 @@ button.metric-card {
   .dashboard-app.dashboard-light .lapak-workbench {
     color-scheme: light;
     --tile: #ffffff;
-    --tile-raised: #f0f1f4;
+    --tile-raised: var(--dashboard-muted);
     --tile-muted: #68707c;
   }
 
@@ -7363,23 +7363,25 @@ button.metric-card {
     color-scheme: light;
     --dashboard-nav-active: #ffffff;
     --dashboard-nav-active-foreground: #20232a;
-    --dashboard-canvas: #f3f4f6;
-    --dashboard-surface: #ffffff;
-    --dashboard-muted: #eef0f3;
+    --dashboard-canvas: #ffffff;
+    --dashboard-surface: #f7f7f7;
+    --dashboard-muted: #f0f1f4;
     --dashboard-muted-foreground: #68707c;
     --dashboard-border: #dfe3e8;
-    --dashboard-ring: #2b5e98;
+    --dashboard-ring: #252525;
     --dashboard-danger: #b94d4d;
     --dashboard-warning: #956d1d;
     --dashboard-success: #19734f;
     --dashboard-primary-foreground: #ffffff;
-    --dashboard-accent-foreground: #1d4f91;
+    --dashboard-accent-foreground: #111111;
+    --dashboard-chart-accent: #111111;
+    --dashboard-chart-foreground: #ffffff;
     --ink: #20232a;
-    --accent: #1d4f91;
-    --accent-deep: #153b6d;
-    --accent-soft: #e8f0fa;
-    --dashboard-accent-surface: #e8f0fa;
-    --dashboard-accent-border: #bfd1e6;
+    --accent: #111111;
+    --accent-deep: #303030;
+    --accent-soft: #efefef;
+    --dashboard-accent-surface: #f0f0f0;
+    --dashboard-accent-border: #d5d5d5;
     --muted: #68707c;
     --faint: #8a919c;
     --line: #dfe3e8;
@@ -7467,6 +7469,17 @@ button.metric-card {
     background: var(--dashboard-nav-active);
     color: var(--dashboard-nav-active-foreground);
     font-weight: 700;
+  }
+
+  .dashboard-app.dashboard-light .workspace-switcher,
+  html[data-dashboard-theme="light"] .dashboard-drawer .workspace-switcher {
+    background: var(--dashboard-canvas);
+  }
+
+  .dashboard-app.dashboard-light .workspace-switcher-link[data-active="true"],
+  html[data-dashboard-theme="light"] .dashboard-drawer .workspace-switcher-link[data-active="true"] {
+    background: var(--dashboard-surface);
+    color: #20232a;
   }
 
   .dashboard-app .dashboard-sidebar :is(a, button):focus-visible,

@@ -75,17 +75,39 @@
 .lapak-trend-total :is(span, small) { color: var(--tile-muted); font-size: .75rem; }
 .lapak-trend-total small { display: block; margin-top: 5px; }
 .lapak-profit-bars { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: clamp(4px, 1vw, 10px); }
-.lapak-profit-bars li { min-width: 0; text-align: center; }
+.lapak-profit-bars li { position: relative; min-width: 0; text-align: center; }
 .lapak-profit-bars small { color: var(--tile-muted); font-size: .75rem; }
-.lapak-bar-track { display: grid; height: 110px; grid-template-rows: 1fr; margin-bottom: 4px; }
+.lapak-bar-track { position: relative; display: grid; height: 110px; grid-template-rows: 1fr; margin-bottom: 4px; }
 .lapak-profit-bars[data-has-loss="true"] .lapak-bar-track { grid-template-rows: 1fr 1fr; }
-.lapak-bar-track span { display: flex; justify-content: center; border-bottom: 1px solid #3a3a3a; }
+.lapak-bar-track::before,
+.lapak-bar-track::after { position: absolute; right: 0; left: 0; border-top: 1px solid color-mix(in srgb, var(--tile-muted) 20%, transparent); content: ""; pointer-events: none; }
+.lapak-bar-track::before { top: 25%; }
+.lapak-bar-track::after { top: 75%; }
+.lapak-bar-track span { position: relative; z-index: 1; display: flex; justify-content: center; border-bottom: 1px solid color-mix(in srgb, var(--tile-muted) 28%, transparent); }
 .lapak-bar-track .lapak-bar-up { align-items: end; }
 .lapak-bar-track .lapak-bar-down { border: 0; align-items: start; }
-.lapak-bar-track i { width: min(100%, 38px); border-radius: 999px; background: var(--accent); }
+.lapak-bar-track i { display: block; width: min(100%, 38px); min-height: 5px; border: 1px solid color-mix(in srgb, var(--accent) 78%, white); border-radius: 999px; background: var(--accent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent), 0 5px 12px color-mix(in srgb, var(--accent) 28%, transparent); transition: filter .16s ease, transform .16s ease; }
 .lapak-profit-bars li:nth-child(2n) i { background: var(--accent-deep); }
 .lapak-profit-bars li:last-child i { background: #f4f4f4; }
 .lapak-profit-bars .lapak-bar-down i { background: #ee9996; }
+.lapak-profit-bars li:hover .lapak-bar-track i,
+.lapak-profit-bars li:focus-within .lapak-bar-track i { filter: brightness(1.25); transform: scaleX(1.16); }
+.lapak-profit-bars li:focus-within { outline: 2px solid var(--dashboard-ring); outline-offset: 4px; border-radius: 8px; }
+.lapak-chart-tooltip { position: absolute; z-index: 5; bottom: calc(100% - 2px); left: 50%; display: grid; min-width: 152px; gap: 5px; padding: 9px 10px; border: 1px solid color-mix(in srgb, var(--accent) 52%, var(--dashboard-border)); border-radius: 10px; background: var(--tile-raised); color: var(--ink); box-shadow: 0 14px 28px rgb(0 0 0 / 32%); font-size: .72rem; line-height: 1.2; text-align: left; opacity: 0; pointer-events: none; transform: translate(-50%, 6px); transition: opacity .16s ease, transform .16s ease; }
+.lapak-chart-tooltip::after { position: absolute; right: calc(50% - 5px); bottom: -5px; width: 9px; height: 9px; border-right: 1px solid color-mix(in srgb, var(--accent) 52%, var(--dashboard-border)); border-bottom: 1px solid color-mix(in srgb, var(--accent) 52%, var(--dashboard-border)); background: var(--tile-raised); content: ""; transform: rotate(45deg); }
+.lapak-chart-tooltip > strong { padding-bottom: 3px; border-bottom: 1px solid color-mix(in srgb, var(--tile-muted) 28%, transparent); font-size: .76rem; }
+.lapak-chart-tooltip > span { display: flex; justify-content: space-between; gap: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lapak-chart-tooltip > span small { color: var(--tile-muted); font-size: .68rem; }
+.lapak-profit-bars li:hover .lapak-chart-tooltip,
+.lapak-profit-bars li:focus-within .lapak-chart-tooltip { opacity: 1; transform: translate(-50%, -2px); }
+.lapak-profit-bars li:first-child .lapak-chart-tooltip { left: 0; transform: translate(0, 6px); }
+.lapak-profit-bars li:first-child:hover .lapak-chart-tooltip,
+.lapak-profit-bars li:first-child:focus-within .lapak-chart-tooltip { transform: translate(0, -2px); }
+.lapak-profit-bars li:first-child .lapak-chart-tooltip::after { right: auto; left: 14px; }
+.lapak-profit-bars li:last-child .lapak-chart-tooltip { right: 0; left: auto; transform: translate(0, 6px); }
+.lapak-profit-bars li:last-child:hover .lapak-chart-tooltip,
+.lapak-profit-bars li:last-child:focus-within .lapak-chart-tooltip { transform: translate(0, -2px); }
+.lapak-profit-bars li:last-child .lapak-chart-tooltip::after { right: 14px; }
 .lapak-daily-scroll { overflow-x: auto; margin-top: 9px; }
 .lapak-daily-scroll table { width: 100%; min-width: 27rem; border-collapse: collapse; font-size: .8125rem; }
 .lapak-daily-scroll :is(td,th) { padding: 9px 6px; text-align: right; white-space: nowrap; border-bottom: 1px solid #2d2d2d; }
@@ -218,6 +240,13 @@
     flex-wrap: wrap;
     gap: 8px 12px;
     margin-block: 13px 8px;
+  }
+  .dashboard-app.dashboard-light .lapak-register-toolbar {
+    padding: 12px 14px;
+    border: 1px solid #dfe3e8;
+    border-radius: 16px;
+    background: #ffffff;
+    box-shadow: var(--shadow);
   }
   .lapak-register-toolbar h2 { font-size: 1.0625rem; font-weight: 550; letter-spacing: -.02em; }
   .lapak-register-toolbar p { color: var(--tile-muted); font-size: .75rem; margin-top: 2px; }
@@ -537,3 +566,998 @@
   .sourcing-payment-modal-summary strong { overflow-wrap: anywhere; }
   .sourcing-payment-editor { grid-template-columns: 1fr; }
 }
+
+/* Lapak dashboard hierarchy: one clear header, four equal KPIs, then insight panels. */
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) {
+  gap: 14px;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-overview-head {
+  align-items: flex-end;
+  gap: 16px 24px;
+  padding: 0 0 2px;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-overview-intro {
+  min-width: 0;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-eyebrow {
+  display: block;
+  margin-bottom: 7px;
+  color: var(--tile-muted);
+  font-size: .6875rem;
+  font-weight: 600;
+  letter-spacing: .08em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-overview-head h1 {
+  font-size: clamp(1.75rem, 2.4vw, 2rem);
+  line-height: 1.15;
+  letter-spacing: -.04em;
+  font-weight: 600;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-overview-head p {
+  max-width: 42rem;
+  margin-top: 6px;
+  font-size: .8125rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-overview-actions {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-period-control {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-period-control > span {
+  padding-inline: 4px;
+  color: var(--tile-muted);
+  font-size: .6875rem;
+  font-weight: 550;
+  line-height: 1.2;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-overview-periods {
+  margin: 0;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-overview-periods button {
+  min-height: 38px;
+  font-size: .75rem;
+  font-weight: 550;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-primary-action {
+  height: 42px;
+  min-height: 42px;
+  padding-inline: 16px;
+  border-radius: 999px;
+  border: 1px solid var(--dashboard-accent-border);
+  background: var(--accent);
+  color: var(--dashboard-primary-foreground);
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-primary-action:hover {
+  background: var(--accent-deep);
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-bento-metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-kpi {
+  display: flex;
+  min-height: 138px;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 16px 17px 15px;
+  border: 1px solid transparent;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-kpi:first-child {
+  background: var(--dashboard-accent-surface);
+  border-color: var(--dashboard-accent-border);
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-kpi-head {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 9px;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-kpi .lapak-tile-icon {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  margin: 0;
+  border-radius: 9px;
+  background: var(--tile-raised);
+  color: var(--tile-muted);
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-kpi:first-child .lapak-tile-icon,
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-kpi:last-child .lapak-tile-icon {
+  background: var(--dashboard-chart-accent);
+  color: var(--dashboard-chart-foreground);
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-kpi-label {
+  min-width: 0;
+  color: var(--tile-muted);
+  font-size: .75rem;
+  font-weight: 550;
+  line-height: 1.35;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-kpi-value {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+  font-size: clamp(1.125rem, 1.65vw, 1.5rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -.035em;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-kpi-footer {
+  display: flex;
+  width: 100%;
+  min-height: 18px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-kpi-detail {
+  min-width: 0;
+  color: var(--tile-muted);
+  font-size: .6875rem;
+  line-height: 1.35;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-kpi-action {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 3px;
+  min-height: 28px;
+  margin: -5px -6px -5px 0;
+  padding: 4px 6px;
+  border-radius: 7px;
+  color: var(--dashboard-accent-foreground);
+  font-size: .6875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-kpi-action:hover {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--ink);
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-bento {
+  align-items: stretch;
+  gap: 10px;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-bento-main,
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-bento-side {
+  min-width: 0;
+  align-content: stretch;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-bento-main > .lapak-trend,
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-ranking-tile {
+  height: 100%;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-trend,
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-ranking-tile,
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-daily-overview,
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-batch-overview {
+  padding: 17px 18px;
+  border: 1px solid var(--dashboard-border);
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-section-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 16px;
+  min-width: 0;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-section-heading > div {
+  min-width: 0;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-section-kicker {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--tile-muted);
+  font-size: .625rem;
+  font-weight: 650;
+  letter-spacing: .08em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-section-heading h2 {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -.02em;
+  text-wrap: balance;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-section-heading p {
+  margin-top: 3px;
+  font-size: .75rem;
+  line-height: 1.4;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-chart-hint {
+  flex: 0 0 auto;
+  align-self: center;
+  color: var(--tile-muted);
+  font-size: .6875rem;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-trend-body {
+  grid-template-columns: minmax(8.5rem, .72fr) minmax(0, 1.75fr);
+  gap: 16px;
+  margin-top: 18px;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-trend-total {
+  align-self: stretch;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: center;
+  padding: 13px 14px;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-trend-label {
+  color: var(--tile-muted);
+  font-size: .6875rem;
+  font-weight: 550;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-trend-total strong {
+  margin-top: 6px;
+  font-size: clamp(1.25rem, 1.8vw, 1.65rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -.035em;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-trend-total small {
+  margin-top: 5px;
+  font-size: .6875rem;
+  line-height: 1.4;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-profit-bars {
+  align-items: end;
+  min-width: 0;
+  padding: 8px 3px 0;
+  gap: clamp(5px, .8vw, 11px);
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-profit-bars li {
+  min-height: 136px;
+  outline: none;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-profit-bars li:focus-visible {
+  outline: 2px solid var(--dashboard-ring);
+  outline-offset: 3px;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-bar-track {
+  height: 112px;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-bar-track::before,
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-bar-track::after {
+  border-color: color-mix(in srgb, var(--tile-muted) 17%, transparent);
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-bar-track span {
+  border-color: var(--dashboard-border);
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-bar-track i {
+  border: 0;
+  background: var(--dashboard-success);
+  box-shadow: none;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-profit-bars li:nth-child(2n) i,
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-profit-bars li:last-child i {
+  background: var(--dashboard-success);
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-profit-bars .lapak-bar-down i {
+  background: var(--dashboard-danger);
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-chart-tooltip {
+  border-color: var(--dashboard-border);
+  background: var(--tile-raised);
+  box-shadow: 0 12px 24px rgb(0 0 0 / 28%);
+  font-size: .6875rem;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-chart-tooltip > strong {
+  font-size: .75rem;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-chart-tooltip > span small {
+  font-size: .625rem;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-daily-overview,
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-batch-overview {
+  min-width: 0;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-daily-scroll {
+  margin-top: 12px;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-daily-scroll table {
+  min-width: 0;
+  font-size: .8125rem;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-daily-scroll :is(td, th) {
+  padding: 11px 10px;
+  border-color: var(--dashboard-border);
+  font-size: .75rem;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-daily-scroll thead th {
+  color: var(--tile-muted);
+  font-weight: 550;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-daily-scroll tbody th {
+  color: var(--ink);
+  font-weight: 550;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-daily-scroll tbody td {
+  font-variant-numeric: tabular-nums;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-ranking-tile .lapak-section-heading {
+  padding-bottom: 11px;
+  border-bottom: 1px solid var(--dashboard-border);
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-ranked-batches {
+  gap: 4px;
+  margin-top: 8px;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-ranked-batches button {
+  grid-template-columns: 26px minmax(0, 1fr) auto 14px;
+  gap: 8px;
+  min-height: 52px;
+  padding: 8px 5px;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-ranked-batches button b {
+  display: block;
+  font-size: .75rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-ranked-batches button small {
+  margin-top: 2px;
+  font-size: .6875rem;
+  line-height: 1.35;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-ranked-batches button > strong {
+  font-size: .6875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-rank {
+  width: 24px;
+  height: 24px;
+  color: var(--ink);
+  font-size: .6875rem;
+  font-weight: 600;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-batch-heading {
+  align-items: center;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-batch-month {
+  margin-top: 14px;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-batch-month h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 7px;
+  padding: 5px 6px 8px;
+  font-size: .8125rem;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-batch-month h3 > small {
+  margin: 0;
+  font-size: .6875rem;
+  font-weight: 400;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-batch-line {
+  grid-template-columns: minmax(0, 1.45fr) repeat(2, minmax(0, 1fr)) 16px;
+  min-height: 52px;
+  padding: 8px 6px;
+  border-color: var(--dashboard-border);
+  font-size: .75rem;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-batch-line > span:first-child b {
+  font-size: .75rem;
+  font-weight: 600;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-batch-line > span:not(:first-child) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-batch-line small {
+  margin-bottom: 2px;
+  font-size: .625rem;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) :is(.lapak-tile-empty, .lapak-ranked-batches + p) {
+  border: 1px dashed var(--dashboard-border);
+  background: transparent;
+  color: var(--tile-muted);
+  font-size: .75rem;
+  line-height: 1.5;
+}
+@media (min-width: 1100px) {
+  :is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-bento {
+    grid-template-columns: minmax(0, 2.25fr) minmax(18rem, 1fr);
+  }
+}
+@media (max-width: 1099px) {
+  :is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-bento-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 639px) {
+  :is(.lapak-dashboard-overview, .resto-dashboard-overview) {
+    gap: 10px;
+  }
+  :is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-overview-head {
+    align-items: flex-start;
+    gap: 12px;
+  }
+  :is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-overview-head h1 {
+    font-size: 1.625rem;
+  }
+  :is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-overview-actions {
+    width: 100%;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+  :is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-period-control {
+    flex: 1 1 auto;
+  }
+  :is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-overview-periods {
+    width: 100%;
+  }
+  :is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-overview-periods button {
+    min-height: 44px;
+    padding-inline: 5px;
+    font-size: .6875rem;
+  }
+  :is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-primary-action {
+    min-height: 44px;
+    padding-inline: 12px;
+    font-size: .75rem;
+  }
+  :is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-kpi {
+    min-height: 130px;
+    padding: 13px;
+  }
+  :is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-kpi-value {
+    margin-top: 12px;
+    font-size: clamp(1rem, 5vw, 1.25rem);
+  }
+  :is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-kpi-footer {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+  }
+  :is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-kpi-action {
+    min-height: 24px;
+    margin: -4px 0 0 -6px;
+  }
+  :is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-trend,
+  :is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-ranking-tile,
+  :is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-daily-overview,
+  :is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-batch-overview {
+    padding: 14px;
+  }
+  :is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-chart-hint {
+    display: none;
+  }
+  :is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-trend-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    margin-top: 14px;
+  }
+  :is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-trend-total {
+    padding: 11px 12px;
+  }
+  :is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-profit-bars li {
+    min-height: 126px;
+  }
+  :is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-bar-track {
+    height: 102px;
+  }
+  :is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-daily-scroll :is(td, th) {
+    padding: 10px 6px;
+    font-size: .6875rem;
+  }
+  :is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-batch-line {
+    grid-template-columns: minmax(0, 1.1fr) repeat(2, minmax(0, .9fr)) 14px;
+    gap: 5px;
+    padding-inline: 3px;
+    font-size: .625rem;
+  }
+  :is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-batch-line > span:first-child b {
+    font-size: .6875rem;
+  }
+  :is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-batch-line small {
+    font-size: .5625rem;
+  }
+}
+
+/* The Lapak trend is a readable horizontal bar list: each day keeps its value in view. */
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-profit-bars {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  gap: 8px;
+  padding: 0;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-profit-bars li {
+  display: block;
+  min-height: 0;
+  text-align: left;
+  outline: none;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-profit-bar-row {
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr) minmax(7.25rem, auto);
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-profit-date {
+  color: var(--tile-muted);
+  font-size: .6875rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-profit-bar-row .lapak-bar-track {
+  display: block;
+  height: 9px;
+  margin: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  background: var(--tile-raised);
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-profit-bar-row .lapak-bar-track::before,
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-profit-bar-row .lapak-bar-track::after {
+  display: none;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-profit-bar-row .lapak-bar-track > .lapak-bar-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  min-height: 0;
+  border: 0;
+  border-radius: inherit;
+  background: var(--dashboard-chart-accent);
+  box-shadow: none;
+  transition: width .2s ease, filter .16s ease;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-profit-bar-row .lapak-bar-fill.is-negative {
+  background: var(--dashboard-danger);
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-profit-bar-value {
+  overflow-wrap: anywhere;
+  font-size: .6875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-profit-bars li:hover .lapak-bar-fill,
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-profit-bars li:focus-within .lapak-bar-fill {
+  filter: brightness(1.18);
+  transform: none;
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-chart-tooltip {
+  top: calc(100% + 7px);
+  right: 0;
+  bottom: auto;
+  left: auto;
+  transform: translateY(-3px);
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-chart-tooltip::after {
+  top: -5px;
+  right: 15px;
+  bottom: auto;
+  border-top: 1px solid color-mix(in srgb, var(--accent) 52%, var(--dashboard-border));
+  border-right: 0;
+  border-bottom: 0;
+  border-left: 1px solid color-mix(in srgb, var(--accent) 52%, var(--dashboard-border));
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-profit-bars li:hover .lapak-chart-tooltip,
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-profit-bars li:focus-within .lapak-chart-tooltip {
+  transform: translateY(0);
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-profit-bars li:first-child .lapak-chart-tooltip,
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-profit-bars li:last-child .lapak-chart-tooltip {
+  top: calc(100% + 7px);
+  right: 0;
+  left: auto;
+  transform: translateY(-3px);
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-profit-bars li:first-child:hover .lapak-chart-tooltip,
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-profit-bars li:last-child:hover .lapak-chart-tooltip,
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-profit-bars li:first-child:focus-within .lapak-chart-tooltip,
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-profit-bars li:last-child:focus-within .lapak-chart-tooltip {
+  transform: translateY(0);
+}
+@media (max-width: 639px) {
+  :is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-profit-bar-row {
+    grid-template-columns: 2.8rem minmax(0, 1fr) minmax(5.8rem, auto);
+    gap: 7px;
+  }
+  :is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-profit-bar-value {
+    font-size: .625rem;
+  }
+}
+
+/* Shared overview composition for Resto, kept separate from the operational workspace. */
+.resto-dashboard-overview .resto-dashboard-actions {
+  display: flex;
+  min-width: 0;
+  align-items: flex-end;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.resto-dashboard-overview .resto-dashboard-actions .lapak-period-control {
+  min-width: 0;
+}
+.resto-dashboard-overview .resto-dashboard-actions .lapak-overview-periods button {
+  min-height: 38px;
+  font-size: .75rem;
+}
+.resto-dashboard-overview .resto-dashboard-actions .resto-primary-action {
+  height: 42px;
+  min-height: 42px;
+  border: 1px solid var(--dashboard-accent-border);
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--dashboard-primary-foreground);
+  padding-inline: 16px;
+}
+.resto-dashboard-overview .resto-dashboard-actions .resto-primary-action:hover {
+  background: var(--accent-deep);
+  color: var(--dashboard-primary-foreground);
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-kpi-value {
+  font-size: clamp(1.05rem, 1.5vw, 1.4rem);
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-kpi .lapak-tile-icon {
+  color: var(--tile-muted);
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-kpi:first-child .lapak-tile-icon,
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-kpi:last-child .lapak-tile-icon {
+  background: var(--dashboard-chart-accent);
+  color: var(--dashboard-chart-foreground);
+}
+:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-profit-bar-row .lapak-bar-fill,
+.resto-dashboard-overview .resto-dashboard-bar-track > i {
+  background: var(--dashboard-chart-accent);
+}
+.resto-dashboard-overview .lapak-bento-metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.resto-dashboard-overview .lapak-bento {
+  align-items: stretch;
+  gap: 10px;
+}
+.resto-dashboard-overview .lapak-bento-main,
+.resto-dashboard-overview .lapak-bento-side {
+  min-width: 0;
+  align-content: stretch;
+  gap: 10px;
+}
+.resto-dashboard-overview .resto-dashboard-revenue,
+.resto-dashboard-overview .resto-profit-chart,
+.resto-dashboard-overview .resto-profit-insight,
+.resto-dashboard-overview .resto-inventory-tile {
+  padding: 17px 18px;
+  border: 1px solid var(--dashboard-border);
+}
+.resto-dashboard-overview .resto-dashboard-revenue {
+  display: block;
+  min-height: 0;
+}
+.resto-dashboard-overview .resto-dashboard-revenue-total {
+  align-self: flex-start;
+  margin: 0;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.resto-dashboard-overview .resto-dashboard-revenue-total:hover {
+  color: var(--dashboard-accent-foreground);
+}
+.resto-dashboard-overview .resto-dashboard-trend-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+  color: var(--tile-muted);
+  font-size: .6875rem;
+}
+.resto-dashboard-overview .resto-dashboard-trend-meta small {
+  font-size: inherit;
+}
+.resto-dashboard-overview .resto-dashboard-trend-meta .metric-change {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+.resto-dashboard-overview .resto-dashboard-trend-meta .metric-change span {
+  color: var(--tile-muted);
+}
+.resto-dashboard-overview .resto-dashboard-bars {
+  display: grid;
+  max-height: 360px;
+  gap: 8px;
+  margin-top: 12px;
+  overflow: auto;
+  scrollbar-color: var(--dashboard-border) transparent;
+}
+.resto-dashboard-overview .resto-dashboard-bar-row {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr) minmax(7.5rem, auto);
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 25px;
+}
+.resto-dashboard-overview .resto-dashboard-bar-row > span {
+  color: var(--tile-muted);
+  font-size: .6875rem;
+  white-space: nowrap;
+}
+.resto-dashboard-overview .resto-dashboard-bar-track {
+  height: 9px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--tile-raised);
+}
+.resto-dashboard-overview .resto-dashboard-bar-track > i {
+  display: block;
+  height: 100%;
+  min-width: 3px;
+  border-radius: inherit;
+  transition: width .2s ease, filter .16s ease;
+}
+.resto-dashboard-overview .resto-dashboard-bar-track > i.is-negative {
+  background: var(--dashboard-danger);
+}
+.resto-dashboard-overview .resto-dashboard-bar-row > strong {
+  overflow-wrap: anywhere;
+  font-size: .6875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.resto-dashboard-overview .resto-profit-chart .lapak-section-heading {
+  margin-bottom: 0;
+}
+.resto-dashboard-overview .resto-profit-chart .lapak-tile-empty {
+  margin-top: 12px;
+}
+.resto-dashboard-overview .resto-profit-insight-head h2,
+.resto-dashboard-overview .resto-dashboard-operation-head h3 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+.resto-dashboard-overview .resto-profit-total {
+  margin-top: 14px;
+}
+.resto-dashboard-overview .resto-profit-total > strong,
+.resto-dashboard-overview .resto-inventory-tile > strong {
+  font-size: clamp(1.15rem, 1.7vw, 1.45rem);
+}
+.resto-dashboard-overview .resto-profit-margin b,
+.resto-dashboard-overview .resto-inventory-tile .lapak-tile-icon,
+.resto-dashboard-overview .resto-dashboard-text-action {
+  color: var(--ink);
+}
+.resto-dashboard-overview .resto-dashboard-operations {
+  margin-top: 0;
+  padding: 17px 18px;
+  border: 1px solid var(--dashboard-border);
+}
+.resto-dashboard-overview .resto-dashboard-operations-grid {
+  gap: 0;
+}
+@media (min-width: 1100px) {
+  .resto-dashboard-overview .lapak-bento {
+    grid-template-columns: minmax(0, 1.7fr) minmax(20rem, 1fr);
+  }
+}
+@media (max-width: 1099px) {
+  .resto-dashboard-overview .lapak-bento-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .resto-dashboard-overview .lapak-bento {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .resto-dashboard-overview .lapak-bento-side {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 639px) {
+  .resto-dashboard-overview .resto-dashboard-actions {
+    width: 100%;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 6px;
+  }
+  .resto-dashboard-overview .resto-dashboard-actions .lapak-period-control {
+    flex: 1 1 100%;
+  }
+  .resto-dashboard-overview .resto-dashboard-actions .lapak-overview-periods {
+    width: 100%;
+  }
+  .resto-dashboard-overview .resto-dashboard-actions .lapak-overview-periods button {
+    min-height: 44px;
+    padding-inline: 5px;
+    font-size: .6875rem;
+  }
+  .resto-dashboard-overview .resto-dashboard-actions .lapak-period-control + button {
+    min-height: 44px;
+    padding-inline: 10px;
+    font-size: .6875rem;
+  }
+  .resto-dashboard-overview .resto-dashboard-actions .resto-primary-action {
+    min-height: 44px;
+    padding-inline: 10px;
+    font-size: .6875rem;
+  }
+  .resto-dashboard-overview .resto-dashboard-actions .resto-primary-action svg {
+    width: 14px;
+  }
+  .resto-dashboard-overview .resto-dashboard-revenue,
+  .resto-dashboard-overview .resto-profit-chart,
+  .resto-dashboard-overview .resto-profit-insight,
+  .resto-dashboard-overview .resto-inventory-tile,
+  .resto-dashboard-overview .resto-dashboard-operations {
+    padding: 14px;
+  }
+  .resto-dashboard-overview .lapak-bento-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .resto-dashboard-overview .resto-dashboard-bar-row {
+    grid-template-columns: 3rem minmax(0, 1fr) minmax(6rem, auto);
+    gap: 7px;
+  }
+  .resto-dashboard-overview .resto-dashboard-bar-row > strong {
+    font-size: .625rem;
+  }
+}
+
+.resto-dashboard-overview .resto-inventory-tile .lapak-section-heading {
+  align-items: center;
+}
+.resto-dashboard-overview .resto-inventory-tile .lapak-section-heading .lapak-tile-icon {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  margin: 0;
+  border-radius: 9px;
+  background: var(--dashboard-chart-accent);
+  color: var(--dashboard-chart-foreground);
+}
+.resto-dashboard-overview .resto-inventory-tile > strong {
+  display: block;
+  margin-top: 16px;
+}
+
+/* Minimal Lapak dashboard: fewer surfaces, clearer decisions, stronger whitespace. */
+.lapak-minimal-dashboard { gap: 16px; }
+.lapak-minimal-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding: 4px 0 8px; }
+.lapak-minimal-header h1 { text-wrap: balance; }
+.lapak-minimal-header-actions { display: flex; align-items: flex-end; gap: 10px; }
+.lapak-minimal-header-actions .lapak-period-control { min-width: min(100%, 22rem); }
+.lapak-minimal-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.lapak-minimal-kpis .lapak-tile { padding: 16px; border: 1px solid color-mix(in srgb, var(--line) 65%, transparent); box-shadow: none; }
+.lapak-minimal-kpis .lapak-tile-icon { width: 30px; height: 30px; margin-bottom: 10px; border-radius: 8px; }
+.lapak-minimal-kpis .lapak-kpi-value { font-size: clamp(1.15rem, 2vw, 1.65rem); }
+.lapak-minimal-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(19rem, .85fr); gap: 8px; }
+.lapak-minimal-grid > .lapak-tile, .lapak-minimal-batches-card, .lapak-minimal-daily-card { border: 1px solid color-mix(in srgb, var(--line) 65%, transparent); box-shadow: none; }
+.lapak-minimal-profit-card { min-height: 22rem; }
+.lapak-minimal-section-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.lapak-minimal-section-heading h2 { margin-top: 3px; font-size: 1.08rem; letter-spacing: -.025em; }
+.lapak-minimal-section-heading p { max-width: 42ch; margin-top: 5px; color: var(--tile-muted); font-size: .75rem; }
+.lapak-minimal-section-heading > strong { padding-top: 2px; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.lapak-minimal-profit-meta { display: flex; justify-content: space-between; gap: 12px; margin-top: 30px; color: var(--tile-muted); font-size: .7rem; }
+.lapak-minimal-profit-card .lapak-profit-bars { grid-template-columns: 1fr; gap: 8px; margin-top: 13px; }
+.lapak-minimal-profit-card .lapak-profit-bars li { text-align: left; }
+.lapak-minimal-profit-card .lapak-profit-bar-row { display: grid; grid-template-columns: 3rem minmax(0, 1fr) minmax(7.5rem, auto); align-items: center; gap: 10px; }
+.lapak-minimal-profit-card .lapak-profit-date { color: var(--tile-muted); font-size: .7rem; }
+.lapak-minimal-profit-card .lapak-bar-track { height: 8px; margin: 0; border-radius: 999px; background: var(--tile-raised); }
+.lapak-minimal-profit-card .lapak-bar-track span { display: block; height: 100%; border: 0; border-radius: inherit; background: var(--accent); }
+.lapak-minimal-profit-card .lapak-bar-track span.is-negative { background: var(--dashboard-danger); }
+.lapak-minimal-profit-card .lapak-profit-bar-value { font-size: .7rem; text-align: right; }
+.lapak-minimal-profit-card .lapak-bar-track::before, .lapak-minimal-profit-card .lapak-bar-track::after { display: none; }
+.lapak-minimal-activity-list { display: grid; gap: 0; margin-top: 18px; }
+.lapak-minimal-activity-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 9px; padding: 11px 0; border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent); }
+.lapak-minimal-activity-list li:first-child { border-top: 0; padding-top: 0; }
+.lapak-minimal-activity-list b, .lapak-minimal-activity-list small { display: block; overflow-wrap: anywhere; }
+.lapak-minimal-activity-list b { font-size: .75rem; font-weight: 600; }
+.lapak-minimal-activity-list small { margin-top: 3px; color: var(--tile-muted); font-size: .68rem; }
+.lapak-minimal-activity-list strong { font-size: .7rem; font-variant-numeric: tabular-nums; text-align: right; }
+.lapak-activity-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--tile-muted); }
+.lapak-activity-dot.is-positive { background: var(--dashboard-success); }
+.lapak-activity-dot.is-negative { background: var(--dashboard-danger); }
+.lapak-text-action { display: inline-flex; align-items: center; gap: 3px; padding: 4px 0; color: var(--tile-muted); font-size: .72rem; }
+.lapak-text-action:hover { color: var(--ink); }
+.lapak-minimal-batch-list { display: grid; margin-top: 16px; }
+.lapak-minimal-batch-row { display: grid; grid-template-columns: 2rem minmax(0, 1fr) minmax(7rem, auto) auto; align-items: center; gap: 10px; width: 100%; padding: 11px 4px; border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent); color: inherit; text-align: left; }
+.lapak-minimal-batch-row:first-child { border-top: 0; }
+.lapak-minimal-batch-row:hover { background: var(--tile-raised); }
+.lapak-minimal-batch-row b, .lapak-minimal-batch-row small { display: block; }
+.lapak-minimal-batch-row b { font-size: .75rem; }
+.lapak-minimal-batch-row small { color: var(--tile-muted); font-size: .68rem; }
+.lapak-minimal-batch-row > span:nth-child(2) small { margin-top: 3px; }
+.lapak-minimal-batch-row > span:nth-child(3) { text-align: right; }
+.lapak-minimal-batch-row > span:nth-child(3) strong { display: block; margin-top: 3px; font-size: .72rem; }
+.lapak-minimal-batches-card, .lapak-minimal-daily-card { padding: 18px; }
+.lapak-minimal-daily-card { margin-top: 0; }
+.lapak-minimal-daily-card .lapak-daily-scroll { margin-top: 18px; }
+@media (max-width: 900px) {
+  .lapak-minimal-header { align-items: flex-start; flex-direction: column; }
+  .lapak-minimal-header-actions { width: 100%; align-items: flex-end; justify-content: space-between; }
+  .lapak-minimal-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lapak-minimal-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .lapak-minimal-header-actions { align-items: stretch; flex-direction: column; }
+  .lapak-minimal-header-actions .lapak-period-control { width: 100%; }
+  .lapak-minimal-kpis { grid-template-columns: 1fr; }
+  .lapak-minimal-kpis .lapak-kpi:last-child { grid-column: auto; }
+  .lapak-minimal-profit-card .lapak-profit-bar-row { grid-template-columns: 2.7rem minmax(0, 1fr) minmax(6rem, auto); gap: 7px; }
+  .lapak-minimal-batch-row { grid-template-columns: 1.7rem minmax(0, 1fr) minmax(5.6rem, auto) auto; gap: 7px; }
+}
+
+
+/* Profit chart refinement: compact columns make the seven-day movement readable at a glance. */
+.lapak-minimal-profit-card { padding: 22px 24px 20px; }
+.lapak-minimal-profit-card .lapak-minimal-section-heading > strong { font-size: clamp(1.15rem, 2vw, 1.6rem); }
+.lapak-minimal-profit-card .lapak-minimal-profit-meta { margin-top: 24px; }
+.lapak-minimal-profit-card .lapak-profit-bars { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); align-items: end; gap: clamp(7px, 1.4vw, 16px); min-height: 224px; margin-top: 15px; padding: 0 2px; }
+.lapak-minimal-profit-card .lapak-profit-bars li { display: grid; grid-template-rows: 2.4rem 1fr 1.25rem; align-items: end; min-width: 0; height: 224px; text-align: center; }
+.lapak-minimal-profit-card .lapak-profit-bar-row { display: contents; }
+.lapak-minimal-profit-card .lapak-profit-bar-value { grid-row: 1; align-self: end; min-height: 1.5em; overflow: hidden; font-size: .64rem; line-height: 1.15; text-overflow: ellipsis; white-space: nowrap; }
+.lapak-minimal-profit-card .lapak-bar-track { position: relative; grid-row: 2; display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 148px; margin: 0; overflow: hidden; border-bottom: 1px solid color-mix(in srgb, var(--tile-muted) 30%, transparent); border-radius: 0; background: repeating-linear-gradient(to bottom, transparent 0, transparent 48px, color-mix(in srgb, var(--tile-muted) 13%, transparent) 49px, transparent 50px); }
+.lapak-minimal-profit-card .lapak-bar-track::before { position: absolute; inset: auto 0 0; display: block; height: 1px; border: 0; background: color-mix(in srgb, var(--tile-muted) 30%, transparent); content: ""; }
+.lapak-minimal-profit-card .lapak-bar-track::after { display: none; }
+.lapak-minimal-profit-card .lapak-bar-track span { display: block; width: min(100%, 32px); height: var(--profit-height, 50%); min-height: 4px; border: 0; border-radius: 7px 7px 2px 2px; background: var(--accent); box-shadow: none; transition: height .2s ease, filter .16s ease, transform .16s ease; }
+.lapak-minimal-profit-card .lapak-bar-track span.is-negative { border-radius: 2px 2px 7px 7px; background: var(--dashboard-danger); }
+.lapak-minimal-profit-card .lapak-profit-date { grid-row: 3; align-self: center; overflow: hidden; color: var(--tile-muted); font-size: .64rem; text-overflow: ellipsis; white-space: nowrap; }
+.lapak-minimal-profit-card .lapak-profit-bars li:hover .lapak-bar-track span, .lapak-minimal-profit-card .lapak-profit-bars li:focus-within .lapak-bar-track span { filter: brightness(1.15); transform: scaleX(1.12); }
+.lapak-minimal-profit-card .lapak-chart-tooltip { bottom: calc(100% - 2px); }
+@media (max-width: 560px) {
+  .lapak-minimal-profit-card { padding-inline: 14px; }
+  .lapak-minimal-profit-card .lapak-profit-bars { gap: 4px; }
+  .lapak-minimal-profit-card .lapak-profit-bar-value { font-size: .55rem; }
+  .lapak-minimal-profit-card .lapak-profit-date { font-size: .58rem; }
+  .lapak-minimal-profit-card .lapak-bar-track span { width: min(100%, 24px); }
+}
+
+/* Final precedence for the minimal Lapak chart: overrides legacy overview bar-list rules. */
+.lapak-minimal-profit-card.lapak-trend .lapak-profit-bars { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); align-items: end; min-height: 224px; }
+.lapak-minimal-profit-card.lapak-trend .lapak-profit-bars li { display: grid; grid-template-rows: 2.4rem 1fr 1.25rem; height: 224px; min-height: 0; text-align: center; }
+.lapak-minimal-profit-card.lapak-trend .lapak-profit-bar-row { display: contents; }
+.lapak-minimal-profit-card.lapak-trend .lapak-profit-bar-row .lapak-bar-track { grid-row: 2; display: flex; align-items: flex-end; justify-content: center; height: 148px !important; width: 100%; margin: 0; border-radius: 0; background: repeating-linear-gradient(to bottom, transparent 0, transparent 48px, color-mix(in srgb, var(--tile-muted) 13%, transparent) 49px, transparent 50px); }
+.lapak-minimal-profit-card.lapak-trend .lapak-profit-bar-row .lapak-bar-track > .lapak-bar-fill { display: block; width: min(100%, 32px); min-height: 4px; border: 0; border-radius: 7px 7px 2px 2px; background: var(--accent); box-shadow: none; }
+.lapak-minimal-profit-card.lapak-trend .lapak-profit-bar-row .lapak-bar-track > .lapak-bar-fill.is-negative { background: var(--dashboard-danger); }
+.lapak-minimal-profit-card.lapak-trend .lapak-profit-bar-row .lapak-profit-bar-value { grid-row: 1; align-self: end; font-size: .64rem; text-align: center; }
+.lapak-minimal-profit-card.lapak-trend .lapak-profit-bar-row .lapak-profit-date { grid-row: 3; align-self: center; font-size: .64rem; }
+@media (max-width: 560px) {
+  .lapak-minimal-profit-card.lapak-trend .lapak-profit-bars { gap: 4px; }
+  .lapak-minimal-profit-card.lapak-trend .lapak-profit-bar-row .lapak-bar-track > .lapak-bar-fill { width: min(100%, 24px); }
+  .lapak-minimal-profit-card.lapak-trend .lapak-profit-bar-row .lapak-profit-bar-value,
+  .lapak-minimal-profit-card.lapak-trend .lapak-profit-bar-row .lapak-profit-date { font-size: .58rem; }
+}
+
+/* Keep the visible columns above the legacy horizontal-bar width reset. */
+.lapak-minimal-profit-card.lapak-trend .lapak-profit-bar-row .lapak-bar-track > .lapak-bar-fill { width: min(100%, 32px) !important; }

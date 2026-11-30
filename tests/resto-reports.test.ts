@@ -137,21 +137,23 @@ test("supplier payables ignore legacy receipts without payment data", () => {
   assert.equal(summary.unverifiedCount, 1);
 });
 
-test("Resto dashboard shares the Lapak overview, period control and bento surfaces", () => {
+test("Resto dashboard uses the minimal overview layout", () => {
   const s = seedBusinessState();
   const dash = renderToStaticMarkup(createElement(RestoDashboardPage, { business: s, onNavigate: () => {} }));
-  for (const text of ["Dashboard Resto", "Order", "Pendapatan", "Laba bersih", "Nilai persediaan", "Margin bersih", "Penjualan harian", "Ringkasan keuangan", "Invoice belum lunas", "Aktivitas operasional", "Buat Invoice", "1 hari", "30 hari"])
+  for (const text of ["Dashboard Resto", "Order", "Pendapatan", "Laba bersih", "Piutang", "Stok yang perlu dipantau", "Margin bersih", "Penjualan harian", "Profit harian", "Invoice terbuka", "Yang perlu ditindaklanjuti", "Buat invoice", "Harian", "Mingguan", "Bulanan", "Semua", "30 hari"])
     assert.match(dash, new RegExp(text));
   assert.match(dash, /class="[^"]*resto-primary-action/);
-  assert.match(dash, /class="lapak-overview resto-dashboard"/);
-  assert.match(dash, /class="lapak-overview-head"/);
-  assert.match(dash, /class="lapak-bento resto-dashboard-bento"/);
-  assert.match(dash, /class="lapak-bento-main"/);
-  assert.match(dash, /class="lapak-bento-side"/);
-  assert.match(dash, /class="lapak-tile resto-dashboard-revenue"/);
-  assert.match(dash, /class="lapak-tile resto-dashboard-operations"/);
+  assert.match(dash, /class="lapak-overview resto-dashboard resto-dashboard-overview resto-minimal-dashboard"/);
+  assert.match(dash, /class="resto-minimal-top-grid"/);
+  assert.match(dash, /class="resto-minimal-lower-grid"/);
+  assert.match(dash, /class="lapak-tile resto-minimal-operations"/);
   assert.match(dash, /aria-label="Periode dashboard Resto"/);
-  assert.doesNotMatch(dash, /resto-dashboard-hero-grid|resto-dashboard-quick-stats|resto-dashboard-analysis-grid/);
+  assert.match(dash, /aria-label="Metrik utama resto"/);
+  assert.equal((dash.match(/class="lapak-tile lapak-kpi resto-dashboard-stat"/g) ?? []).length, 4);
+  assert.match(dash, /aria-label="Grafik pendapatan 30 hari terakhir"/);
+  assert.match(dash, /aria-label="Grafik profit 30 hari terakhir"/);
+  assert.match(dash, /class="resto-minimal-chart-track"/);
+  assert.doesNotMatch(dash, /resto-dashboard-bar-track|resto-dashboard-revenue|resto-profit-insight/);
   const report = renderToStaticMarkup(createElement(RestoReportsPage, { business: s, onNotify: () => {}, onNavigate: () => {} }));
   for (const text of ["Laporan Penjualan", "Hutang Supplier", "Piutang", "Daftar Invoice Penjualan", "Export"])
     assert.match(report, new RegExp(text));

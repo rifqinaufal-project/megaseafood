@@ -331,3 +331,52 @@ Urutan tahap adalah batas review, bukan satu diff besar. Setiap tahap dapat diba
 - Produk output memakai moving average saat sudah memiliki stok. Mutasi stok baru `PRODUCTION_CONSUME` dan `PRODUCTION_OUTPUT` muncul di tab Mutasi Stok; tab Produksi menampilkan riwayat proses. Resep opsional dapat disimpan dari modal dan dipilih kembali untuk proses berikutnya.
 - File: `src/domain/business-state.ts`, `src/domain/inventory.ts`, `src/application/use-cases/business-commands.ts`, `src/infrastructure/repositories/local-business-store.ts`, `src/presentation/dashboard/RestoPages.tsx`, `src/presentation/dashboard/resto-dialogs.tsx`, `src/presentation/dashboard/resto.css`, dan tes inventory.
 - Verifikasi: lint, typecheck, **146 tes**, build Webpack, dan `git diff --check` lulus. QA visual browser terautentikasi belum dilakukan.
+
+### Dashboard overview monokrom dan grafik batang — 2026-11-30
+
+- Arah visual terbaru dari review: aksen biru pada Dashboard Lapak/Resto diganti menjadi hitam/monokrom. Status bermakna (hijau, amber, merah) tetap dipertahankan; tombol utama, periode aktif, indikator dan chart memakai token monokrom agar tidak ada aksen biru yang mengganggu.
+- Tren keuangan Lapak diubah dari batang vertikal yang bergantung pada hover menjadi daftar batang horizontal. Setiap tanggal menampilkan batang, nilai profit di sampingnya, dan tooltip detail pendapatan/biaya/profit tetap tersedia untuk hover/fokus keyboard.
+- Dashboard Resto diselaraskan ulang dengan komposisi overview Lapak: empat KPI seragam (Order, Pendapatan, Laba bersih, Piutang), header dengan periode Harian/Mingguan/Bulanan/Semua, dua grafik batang horizontal Pendapatan dan Profit, panel ringkasan keuangan/persediaan, serta aktivitas operasional.
+- Data, rumus, route, navigasi, CTA, dan flow bisnis tidak diubah. Halaman Laporan Resto tetap mempertahankan grafik khususnya; perubahan bentuk grafik hanya untuk dashboard home.
+- File utama: `app/globals.css`, `src/presentation/dashboard/lapak.css`, `src/presentation/dashboard/resto.css`, `src/presentation/dashboard/LapakDashboard.tsx`, `src/presentation/dashboard/RestoReports.tsx`, `tests/business-integrity.test.ts`, dan `tests/resto-reports.test.ts`.
+- Verifikasi: `npm run lint`, `npx tsc --noEmit`, `npm test` (**147/147**), `npm run build -- --webpack`, dan `git diff --check` lulus. QA visual akun terautentikasi tetap belum dilakukan karena preview lokal tidak menyediakan sesi login.
+- Langkah berikutnya: review visual kedua dashboard pada sesi masuk di 1.440 px dan mobile, terutama kontras tombol hitam di dark/light mode, panjang label nominal, serta tinggi daftar batang saat periode memiliki banyak tanggal.
+
+### Penyamaan kanvas dashboard pada light mode — 2026-11-30
+
+- Background sidebar, utility bar, dan area kanan dashboard pada light mode kini memakai `--dashboard-surface: #F7F7F7`, mengikuti referensi visual. `--dashboard-canvas` tetap putih untuk frame luar dan state aktif navigasi.
+- Card overview, KPI, chart, dan tabel light mode kembali memakai permukaan putih (`--card`/`--tile`), dengan `--dashboard-muted` untuk inner surface, header tabel, input, dan area raised agar hierarchy tetap terbaca.
+- Workspace switcher Lapak/Resto pada light mode tetap memakai container putih; hanya link aktif yang memakai `#F7F7F7` dengan padding internal seperti state aktif dark mode.
+- Toolbar filter pada Komisi, Pengadaan, Pengeluaran, dan Dana Plastik diberi card putih sendiri agar tombol filter dan ringkasan daftar konsisten dengan halaman Lapak lain.
+- File: `app/globals.css` dan `src/presentation/dashboard/shell/DashboardNavigation.tsx`. Tidak ada perubahan pada dark mode, route, data, atau alur bisnis.
+- Verifikasi: `npm run lint`, `npx tsc --noEmit`, `npm test` (**147/147**), dan `git diff --check` lulus.
+
+### Redesign minimal Dashboard Lapak — 2026-11-30
+
+- Dashboard Lapak lama diganti dengan overview minimalis yang berorientasi keputusan: empat KPI ringkas, kartu profit tujuh hari, aktivitas terbaru, batch yang perlu diperhatikan, dan total harian.
+- Komposisi lama yang terlalu banyak section dan pengulangan dihapus dari layar Dashboard Lapak. Data, perhitungan periode, navigasi detail Batch, CTA Buat batch, dan link Pengadaan tetap memakai kontrak yang sama.
+- Empty state tetap informatif untuk akun baru, sementara setiap baris profit/aktivitas/batch tetap bisa diakses lewat keyboard dan memiliki fokus yang terlihat.
+- File: `src/presentation/dashboard/LapakDashboard.tsx`, `src/presentation/dashboard/lapak.css`, dan `tests/business-integrity.test.ts`.
+- Verifikasi: `npm run lint`, `npx tsc --noEmit`, `npm test` (**147/147**), build Webpack, dan `git diff --check` lulus.
+
+### Refinement grafik profit Dashboard Lapak — 2026-11-30
+
+- Grafik Profit kotor direvisi setelah review visual: bar horizontal yang tampak seperti daftar tabel diganti menjadi chart kolom tujuh hari dengan baseline, grid halus, label nominal di atas, dan tanggal di bawah.
+- Batang positif memakai aksen utama, batang negatif memakai warna status merah, tooltip dan fokus keyboard tetap dipertahankan.
+- File: `src/presentation/dashboard/LapakDashboard.tsx` dan `src/presentation/dashboard/lapak.css`.
+- Verifikasi: `npm run lint`, `npx tsc --noEmit`, `npm test` (**147/147**) lulus.
+
+### Redesign minimal Dashboard Resto — 2026-11-30
+
+- Dashboard Resto lama diganti dengan komposisi minimal yang mengikuti pola Lapak: header dan periode, empat KPI, chart penjualan harian, ringkasan laba, chart profit harian, persediaan, lalu operasi yang perlu ditindaklanjuti.
+- Revenue tile, profit insight, dan grid operasi lama tidak lagi menjadi struktur utama dashboard. Data invoice, piutang, stok, biaya operasional, laporan, CTA invoice, dan navigasi detail tetap dipertahankan.
+- Chart Dashboard Resto memakai primitive khusus dengan kolom harian dan tidak memakai selector bar legacy agar tinggi/warna chart konsisten.
+- File: `src/presentation/dashboard/RestoReports.tsx`, `src/presentation/dashboard/resto.css`, dan `tests/resto-reports.test.ts`.
+- Verifikasi: `npm run lint`, `npx tsc --noEmit`, `npm test` (**147/147**), build Webpack, dan `git diff --check` lulus.
+
+### Penyelarasan penuh halaman kerja Resto — 2026-11-30
+
+- Halaman Stok, Invoice, Pembayaran, Utang, Pengeluaran, Restoran, Supplier, dan Laporan sekarang memakai satu bahasa visual Resto: card surface konsisten, toolbar terintegrasi, select/dropdown tidak lagi memakai pill berlebihan, tombol export/action mengikuti hierarchy card, dan tabel memiliki header/row spacing yang sama.
+- Combobox produk, input invoice, tab aktif, menu action, pager, dan state hover/focus diselaraskan ke token surface Resto tanpa mengubah flow bisnis atau validasi.
+- File utama: `src/presentation/dashboard/resto.css`, plus komponen halaman yang sudah memakai primitive bersama di `resto-ui.tsx`.
+- Verifikasi: `npm run lint`, `npx tsc --noEmit`, `npm test` (**147/147**), build Webpack, dan `git diff --check` lulus.

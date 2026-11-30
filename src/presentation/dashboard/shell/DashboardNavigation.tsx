@@ -90,7 +90,7 @@ export function DashboardNavigation({
   return (
     <nav aria-label="Navigasi utama" className="flex min-h-0 flex-1 flex-col">
       <div className={cn("shrink-0 px-3 pb-2", compact && "px-2.5")}>
-        <ul aria-label="Pilih workspace" className={cn("grid grid-cols-2 gap-1 rounded-xl bg-dashboard-canvas p-1", compact && "grid-cols-1")}>
+        <ul aria-label="Pilih workspace" className={cn("workspace-switcher grid grid-cols-2 gap-1 rounded-xl bg-dashboard-canvas p-1", compact && "grid-cols-1")}>
           {workspaces.map(({ module: id, label, href, icon: Icon }) => {
             const link = (
               <Link

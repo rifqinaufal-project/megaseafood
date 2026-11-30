@@ -4,8 +4,10 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createBusinessCommands } from "../src/application/use-cases/business-commands";
 import {
+  emptyBusinessState,
   formatRupiah,
   seedBusinessState,
+  today,
   type BusinessState,
 } from "../src/domain/business-state";
 import {
@@ -930,19 +932,84 @@ test("top profit batches rank by commission minus expenses and skip empty batche
   assert.equal(ranked.length, 3);
 });
 
-test("Lapak dashboard exposes four inline periods and no date dialog", () => {
+test("Lapak dashboard keeps its four periods and presents a clear overview hierarchy", () => {
   const html = renderToStaticMarkup(createElement(LapakDashboard, {
-    business: memoryCommands().getState(),
+    business: emptyBusinessState(),
     period: "Mingguan",
     onPeriodChange: () => {},
     onNavigate: () => true,
   }));
+
+  assert.match(html, /<h1>Dashboard Lapak<\/h1>/);
+  assert.equal((html.match(/<h1>/g) ?? []).length, 1, "Dashboard only has one main heading");
   assert.match(html, /aria-label="Periode dashboard Lapak"/);
   for (const label of ["Harian", "Bulanan", "Semua"]) {
     assert.match(html, new RegExp(`aria-pressed="false">${label}<`));
   }
   assert.match(html, /aria-pressed="true">Mingguan</);
   assert.doesNotMatch(html, /Ubah periode:|>Hari ini</);
+
+  for (const label of ["Pendapatan", "Total biaya", "Profit kotor", "Pengadaan"]) {
+    assert.match(html, new RegExp(`class="lapak-kpi-label">${label}<`));
+  }
+  assert.match(html, /aria-label="Ringkasan keuangan Lapak"/);
+  assert.equal((html.match(/class="lapak-tile lapak-kpi"/g) ?? []).length, 4);
+  assert.equal((html.match(/Buat batch/g) ?? []).length, 1, "Create action appears once in the header");
+  assert.ok(html.indexOf("Buat batch") < html.indexOf("lapak-bento-metrics"));
+
+  assert.match(html, /Profit kotor/);
+  assert.match(html, /Ringkasan tujuh hari terakhir/);
+  assert.match(html, /Aktivitas terbaru/);
+  assert.match(html, /Batch yang perlu diperhatikan/);
+  assert.match(html, /Total harian/);
+  assert.match(html, /role="tooltip"/);
+  for (const label of ["Pendapatan", "Biaya", "Profit"]) {
+    assert.match(html, new RegExp(`<small>${label}<\/small>`));
+  }
+  assert.equal((html.match(/role="tooltip"/g) ?? []).length, 7, "Each day exposes one detail tooltip");
+  assert.equal((html.match(/class="lapak-profit-bar-row"/g) ?? []).length, 7, "Each day has a visible horizontal bar and value");
+  assert.match(html, /class="lapak-profit-bar-value/);
+  assert.match(html, /tabindex="0" aria-describedby="lapak-tooltip-\d{4}-\d{2}-\d{2}"/);
+  assert.match(html, /aria-label="Profit harian selama 7 hari"/);
+
+  assert.match(html, /Belum ada aktivitas pada periode ini\./);
+  assert.match(html, /Belum ada batch dengan pendapatan atau biaya/);
+});
+
+test("Lapak dashboard KPI values and batch insights follow the selected day", () => {
+  const date = today();
+  const batchId = "dashboard-batch";
+  const business = {
+    ...emptyBusinessState(),
+    batches: [{ id: batchId, batchNumber: "BAT-DASH-001", startDate: date, notes: "Cumi segar" }],
+    commissions: [{ id: "dashboard-commission", batchId, date, partner: "Mitra", amount: 350000, note: "" }],
+    sourcings: [{
+      id: "dashboard-sourcing", sequence: 1, date, sourceType: "SUPPLIER" as const,
+      name: "CV Laut", type: "Cumi", weight: 2, unit: "kg", price: 100000, total: 200000,
+      payment1: 0, payment1Date: "", payment2: 0, payment2Date: "", payment3: 0, payment3Date: "", note: "",
+    }],
+    lapakSales: [{
+      id: "dashboard-sale", date, customerName: "Pelanggan", kind: "KREDIT" as const,
+      amount: 50000, note: "", createdAt: `${date}T12:00:00.000Z`,
+    }],
+    lapakExpenses: [{ id: "dashboard-expense", batchId, date, expenseName: "Es", amount: 100000, notes: "" }],
+  };
+  const html = renderToStaticMarkup(createElement(LapakDashboard, {
+    business,
+    period: "Harian",
+    onPeriodChange: () => {},
+    onNavigate: () => true,
+  }));
+
+  for (const amount of [400000, 100000, 300000, 200000]) {
+    assert.ok(html.includes(`Rp ${formatRupiah(amount)}`), `Dashboard should show ${amount} Rupiah`);
+  }
+  assert.match(html, /BAT-DASH-001/);
+  assert.match(html, /Cumi segar/);
+  assert.match(html, /Lihat pengadaan/);
+  assert.doesNotMatch(html, /Belum ada transaksi dalam 7 hari ini/);
+  assert.doesNotMatch(html, /Belum ada batch dengan pendapatan atau biaya/);
+  assert.doesNotMatch(html, /Belum ada transaksi batch pada periode ini/);
 });
 
 test("lapak list pages offer period controls while batch detail stays focused", () => {
