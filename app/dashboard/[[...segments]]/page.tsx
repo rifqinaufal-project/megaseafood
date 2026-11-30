@@ -1,20 +1,18 @@
-import AuthGate from "@/src/presentation/auth/AuthGate";
-import DashboardShell from "@/src/presentation/dashboard/DashboardShell";
+import LegacyDashboardPage from "@/src/presentation/dashboard/LegacyDashboardPage";
 import { notFound, redirect } from "next/navigation";
-import { resolveDashboardRoute } from "@/src/presentation/dashboard/workspace-routing";
+import { resolveDashboardRouteParams } from "@/src/presentation/dashboard/workspace-routing";
 
+/** Resolve canonical routes and aliases while feature routes are still being migrated. */
 export default async function DashboardRoute({
   params,
 }: {
   params: Promise<{ segments?: string[] }>;
 }) {
-  const route = resolveDashboardRoute((await params).segments);
+  const route = resolveDashboardRouteParams((await params).segments);
   if (!route) notFound();
   if (!route.isCanonical) redirect(route.canonicalPath);
 
   return (
-    <AuthGate>
-      <DashboardShell />
-    </AuthGate>
+    <LegacyDashboardPage location={route.location} path={route.canonicalPath} />
   );
 }

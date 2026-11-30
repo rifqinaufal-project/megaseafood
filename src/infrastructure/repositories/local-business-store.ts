@@ -15,6 +15,8 @@ const fields = {
   lapakSales: ["date", "customerName", "kind", "note", "createdAt"],
   lapakExpenses: ["batchId", "date", "expenseName", "notes"],
   danaPlastik: [],
+  productions: ["date", "name", "outputUnit", "notes", "createdAt"],
+  productionRecipes: ["name", "notes", "createdAt"],
   products: ["sku", "name", "category", "size", "unit", "status"],
   suppliers: ["name", "contactName", "phone", "email", "address", "status"],
   restaurants: ["name", "contactName", "phone", "email", "address", "notes", "status"],
@@ -35,6 +37,8 @@ const amounts = {
   sourcings: ["weight", "price", "total", "payment1", "payment2", "payment3"],
   lapakSales: ["amount"], lapakExpenses: ["amount"],
   danaPlastik: [],
+  productions: ["outputQuantity", "materialCost", "totalCost", "outputUnitCost", "yieldRate"],
+  productionRecipes: [],
   products: ["defaultSellingPrice", "manualCost", "averageHpp", "latestPurchaseCost", "stockBalance", "minimumStock"],
   suppliers: [], restaurants: ["paymentTermDays"],
   receipts: ["subtotal"],
@@ -218,6 +222,8 @@ function migrateLegacyState(value: Record<string, unknown>): Record<string, unkn
   migrate("stockMovements", () => null);
   migrate("customerPrices", () => null);
   migrate("auditLogs", () => null);
+  if (value.productions === undefined) migrated.productions = [];
+  if (value.productionRecipes === undefined) migrated.productionRecipes = [];
   if (value.danaPlastik === undefined) migrated.danaPlastik = [];
   if (value.users === undefined) migrated.users = [defaultOwnerUser()];
   if (value.company === undefined) migrated.company = defaultCompanyProfile();
@@ -291,6 +297,30 @@ export function normalizeBusinessState(input: unknown): BusinessState {
         if (!Array.isArray(entry.items) || entry.items.length === 0) throw new Error("Item penerimaan tidak valid");
         for (const item of entry.items) {
           if (!record(item) || typeof item.productId !== "string" || ["manualQuantity", "digitalQuantity", "unitCost"].some((field) => typeof item[field] !== "number" || !Number.isFinite(item[field]) || (item[field] as number) < 0)) throw new Error("Detail item penerimaan tidak valid");
+        }
+      }
+      if (key === "productions") {
+        if (!Array.isArray(entry.materials) || entry.materials.length === 0 || !Array.isArray(entry.processCosts)) throw new Error("Riwayat produksi tidak valid");
+        if (typeof entry.outputProductId !== "string" || !entry.outputProductId || typeof entry.outputQuantity !== "number" || entry.outputQuantity <= 0 || typeof entry.outputUnitCost !== "number" || entry.outputUnitCost < 0 || typeof entry.totalCost !== "number" || entry.totalCost < 0 || typeof entry.materialCost !== "number" || entry.materialCost < 0 || typeof entry.yieldRate !== "number" || entry.yieldRate <= 0) throw new Error("Ringkasan produksi tidak valid");
+        for (const material of entry.materials) {
+          if (!record(material) || typeof material.productId !== "string" || typeof material.quantity !== "number" || material.quantity <= 0 || typeof material.unitCost !== "number" || material.unitCost < 0 || typeof material.totalCost !== "number" || material.totalCost < 0) throw new Error("Bahan produksi tidak valid");
+        }
+        for (const cost of entry.processCosts) {
+          if (!record(cost) || typeof cost.id !== "string" || typeof cost.name !== "string" || !cost.name.trim() || typeof cost.category !== "string" || typeof cost.amount !== "number" || cost.amount < 0) throw new Error("Biaya proses tidak valid");
+        }
+      }
+      if (key === "productionRecipes") {
+        if (!Array.isArray(entry.materials) || entry.materials.length === 0 || !Array.isArray(entry.processCosts) || !(entry.name as string).trim()) throw new Error("Resep produksi tidak valid");
+        for (const material of entry.materials) {
+          if (!record(material) || typeof material.productId !== "string" || typeof material.quantity !== "number" || material.quantity <= 0) throw new Error("Bahan resep tidak valid");
+        }
+        for (const cost of entry.processCosts) {
+          if (!record(cost) || typeof cost.id !== "string" || typeof cost.name !== "string" || !cost.name.trim() || typeof cost.category !== "string" || typeof cost.amount !== "number" || cost.amount < 0) throw new Error("Biaya resep tidak valid");
+        }
+        if (entry.outputProductId !== undefined && typeof entry.outputProductId !== "string") throw new Error("Output resep tidak valid");
+        if (entry.outputProductTemplate !== undefined) {
+          const template = entry.outputProductTemplate;
+          if (!record(template) || ["name", "category", "size", "unit"].some((field) => typeof template[field] !== "string") || typeof template.sellingPrice !== "number" || template.sellingPrice < 0) throw new Error("Template output resep tidak valid");
         }
       }
       if (key === "users") {

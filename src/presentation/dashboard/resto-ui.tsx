@@ -1,10 +1,18 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
-import { createPortal } from "react-dom";
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, Search, X } from "lucide-react";
 import { formatRupiah } from "@/src/domain/business-state";
+import { Button } from "@/src/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/src/components/ui/dropdown-menu";
+import { cn } from "@/src/lib/utils";
 import type { CommandResult } from "@/src/application/use-cases/business-commands";
+import { createPortal } from "react-dom";
 
 export type Notify = (message: string, tone?: "success" | "error" | "info") => void;
 
@@ -52,7 +60,7 @@ export function Modal({
 }) {
   const portalReady = useSyncExternalStore(subscribeToNothing, portalReadyOnClient, portalReadyOnServer);
   const modal = (
-    <div className="modal-backdrop" role="presentation" onMouseDown={onClose}>
+    <div className="modal-backdrop dashboard-night dashboard-charcoal-overlay" role="presentation" onMouseDown={onClose}>
       <div
         className={`form-modal${wide ? " form-modal-wide" : ""}`}
         role="dialog"
@@ -119,15 +127,22 @@ export function MoneyInput({
   );
 }
 
+export function RestoPrimaryButton({
+  className,
+  ...props
+}: ComponentProps<typeof Button>) {
+  return <Button {...props} className={cn("resto-primary-action", className)} />;
+}
+
 export function ModalActions({ onCancel, submitLabel }: { onCancel: () => void; submitLabel: string }) {
   return (
     <div className="modal-actions">
       <button className="secondary-outline-button" type="button" onClick={onCancel}>
         Batal
       </button>
-      <button className="primary-button" type="submit">
+      <RestoPrimaryButton type="submit">
         {submitLabel}
-      </button>
+      </RestoPrimaryButton>
     </div>
   );
 }
@@ -136,50 +151,47 @@ export function StatusChip({ tone, children }: { tone: string; children: ReactNo
   return <span className={`status status-${tone}`}>{children}</span>;
 }
 
-export function IconAction({
-  label,
-  onClick,
-  danger = false,
-  children,
-}: {
+export type ActionButtonItem = {
   label: string;
-  onClick: () => void;
-  danger?: boolean;
-  children: ReactNode;
-}) {
-  const tooltipId = useId();
-  const [tooltip, setTooltip] = useState<{ left: number; top: number; below: boolean } | null>(null);
-  const showTooltip = (button: HTMLButtonElement) => {
-    const rect = button.getBoundingClientRect();
-    const below = rect.top < 56;
-    setTooltip({
-      left: Math.max(12, Math.min(window.innerWidth - 12, rect.left + rect.width / 2)),
-      top: below ? rect.bottom + 8 : rect.top - 8,
-      below,
-    });
-  };
+  icon: ReactNode;
+  onSelect: () => void;
+  destructive?: boolean;
+};
+
+/** Keep dense table rows tidy while exposing each action through one keyboard-friendly menu. */
+export function ActionButton({ label, items }: { label: string; items: ActionButtonItem[] }) {
+  if (items.length === 0) return null;
+
   return (
-    <>
-      <button
-        className={`icon-button${danger ? " danger-button" : ""}`}
-        type="button"
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            className="resto-action-button"
+          />
+        }
         aria-label={label}
-        aria-describedby={tooltip ? tooltipId : undefined}
-        onMouseEnter={(event) => showTooltip(event.currentTarget)}
-        onMouseLeave={() => setTooltip(null)}
-        onFocus={(event) => showTooltip(event.currentTarget)}
-        onBlur={() => setTooltip(null)}
-        onClick={onClick}
+        title={label}
       >
-        {children}
-      </button>
-      {tooltip && typeof document !== "undefined" && createPortal(
-        <span id={tooltipId} role="tooltip" className={`icon-action-tooltip${tooltip.below ? " below" : ""}`} style={{ left: tooltip.left, top: tooltip.top }}>
-          {label}
-        </span>,
-        document.body,
-      )}
-    </>
+        <Ellipsis aria-hidden="true" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="dashboard-night dashboard-charcoal-overlay resto-action-menu">
+        {items.map((item) => (
+          <DropdownMenuItem
+            key={item.label}
+            className="min-h-10 px-2.5 lg:min-h-9"
+            variant={item.destructive ? "destructive" : "default"}
+            onClick={item.onSelect}
+          >
+            {item.icon}
+            <span>{item.label}</span>
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 

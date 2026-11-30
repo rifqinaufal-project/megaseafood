@@ -72,6 +72,8 @@ export function stockMovementLabel(type: StockMovementType) {
     ADJUSTMENT_OUT: "Penyesuaian keluar",
     RECEIPT_CANCEL_OUT: "Pembatalan penerimaan",
     COST_ADJUSTMENT: "Koreksi HPP",
+    PRODUCTION_CONSUME: "Dipakai untuk produksi",
+    PRODUCTION_OUTPUT: "Hasil produksi",
   };
   return labels[type] ?? type;
 }

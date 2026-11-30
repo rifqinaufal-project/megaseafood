@@ -722,6 +722,7 @@ test("invoice, payment shortcuts and direct details render the specialized works
   const form = render({ initialFormOpen: true });
   assert.match(form, /Invoice baru/);
   assert.match(form, /Informasi Pelanggan/);
+  assert.equal((form.match(/invoice-field-full-width/g) ?? []).length, 2);
   assert.match(form, /Item Produk/);
   assert.match(form, /Tambah Item/);
   assert.match(form, /HPP Rata-rata Stok/);
@@ -749,6 +750,7 @@ test("invoice, payment shortcuts and direct details render the specialized works
   assert.match(list, /Jatuh Tempo/);
   assert.match(list, /Nomor Invoice/);
   assert.match(list, /Margin/);
+  assert.match(list, /class="[^"]*resto-primary-action[^"]*"[^>]*>[\s\S]*Buat Invoice/);
   const payment = render({ page: "Payments", initialFormOpen: true });
   assert.match(payment, /Jumlah pembayaran/);
   assert.match(payment, /Invoice belum lunas/);

@@ -6,7 +6,7 @@ import type { BusinessCommands } from "@/src/application/use-cases/business-comm
 import type { AuthAccount } from "@/src/domain/auth-account";
 import type { BusinessState, CompanyProfile } from "@/src/domain/business-state";
 import { BANK_OPTIONS, auditActionLabels, currentUser } from "@/src/domain/settings";
-import { Cell, FormField, PageHead, Pager, SearchBox, StatusChip, Table, Tabs, matches, paginate, report, type Notify } from "@/src/presentation/dashboard/resto-ui";
+import { Cell, FormField, PageHead, Pager, RestoPrimaryButton, SearchBox, StatusChip, Table, Tabs, matches, paginate, report, type Notify } from "@/src/presentation/dashboard/resto-ui";
 
 type SettingsTab = "company" | "users" | "audit";
 type Props = { business: BusinessState; accountUsers?: AuthAccount[]; commands: BusinessCommands; onNotify: Notify };
@@ -108,9 +108,9 @@ function CompanyForm({ business, commands, onNotify }: Props) {
         <section className="panel">
           <p className="side-title">Simpan profil bisnis</p>
           <p className="invoice-hint">Perubahan tercatat pada Audit log.</p>
-          <button className="primary-button settings-save" type="submit" disabled={!dirty}>
+          <RestoPrimaryButton className="settings-save" type="submit" disabled={!dirty}>
             <Save size={15} /> Simpan perubahan
-          </button>
+          </RestoPrimaryButton>
         </section>
       </aside>
     </form>
@@ -186,14 +186,14 @@ function AuditPanel({ business }: { business: BusinessState }) {
 const titles: Record<SettingsTab, { title: string; description: string }> = {
   company: { title: "Profil bisnis", description: "Atur identitas dan rekening yang tampil pada invoice dan halaman pelanggan." },
   users: { title: "Pengguna", description: "Profil akun dan daftar pengguna yang tercatat pada audit log." },
-  audit: { title: "Audit log", description: "Riwayat aktivitas penting pada data bisnis." },
+  audit: { title: "Audit log", description: "Riwayat aktivitas penting dari Lapak dan Resto & Online." },
 };
 
 export function RestoSettingsPage(props: Props) {
   const [tab, setTab] = useState<SettingsTab>("company");
   return (
     <div className="workspace-page resto-settings">
-      <PageHead eyebrow="Resto & Online / Pengaturan" title={titles[tab].title} description={titles[tab].description} />
+      <PageHead eyebrow="Umum / Pengaturan" title={titles[tab].title} description={titles[tab].description} />
       <Tabs
         value={tab}
         onChange={setTab}

@@ -14,6 +14,7 @@ import {
   localDate,
   receiptOutstanding,
 } from "../src/domain/business-integrity";
+import { LapakDashboard } from "../src/presentation/dashboard/LapakDashboard";
 import WorkspacePage from "../src/presentation/dashboard/WorkspacePage";
 import { danaPlastikTotals, type DanaPlastikInput } from "../src/domain/dana-plastik";
 import { buildLedgerGroups } from "../src/presentation/dashboard/TagihanWorkspace";
@@ -305,26 +306,6 @@ test("legacy sourcing records migrate to the standalone payment structure", () =
 
 test("standalone sourcing renders its fields without a batch column", () => {
   const { commands, getState } = memoryCommands();
-  const html = renderToStaticMarkup(
-    createElement(WorkspacePage, {
-      module: "lapak",
-      page: "Pengadaan",
-      business: getState(),
-      commands,
-      onNotify: () => {},
-      initialFormOpen: true,
-    }),
-  );
-  assert.doesNotMatch(html, /No \(otomatis\)/);
-  assert.match(html, /Pembayaran 1 \(Rp\)/);
-  assert.match(html, /Tanggal pembayaran 1/);
-  assert.match(html, /Pembayaran 2 \(Rp\)/);
-  assert.match(html, /Tanggal pembayaran 2/);
-  assert.match(html, /Pembayaran 3 \(Rp\)/);
-  assert.match(html, /Tanggal pembayaran 3/);
-  assert.match(html, /Daftar pengadaan/);
-  assert.doesNotMatch(html, /Pilih batch Lapak/);
-  assert.doesNotMatch(html, /Batch Pasar Muara Baru/);
   const listing = renderToStaticMarkup(
     createElement(WorkspacePage, {
       module: "lapak",
@@ -332,19 +313,44 @@ test("standalone sourcing renders its fields without a batch column", () => {
       business: getState(),
       commands,
       onNotify: () => {},
-      initialPeriod: "Semua",
     }),
   );
   assert.match(listing, /sourcing-record-table/);
   assert.match(listing, />Edit<\/span>/);
   assert.match(listing, />Hapus<\/span>/);
-  // The three payment slots are merged into one "Dibayar" summary; slots open on expand.
+  // Adding a payment is visible without first opening the three-stage details.
   assert.match(listing, /<th>Dibayar<\/th>/);
   assert.match(listing, /sourcing-paid-toggle/);
   assert.doesNotMatch(listing, /<th>Pembayaran 1 \(Rp\)<\/th>/);
-  assert.doesNotMatch(listing, /payment-add-button/);
+  assert.match(listing, /Tambah pembayaran untuk/);
+  assert.match(listing, /Lihat rincian pembayaran untuk/);
   assert.doesNotMatch(listing, /<th>No<\/th>/);
   assert.doesNotMatch(listing, /sourcing-record"/);
+});
+
+test("sourcing offers a direct payment action only when there is a balance and a free stage", () => {
+  const { commands, getState } = memoryCommands();
+  const business = getState();
+  const item = business.sourcings[0];
+  const renderPaymentSummary = (payment1: number, payment2: number, payment3: number) =>
+    renderToStaticMarkup(createElement(WorkspacePage, {
+      module: "lapak",
+      page: "Pengadaan",
+      business: { ...business, sourcings: [{ ...item, payment1, payment2, payment3 }] },
+      commands,
+      onNotify: () => {},
+    }));
+
+  const unpaid = renderPaymentSummary(0, 0, 0);
+  assert.match(unpaid, /Belum dibayar/);
+  assert.match(unpaid, /Tambah pembayaran untuk/);
+  const settled = renderPaymentSummary(item.total, 0, 0);
+  assert.match(settled, /Lunas/);
+  assert.match(settled, /Lihat rincian pembayaran untuk/);
+  assert.doesNotMatch(settled, /Tambah pembayaran untuk/);
+  const full = renderPaymentSummary(1, 1, 1);
+  assert.match(full, /3 tahap terisi/);
+  assert.doesNotMatch(full, /Tambah pembayaran untuk/);
 });
 
 test("sourcing payments are updated inline and cannot exceed the purchase total", () => {
@@ -404,11 +410,23 @@ const renderPenjualan = (
       business: getState(),
       commands,
       onNotify: () => {},
-      // Fixed sample dates sit outside today, so the render tests read the whole book.
-      initialPeriod: "Semua",
       ...extra,
     }),
   );
+
+test("Tagihan shows one customer's transactions in each month without resetting restan", () => {
+  const { commands, getState } = memoryCommands();
+  assert.equal(commands.addLapakSale({ ...ledgerInput, customerName: "Pelanggan Lintas Bulan", amount: 180000 }).ok, true);
+  assert.equal(commands.addLapakSale({ ...ledgerInput, customerName: "Pelanggan Lintas Bulan", date: "2026-07-13", kind: "DEBIT", amount: 80000 }).ok, true);
+  const html = renderPenjualan(commands, getState);
+  const july = html.indexOf('aria-label="Buku tagihan Juli 2026"');
+  const june = html.indexOf('aria-label="Buku tagihan Juni 2026"');
+  assert.ok(july >= 0 && june > july);
+  for (const section of [html.slice(july, june), html.slice(june)]) {
+    assert.match(section, /Pelanggan Lintas Bulan/);
+    assert.match(section, /Rp\s*100\.000/);
+  }
+});
 
 test("lapak ledger rows need a customer, a kind and a positive amount", () => {
   const { commands, getState } = memoryCommands();
@@ -657,36 +675,11 @@ test("filters narrow the visible rows but never slice the running restan", () =>
   assert.equal(filtered[0].credit, 1000000);
 });
 
-test("the Tambah Transaksi dialog records kredit and debit in one customer", () => {
+test("Tambah Transaksi uses a client portal rather than the old inline modal", () => {
   const { commands, getState } = memoryCommands();
   const html = renderPenjualan(commands, getState, { initialFormOpen: true });
-  assert.match(html, /<h2 id="ledger-form-title">Tambah Transaksi<\/h2>/);
-  assert.match(html, /Restan transaksi/);
-  assert.doesNotMatch(html, />Selisih</);
-  for (const label of [
-    "Pelanggan",
-    "Jenis",
-    "Nominal",
-    "Keterangan",
-    "Tambah Baris",
-    "Simpan Transaksi",
-    "Batal",
-  ])
-    assert.ok(html.includes(label), `the form must show "${label}"`);
-  assert.match(html, /<option value="KREDIT">Kredit<\/option>/);
-  assert.match(html, /<option value="DEBIT">Debit<\/option>/);
-  for (const legacy of [
-    "Product Name",
-    "Quantity",
-    "Unit Cost",
-    "HPP",
-    "Tambah item",
-    "Simpan 1 item",
-  ])
-    assert.ok(
-      !html.includes(legacy),
-      `the ledger dialog must not show "${legacy}"`,
-    );
+  assert.match(html, /> Tambah Transaksi<\/button>/);
+  assert.doesNotMatch(html, /modal-backdrop|ledger-form-title/);
 });
 
 test("the ledger shows an informative empty state when nothing is recorded", () => {
@@ -937,12 +930,27 @@ test("top profit batches rank by commission minus expenses and skip empty batche
   assert.equal(ranked.length, 3);
 });
 
+test("Lapak dashboard exposes four inline periods and no date dialog", () => {
+  const html = renderToStaticMarkup(createElement(LapakDashboard, {
+    business: memoryCommands().getState(),
+    period: "Mingguan",
+    onPeriodChange: () => {},
+    onNavigate: () => true,
+  }));
+  assert.match(html, /aria-label="Periode dashboard Lapak"/);
+  for (const label of ["Harian", "Bulanan", "Semua"]) {
+    assert.match(html, new RegExp(`aria-pressed="false">${label}<`));
+  }
+  assert.match(html, /aria-pressed="true">Mingguan</);
+  assert.doesNotMatch(html, /Ubah periode:|>Hari ini</);
+});
+
 test("lapak list pages offer period controls while batch detail stays focused", () => {
   const { commands, getState } = memoryCommands();
-  // Batch ikut memakai pemilih yang sama, termasuk halaman detail per batch.
+  // Detail Batch tidak memakai filter periode global.
   const batchId = getState().batches[0].id;
   const renders: [string, string, string | undefined][] = [
-    ...["Tagihan", "Komisi", "Pengeluaran", "Pengadaan", "Batch"].map(
+    ...["Tagihan", "Komisi", "Pengeluaran", "Pengadaan", "Batch", "Dana Plastik"].map(
       (page) => [page, page, undefined] as [string, string, string | undefined],
     ),
     ["Batch detail", "Batch", batchId],
@@ -958,37 +966,15 @@ test("lapak list pages offer period controls while batch detail stays focused", 
         initialBatchId,
       }),
     );
+    assert.doesNotMatch(html, /class="period-switcher"|class="period-stepper"|>Hari ini</);
     if (label === "Batch detail") {
-      assert.doesNotMatch(html, /class="period-switcher"/);
-      assert.doesNotMatch(html, />Dikelompokkan per bulan</);
+      assert.doesNotMatch(html, /aria-label="Filter tanggal"/);
     } else {
-      for (const option of ["Harian", "Mingguan", "Bulanan", "Semua"])
-        assert.match(
-          html,
-          new RegExp(`>${option}<`),
-          `${label} tanpa pilihan ${option}`,
-        );
-      // Memakai pemilih yang sama dengan Dashboard Lapak (.period-switcher).
-      assert.match(
-        html,
-        /class="period-switcher"/,
-        `${label} tidak memakai period-switcher`,
-      );
-      // Semua halaman Lapak dibuka pada Harian, hari ini.
-      assert.match(
-        html,
-        /class="active"[^>]*>Harian</,
-        `${label} tidak default ke Harian`,
-      );
-      assert.match(html, /class="period-stepper"/);
-      assert.match(html, />Hari ini</);
+      assert.match(html, label === "Batch" ? /aria-label="Filter batch"/ : label === "Tagihan" ? /aria-label="Filter tagihan"/ : /aria-label="Filter Komisi Lapak|Filter Pengeluaran Lapak|Filter pengadaan|Filter Dana Plastik/, `${label} tidak punya filter`);
+      assert.doesNotMatch(html, /Ubah periode:|>Harian<|>Mingguan<|>Bulanan</);
     }
     if (label === "Tagihan") {
-      assert.doesNotMatch(
-        html,
-        />Dari<|>Sampai</,
-        "Tagihan tidak perlu filter Dari/Sampai",
-      );
+      assert.doesNotMatch(html, />Dari<|>Sampai<|<select[^>]*aria-label="(?:Filter jenis transaksi|Urutkan)"/, "Kontrol filter Tagihan hanya muncul saat dropdown dibuka");
     }
   }
 });
@@ -1027,11 +1013,10 @@ test("batch list is grouped by month with the newest month first", () => {
       business: getState(),
       commands,
       onNotify: () => {},
-      initialPeriod: "Semua",
     }),
   );
-  assert.match(html, /<h2>Oktober 2026<\/h2>/);
-  assert.match(html, /<h2>September 2026<\/h2>/);
+  assert.match(html, /aria-label="Batch Oktober 2026"/);
+  assert.match(html, /aria-label="Batch September 2026"/);
   assert.ok(html.indexOf("Oktober 2026") < html.indexOf("September 2026"));
   assert.match(html, /2 batch · 2 bulan/);
   // Subtotal pendapatan per bulan ikut tampil.
@@ -1117,7 +1102,6 @@ test("komisi and pengeluaran are grouped by month with a monthly subtotal", () =
       business: getState(),
       commands,
       onNotify: () => {},
-      initialPeriod: "Semua",
     }),
   );
   assert.match(commission, /<h2>Oktober 2026<\/h2>/);
@@ -1136,7 +1120,6 @@ test("komisi and pengeluaran are grouped by month with a monthly subtotal", () =
       business: getState(),
       commands,
       onNotify: () => {},
-      initialPeriod: "Semua",
     }),
   );
   assert.match(expenses, /<h2>Oktober 2026<\/h2>/);
@@ -1188,7 +1171,6 @@ test("pengadaan is grouped by month with its own paid and outstanding subtotal",
       business: getState(),
       commands,
       onNotify: () => {},
-      initialPeriod: "Semua",
     }),
   );
   assert.match(html, /<h2>Oktober 2026<\/h2>/);
@@ -1412,6 +1394,18 @@ test("Resto quick-entry and regular forms resolve to the Resto expense form", ()
   assert.equal(getState().operatingExpenses.at(-1)!.description, "Bensin");
 });
 
+test("create and detail Batch share the same back control", () => {
+  const { commands, getState } = memoryCommands();
+  const business = getState();
+  for (const props of [{ initialCreateBatch: true }, { initialBatchId: business.batches[0].id }]) {
+    const html = renderToStaticMarkup(createElement(WorkspacePage, {
+      module: "lapak", page: "Batch", business, commands, onNotify: () => {}, ...props,
+    }));
+    assert.match(html, /<button class="batch-back print:hidden" type="button">.*Batch<\/button>/);
+    assert.doesNotMatch(html, /Kembali ke daftar batch/);
+  }
+});
+
 test("batch list shows each batch's name and income/cost totals without CRUD meta cards", () => {
   const { commands, getState } = memoryCommands();
   const html = renderToStaticMarkup(
@@ -1421,10 +1415,20 @@ test("batch list shows each batch's name and income/cost totals without CRUD met
       business: getState(),
       commands,
       onNotify: () => {},
-      initialPeriod: "Semua",
     }),
   );
 
+  assert.match(html, /<th scope="col">Tanggal<\/th>/);
+  assert.match(html, /<time dateTime="2026-06-10">10 Juni 2026<\/time>/i);
+  assert.match(html, /aria-label="Cari batch"/);
+  assert.match(html, /Total batch/);
+  assert.match(html, /Total biaya/);
+  assert.doesNotMatch(html, /aria-label="Edit BAT-/);
+  const detail = renderToStaticMarkup(createElement(WorkspacePage, {
+    module: "lapak", page: "Batch", business: getState(), commands,
+    initialBatchId: getState().batches[0].id, onNotify: () => {},
+  }));
+  assert.match(detail, /Edit batch/);
   assert.match(html, /BAT-100626-001/);
   assert.match(html, /Batch Pasar Muara Baru/);
   assert.match(html, /Rp 4\.200\.000/);

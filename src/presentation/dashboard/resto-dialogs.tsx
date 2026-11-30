@@ -216,6 +216,140 @@ export function ReceiveStockDialog({ commands, onNotify, onClose, state }: Dialo
   );
 }
 
+type ProductionDraftMaterial = { key: number; productId: string; quantity: string };
+type ProductionDraftCost = { key: number; name: string; category: string; amount: string };
+let productionKey = 0;
+const blankProductionMaterial = (): ProductionDraftMaterial => ({ key: ++productionKey, productId: "", quantity: "" });
+const blankProductionCost = (): ProductionDraftCost => ({ key: ++productionKey, name: "", category: "Lainnya", amount: "" });
+
+export function ProductionDialog({ commands, onNotify, onClose, state }: DialogProps & { state: BusinessState }) {
+  const stockProducts = state.products.filter((item) => item.status === "ACTIVE" && item.trackStock !== false);
+  const [recipeId, setRecipeId] = useState("");
+  const [date, setDate] = useState(today());
+  const [name, setName] = useState("");
+  const [materials, setMaterials] = useState<ProductionDraftMaterial[]>([blankProductionMaterial()]);
+  const [outputProductId, setOutputProductId] = useState("");
+  const [outputMode, setOutputMode] = useState<"existing" | "new">("existing");
+  const [outputQuantity, setOutputQuantity] = useState("");
+  const [newOutput, setNewOutput] = useState({ name: "", category: "Cumi", size: "", unit: "kg", sellingPrice: "" });
+  const [costs, setCosts] = useState<ProductionDraftCost[]>([]);
+  const [notes, setNotes] = useState("");
+  const [saveRecipe, setSaveRecipe] = useState(false);
+  const [recipeName, setRecipeName] = useState("");
+
+  const selectedOutput = stockProducts.find((item) => item.id === outputProductId);
+  const parsedMaterials = materials.map((item) => ({ productId: item.productId, quantity: parseNumber(item.quantity) }));
+  const materialCost = parsedMaterials.reduce((sum, item) => sum + (state.products.find((product) => product.id === item.productId)?.averageHpp ?? 0) * item.quantity, 0);
+  const processCost = costs.reduce((sum, item) => sum + parseMoney(item.amount), 0);
+  const outputQty = parseNumber(outputQuantity);
+  const totalCost = materialCost + processCost;
+  const outputHpp = outputQty > 0 ? totalCost / outputQty : 0;
+  const inputQty = parsedMaterials.reduce((sum, item) => sum + item.quantity, 0);
+  const yieldRate = inputQty > 0 && outputQty > 0 ? (outputQty / inputQty) * 100 : 0;
+
+  const updateMaterial = (key: number, patch: Partial<ProductionDraftMaterial>) => setMaterials((current) => current.map((item) => item.key === key ? { ...item, ...patch } : item));
+  const updateCost = (key: number, patch: Partial<ProductionDraftCost>) => setCosts((current) => current.map((item) => item.key === key ? { ...item, ...patch } : item));
+  const applyRecipe = (id: string) => {
+    setRecipeId(id);
+    const recipe = state.productionRecipes.find((item) => item.id === id);
+    if (!recipe) return;
+    setName(recipe.name);
+    setMaterials(recipe.materials.map((item) => ({ ...item, key: ++productionKey, quantity: String(item.quantity) })));
+    setCosts(recipe.processCosts.map((item) => ({ key: ++productionKey, name: item.name, category: item.category, amount: String(item.amount) })));
+    setNotes(recipe.notes);
+    if (recipe.outputProductId) {
+      setOutputMode("existing");
+      setOutputProductId(recipe.outputProductId);
+    } else if (recipe.outputProductTemplate) {
+      setOutputMode("new");
+      setOutputProductId("");
+      setNewOutput({ ...recipe.outputProductTemplate, sellingPrice: String(recipe.outputProductTemplate.sellingPrice) });
+    }
+  };
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    const result = commands.createProduction({
+      date,
+      name,
+      materials: parsedMaterials,
+      output: outputMode === "existing"
+        ? { productId: outputProductId, quantity: outputQty }
+        : { quantity: outputQty, newProduct: { name: newOutput.name, category: newOutput.category, size: newOutput.size, unit: newOutput.unit, sellingPrice: parseMoney(newOutput.sellingPrice) } },
+      processCosts: costs.map((item) => ({ name: item.name, category: item.category, amount: parseMoney(item.amount) })),
+      notes,
+      saveRecipe,
+      recipeName,
+    });
+    if (report(onNotify, result)) onClose();
+  };
+
+  return (
+    <Modal title="Produksi / konversi" eyebrow="Stok & Produk" description="Ubah bahan mentah menjadi produk olahan. Biaya bahan dan thinwall akan dihitung ke HPP output." onClose={onClose} wide>
+      <form onSubmit={submit}>
+        <div className="form-grid">
+          <FormField label="Gunakan resep (opsional)" span>
+            <select value={recipeId} onChange={(event) => applyRecipe(event.target.value)}>
+              <option value="">Produksi baru</option>
+              {state.productionRecipes.map((recipe) => <option key={recipe.id} value={recipe.id}>{recipe.name}</option>)}
+            </select>
+          </FormField>
+          <FormField label="Nama proses *" span><input required value={name} onChange={(event) => setName(event.target.value)} placeholder="Contoh: Cumi bersih menjadi cumi ring" /></FormField>
+          <FormField label="Tanggal produksi *"><input required type="date" value={date} onChange={(event) => setDate(event.target.value)} /></FormField>
+          <FormField label="Catatan"><input value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Opsional" /></FormField>
+        </div>
+
+        <section className="production-dialog-section">
+          <div className="form-item-heading"><strong>Bahan yang digunakan</strong><span className="form-hint">HPP memakai HPP rata-rata saat ini</span></div>
+          {materials.map((item, index) => {
+            const product = stockProducts.find((entry) => entry.id === item.productId);
+            return <div className="form-item-card production-line" key={item.key}>
+              <div className="form-item-heading"><strong>Bahan {index + 1}</strong>{materials.length > 1 && <button className="icon-button danger-button" type="button" aria-label={`Hapus bahan ${index + 1}`} onClick={() => setMaterials((current) => current.filter((entry) => entry.key !== item.key))}><Trash2 size={15} /></button>}</div>
+              <div className="form-grid">
+                <FormField label="Produk bahan *" span><Combobox required ariaLabel={`Produk bahan ${index + 1}`} placeholder="Cari produk bahan" value={item.productId} onChange={(value) => updateMaterial(item.key, { productId: value })} options={stockProducts.filter((entry) => entry.id !== outputProductId).map((entry) => ({ value: entry.id, label: productDisplayName(entry), detail: `stok ${qty(entry.stockBalance)} ${entry.unit} · HPP ${money(entry.averageHpp)}`, search: `${entry.sku} ${entry.category}` }))} /></FormField>
+                <FormField label={`Jumlah dipakai ${product ? `(${product.unit})` : ""} *`}><input required type="number" min="0" step="any" value={item.quantity} onChange={(event) => updateMaterial(item.key, { quantity: event.target.value })} /></FormField>
+                <FormField label="Total biaya bahan"><input readOnly value={money((product?.averageHpp ?? 0) * parseNumber(item.quantity))} /></FormField>
+              </div>
+            </div>;
+          })}
+          <button className="secondary-outline-button add-item-button" type="button" onClick={() => setMaterials((current) => [...current, blankProductionMaterial()])}><Plus size={16} /> Tambah bahan</button>
+        </section>
+
+        <section className="production-dialog-section">
+          <div className="form-item-heading"><strong>Hasil produksi</strong><span className="form-hint">Selisih berat otomatis menjadi susut proses</span></div>
+          <div className="form-grid">
+            <FormField label="Produk output"><select value={outputMode} onChange={(event) => setOutputMode(event.target.value as "existing" | "new")}><option value="existing">Pilih produk yang sudah ada</option><option value="new">Buat produk output baru</option></select></FormField>
+            <FormField label="Jumlah output *"><input required type="number" min="0" step="any" value={outputQuantity} onChange={(event) => setOutputQuantity(event.target.value)} /></FormField>
+            {outputMode === "existing" ? <FormField label="Produk output *" span><Combobox required ariaLabel="Produk output" placeholder="Cari produk output" value={outputProductId} onChange={setOutputProductId} options={stockProducts.filter((entry) => !parsedMaterials.some((material) => material.productId === entry.id)).map((entry) => ({ value: entry.id, label: productDisplayName(entry), detail: `stok ${qty(entry.stockBalance)} ${entry.unit} · HPP ${money(entry.averageHpp)}`, search: `${entry.sku} ${entry.category}` }))} /></FormField> : <>
+              <FormField label="Nama produk output *"><input required value={newOutput.name} onChange={(event) => setNewOutput((current) => ({ ...current, name: event.target.value }))} placeholder="Contoh: Cumi Ring" /></FormField>
+              <FormField label="Kategori *"><input required value={newOutput.category} onChange={(event) => setNewOutput((current) => ({ ...current, category: event.target.value }))} /></FormField>
+              <FormField label="Ukuran"><input value={newOutput.size} onChange={(event) => setNewOutput((current) => ({ ...current, size: event.target.value }))} placeholder="Contoh: Ring" /></FormField>
+              <FormField label="Satuan *"><input required value={newOutput.unit} onChange={(event) => setNewOutput((current) => ({ ...current, unit: event.target.value }))} /></FormField>
+              <FormField label="Harga jual standar"><MoneyInput value={newOutput.sellingPrice} onChange={(value) => setNewOutput((current) => ({ ...current, sellingPrice: value }))} /></FormField>
+            </>}
+          </div>
+        </section>
+
+        <section className="production-dialog-section">
+          <div className="form-item-heading"><strong>Biaya proses</strong><span className="form-hint">Contoh: thinwall, es, tenaga kerja</span></div>
+          {costs.map((item, index) => <div className="form-grid production-cost-line" key={item.key}>
+            <FormField label={`Biaya ${index + 1}`}><input value={item.name} onChange={(event) => updateCost(item.key, { name: event.target.value })} placeholder="Thinwall" /></FormField>
+            <FormField label="Kategori"><input value={item.category} onChange={(event) => updateCost(item.key, { category: event.target.value })} placeholder="Packaging" /></FormField>
+            <FormField label="Nominal"><MoneyInput value={item.amount} onChange={(value) => updateCost(item.key, { amount: value })} /></FormField>
+            <button className="icon-button danger-button production-cost-remove" type="button" aria-label={`Hapus biaya ${index + 1}`} onClick={() => setCosts((current) => current.filter((entry) => entry.key !== item.key))}><Trash2 size={15} /></button>
+          </div>)}
+          <button className="secondary-outline-button add-item-button" type="button" onClick={() => setCosts((current) => [...current, blankProductionCost()])}><Plus size={16} /> Tambah biaya proses</button>
+        </section>
+
+        <div className="production-summary"><div><span>Total biaya bahan</span><strong>{money(materialCost)}</strong></div><div><span>Total biaya proses</span><strong>{money(processCost)}</strong></div><div><span>Total biaya produksi</span><strong>{money(totalCost)}</strong></div><div><span>HPP output</span><strong>{outputQty > 0 ? `${money(outputHpp)} / ${selectedOutput?.unit ?? newOutput.unit}` : "—"}</strong></div><small>Yield {yieldRate > 0 ? `${qty(yieldRate)}%` : "—"} · output {outputQty > 0 ? qty(outputQty) : "—"} {selectedOutput?.unit ?? newOutput.unit}</small></div>
+        <label className="stock-toggle production-recipe-toggle"><input type="checkbox" checked={saveRecipe} onChange={(event) => setSaveRecipe(event.target.checked)} /><span>Simpan proses ini sebagai resep</span></label>
+        {saveRecipe && <FormField label="Nama resep"><input value={recipeName} onChange={(event) => setRecipeName(event.target.value)} placeholder={name || "Nama resep"} /></FormField>}
+        <ModalActions onCancel={onClose} submitLabel="Simpan produksi" />
+      </form>
+    </Modal>
+  );
+}
+
 export function AdjustStockDialog({ commands, onNotify, onClose, product }: DialogProps & { product: Product }) {
   const [quantity, setQuantity] = useState(String(product.stockBalance));
   const [minimum, setMinimum] = useState(String(product.minimumStock));

@@ -10,6 +10,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import {
+  ArrowLeft,
   ArrowUpRight,
   Download,
   ChevronDown,
@@ -41,11 +42,12 @@ import {
   groupByDay,
   groupByMonth,
   inRange,
-  periodRange,
   type DateRange,
-  type LapakPeriod,
 } from "@/src/domain/lapak-periods";
-import LapakPeriodControl from "@/src/presentation/dashboard/LapakPeriodControl";
+import BatchListPage from "./BatchListPage";
+import { Dialog, DialogClose, DialogTrigger } from "@/src/components/ui/dialog";
+import LapakFormDialog from "./components/LapakFormDialog";
+import LapakFilterPopover, { LapakFilterDateFields } from "./components/LapakFilterPopover";
 import SummaryStats from "@/src/presentation/dashboard/components/SummaryStats";
 import WorkspaceHeader from "@/src/presentation/dashboard/components/WorkspaceHeader";
 import { Cell, Table } from "@/src/presentation/dashboard/resto-ui";
@@ -87,7 +89,6 @@ type WorkspacePageProps = {
   initialCreateBatch?: boolean;
   initialInvoiceId?: string;
   initialBatchId?: string;
-  initialPeriod?: LapakPeriod;
 };
 
 type FormValue = Record<string, string>;
@@ -297,18 +298,21 @@ function Field({
         {required ? " *" : ""}
       </span>
       {options ? (
-        <select
-          required={required}
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-        >
-          <option value="">Pilih {label.toLowerCase()}</option>
-          {options.map((option) => (
-            <option value={option.value} key={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
+        <span className="workspace-field-select">
+          <select
+            required={required}
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
+          >
+            <option value="">Pilih {label.toLowerCase()}</option>
+            {options.map((option) => (
+              <option value={option.value} key={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          <ChevronDown size={14} aria-hidden="true" />
+        </span>
       ) : (
         <input
           required={required}
@@ -348,6 +352,7 @@ function ModalForm({
   onNotify,
   initialBatchId,
   editRecord,
+  useLapakDialog = false,
 }: {
   page: string;
   state: BusinessState;
@@ -356,7 +361,9 @@ function ModalForm({
   onNotify: Notify;
   initialBatchId?: string;
   editRecord?: EditRecord;
+  useLapakDialog?: boolean;
 }) {
+  const [formError, setFormError] = useState("");
   const isDanaPlastik = page === "Dana Plastik";
   const isMultiItem = [
     "Expenses",
@@ -469,10 +476,9 @@ function ModalForm({
     if (isMultiItem) {
       const invalidIndex = items.findIndex((item) => validateItem(item));
       if (invalidIndex >= 0) {
-        onNotify(
-          `Item ${invalidIndex + 1}: ${validateItem(items[invalidIndex])}`,
-          "error",
-        );
+        const message = `Item ${invalidIndex + 1}: ${validateItem(items[invalidIndex])}`;
+        if (useLapakDialog) setFormError(message);
+        else onNotify(message, "error");
         return;
       }
       const saved = commands.runTransaction((commands) => {
@@ -549,7 +555,8 @@ function ModalForm({
             : `${items.length} item berhasil disimpan`,
         };
       });
-      onNotify(saved.message, saved.ok ? "success" : "error");
+      if (useLapakDialog && !saved.ok) setFormError(saved.message);
+      else onNotify(saved.message, saved.ok ? "success" : "error");
       if (saved.ok) onClose();
       return;
     }
@@ -738,7 +745,7 @@ function ModalForm({
       className={`form-item-card${page === "Sourcing & Bengkelan" ? " sourcing-form-item" : ""}`}
       key={`item-${index}`}
     >
-      <div className="form-item-heading">
+      {(!useLapakDialog || items.length > 1) && <div className="form-item-heading">
         <strong>
           {page === "Sourcing & Bengkelan" ? "Pengadaan" : `Item ${index + 1}`}
         </strong>
@@ -755,7 +762,7 @@ function ModalForm({
             Hapus
           </button>
         )}
-      </div>
+      </div>}
       {page === "Sourcing & Bengkelan" ? (
         renderSourcingFields(item, index)
       ) : (
@@ -763,6 +770,7 @@ function ModalForm({
           {page !== "B2C Sales" && !isDanaPlastik && (
             <Field
               name="batchId"
+              label={useLapakDialog ? "Batch" : undefined}
               options={batches.map((batch) => ({
                 label: batch.batchNumber,
                 value: batch.id,
@@ -810,6 +818,7 @@ function ModalForm({
             <>
               <Field
                 name="partner"
+                label={useLapakDialog ? "Nama partner" : undefined}
                 suggestions={recentSuggestions(
                   state.commissions.map((entry) => entry.partner),
                 )}
@@ -819,6 +828,7 @@ function ModalForm({
               />
               <Field
                 name="amount"
+                label={useLapakDialog ? "Nominal" : undefined}
                 type="number"
                 value={item.amount || ""}
                 onChange={(value) => setItem(index, "amount", value)}
@@ -830,6 +840,7 @@ function ModalForm({
             <>
               <Field
                 name="expenseName"
+                label={useLapakDialog ? "Nama pengeluaran" : undefined}
                 suggestions={recentSuggestions(
                   state.lapakExpenses.map((entry) => entry.expenseName),
                 )}
@@ -839,6 +850,7 @@ function ModalForm({
               />
               <Field
                 name="amount"
+                label={useLapakDialog ? "Nominal" : undefined}
                 type="number"
                 value={item.amount || ""}
                 onChange={(value) => setItem(index, "amount", value)}
@@ -846,6 +858,7 @@ function ModalForm({
               />
               <Field
                 name="notes"
+                label={useLapakDialog ? "Catatan (opsional)" : undefined}
                 suggestions={recentSuggestions(
                   state.lapakExpenses.map((entry) => entry.notes),
                 )}
@@ -1122,6 +1135,60 @@ function ModalForm({
     );
   };
 
+  const transactionForm = (
+    <form onSubmit={submit}>
+      {isMultiItem ? (
+        <>
+          <div className="multi-item-list">
+            {items.map(renderItemFields)}
+          </div>
+          {!editRecord && (
+            <button
+              className="secondary-outline-button add-item-button"
+              type="button"
+              onClick={() =>
+                setItems((current) => [...current, createItem()])
+              }
+            >
+              <Plus size={16} /> Tambah item
+            </button>
+          )}
+        </>
+      ) : (
+        <div className="form-grid">{renderSingleFields()}</div>
+      )}
+      {useLapakDialog && formError && <p className="batch-form-error" role="alert">{formError}</p>}
+      <div className="modal-actions">
+        <button
+          className="secondary-outline-button"
+          type="button"
+          onClick={onClose}
+        >
+          Batal
+        </button>
+        <button className="primary-button" type="submit">
+          {!useLapakDialog && <Plus size={16} />}
+          {editRecord
+            ? "Simpan perubahan"
+            : isMultiItem
+              ? useLapakDialog && items.length === 1 ? "Simpan" : `Simpan ${items.length} item`
+              : "Simpan"}
+        </button>
+      </div>
+    </form>
+  );
+  if (useLapakDialog) {
+    const subject = page === "Commission" ? "komisi" : page === "Expenses" ? "pengeluaran" : isDanaPlastik ? "transaksi Dana Plastik" : "pengadaan";
+    const title = `${editRecord ? "Edit" : "Tambah"} ${subject}`;
+    return (
+      <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+        <LapakFormDialog title={title} className={page === "Sourcing & Bengkelan" ? "sm:max-w-3xl" : "sm:max-w-xl"}>
+          {transactionForm}
+        </LapakFormDialog>
+      </Dialog>
+    );
+  }
+
   const modal = (
     <div className="modal-backdrop" role="presentation" onMouseDown={onClose}>
       <div
@@ -1161,45 +1228,7 @@ function ModalForm({
               ? "Tambahkan beberapa item sekaligus, lalu simpan dalam satu proses."
               : "Data tersimpan di browser ini."}
         </p>
-        <form onSubmit={submit}>
-          {isMultiItem ? (
-            <>
-              <div className="multi-item-list">
-                {items.map(renderItemFields)}
-              </div>
-              {!editRecord && (
-                <button
-                  className="secondary-outline-button add-item-button"
-                  type="button"
-                  onClick={() =>
-                    setItems((current) => [...current, createItem()])
-                  }
-                >
-                  <Plus size={16} /> Tambah item
-                </button>
-              )}
-            </>
-          ) : (
-            <div className="form-grid">{renderSingleFields()}</div>
-          )}
-          <div className="modal-actions">
-            <button
-              className="secondary-outline-button"
-              type="button"
-              onClick={onClose}
-            >
-              Batal
-            </button>
-            <button className="primary-button" type="submit">
-              <Plus size={16} />{" "}
-              {editRecord
-                ? "Simpan perubahan"
-                : isMultiItem
-                  ? `Simpan ${items.length} item`
-                  : "Simpan"}
-            </button>
-          </div>
-        </form>
+        {transactionForm}
       </div>
     </div>
   );
@@ -1429,29 +1458,33 @@ function getRows(page: string, state: BusinessState) {
   };
 }
 
+function BatchBackButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button className="batch-back print:hidden" type="button" onClick={onClick}>
+      <ArrowLeft size={16} aria-hidden="true" /> Batch
+    </button>
+  );
+}
+
 function BatchCreateWorkspace({
   commands,
   onNotify,
   onCreated,
-  onUpdated,
   onCreateAndAdd,
   onCancel,
-  initialBatch,
 }: {
   commands: BusinessCommands;
   onNotify: Notify;
   onCreated?: (batchId: string) => void;
-  onUpdated?: () => void;
   onCreateAndAdd?: (
     page: string,
     input: { startDate: string; notes: string },
   ) => void;
   onCancel: () => void;
-  initialBatch?: BusinessState["batches"][number];
 }) {
   const [form, setForm] = useState<FormValue>({
-    startDate: initialBatch?.startDate ?? today(),
-    notes: initialBatch?.notes ?? "",
+    startDate: today(),
+    notes: "",
   });
   const input = {
     startDate: form.startDate || today(),
@@ -1459,13 +1492,10 @@ function BatchCreateWorkspace({
   };
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    const result = initialBatch
-      ? commands.updateBatch(initialBatch.id, input)
-      : commands.createBatch(input);
+    const result = commands.createBatch(input);
     onNotify(result.message, result.ok ? "success" : "error");
     if (!result.ok) return;
-    if (initialBatch) onUpdated?.();
-    else if (result.id) onCreated?.(result.id);
+    if (result.id) onCreated?.(result.id);
   };
   const transactionActions = [
     ["Expenses", "Catat pengeluaran"],
@@ -1473,22 +1503,17 @@ function BatchCreateWorkspace({
   ];
   return (
     <div className="workspace-page batch-create-workspace">
-      <button className="back-link" type="button" onClick={onCancel}>
-        ← Kembali ke daftar batch
-      </button>
+      <BatchBackButton onClick={onCancel} />
       <div className="workspace-page-head batch-create-head">
         <div>
           <p className="eyebrow">
-            Lapak / {initialBatch ? "Edit batch" : "Batch baru"}
+            Lapak / Batch baru
           </p>
-          <h1>{initialBatch ? initialBatch.batchNumber : "Batch baru"}</h1>
+          <h1>Batch baru</h1>
           <p>
-            {initialBatch
-              ? "Perbaiki informasi batch yang sudah tersimpan."
-              : "Isi data batch, lalu langsung catat seluruh transaksi dari workspace ini."}
+            Isi data batch, lalu langsung catat seluruh transaksi dari workspace ini.
           </p>
         </div>
-        {!initialBatch && (
           <div className="batch-detail-actions">
             {transactionActions.map(([page, label]) => (
               <button
@@ -1501,7 +1526,6 @@ function BatchCreateWorkspace({
               </button>
             ))}
           </div>
-        )}
       </div>
       <section className="panel batch-create-info">
         <div className="panel-heading">
@@ -1531,7 +1555,6 @@ function BatchCreateWorkspace({
           </div>
         </form>
       </section>
-      {!initialBatch && (
         <div className="batch-create-transactions">
           <section className="panel">
             <div className="panel-heading">
@@ -1559,7 +1582,6 @@ function BatchCreateWorkspace({
             </div>
           </section>
         </div>
-      )}
       <div className="modal-actions batch-create-actions">
         <button
           className="secondary-outline-button"
@@ -1574,228 +1596,67 @@ function BatchCreateWorkspace({
           form="batch-create-form"
         >
           <Plus size={16} />{" "}
-          {initialBatch ? "Simpan perubahan" : "Simpan batch & buka workspace"}
+          Simpan batch &amp; buka workspace
         </button>
       </div>
     </div>
   );
 }
 
-function BatchListPage({
-  state,
-  onCreate,
-  onOpen,
-  onEdit,
-  onDelete,
-  initialPeriod = "Harian",
-}: {
-  state: BusinessState;
-  onCreate: () => void;
-  onOpen: (id: string) => void;
-  onEdit: (id: string) => void;
-  onDelete: (id: string) => void;
-  initialPeriod?: LapakPeriod;
+function BatchEditDialog({ batch, commands, onNotify }: {
+  batch: BusinessState["batches"][number];
+  commands: BusinessCommands;
+  onNotify: Notify;
 }) {
-  const [period, setPeriod] = useState<LapakPeriod>(initialPeriod);
-  const [anchor, setAnchor] = useState(today());
-  const range = useMemo(() => periodRange(period, anchor), [period, anchor]);
-  // A batch belongs to the period its start date falls in; "Semua" keeps the whole list grouped by month.
-  const visible = state.batches.filter((batch) =>
-    inRange(batch.startDate, range),
-  );
-  const revenueOf = (batchId: string) =>
-    state.commissions
-      .filter((item) => item.batchId === batchId)
-      .reduce((sum, item) => sum + item.amount, 0);
-  const costOf = (batchId: string) =>
-    state.lapakExpenses
-      .filter((item) => item.batchId === batchId)
-      .reduce((sum, item) => sum + item.amount, 0);
-  const months = groupByMonth(
-    visible,
-    (batch) => batch.startDate,
-    (batch) => revenueOf(batch.id),
-  ).map((month) => ({
-    ...month,
-    days: groupByDay(
-      month.items,
-      (batch) => batch.startDate,
-      (batch) => revenueOf(batch.id),
-    ),
-  }));
-  return (
-    <div className="workspace-page">
-      <WorkspaceHeader
-        eyebrow="Lapak / Batch"
-        title="Batch Lapak"
-        description="Lihat pendapatan dan biaya untuk setiap batch."
-        actions={
-          <button className="primary-button" type="button" onClick={onCreate}>
-            <Plus size={16} /> Buat batch
-          </button>
-        }
-      />
-      <div className="lapak-period-toolbar">
-        <LapakPeriodControl
-          period={period}
-          anchor={anchor}
-          onPeriod={setPeriod}
-          onAnchor={setAnchor}
-          showAnchor
-          variant="bar"
-        />
-      </div>
-      <section className="panel resource-panel">
-        <div className="panel-heading">
-          <div>
-            <h2>Daftar batch</h2>
-          </div>
-          <span className="resource-count">
-            {visible.length} batch · {months.length} bulan
-          </span>
-        </div>
-        {visible.length > 0 ? (
-          months.map((month) => (
-            <section
-              className="lapak-month"
-              key={month.key || "no-date"}
-              aria-label={`Batch ${month.label}`}
-            >
-              <div className="lapak-month-head">
-                <div>
-                  <h2>{month.label}</h2>
-                  <small>{month.items.length} batch</small>
-                </div>
-                <div className="lapak-month-figures">
-                  <span>
-                    <small>Pendapatan</small>
-                    <b>{money(month.total)}</b>
-                  </span>
-                </div>
-              </div>
-              <div className="table-wrap batch-table-wrap">
-                <table
-                  className="batch-list-table"
-                  aria-label={`Daftar batch Lapak ${month.label}`}
-                >
-                  <thead>
-                    <tr>
-                      <th scope="col">Batch</th>
-                      <th scope="col">Pendapatan</th>
-                      <th scope="col">Biaya</th>
-                      <th scope="col">Profit</th>
-                      <th scope="col" className="batch-actions-heading">
-                        Aksi
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {month.days
-                      .flatMap((day) => day.items)
-                      .map((batch) => {
-                      const commissionRevenue = revenueOf(batch.id);
-                      const expenseCost = costOf(batch.id);
-                      const note = batch.notes.trim();
-                      const batchName = note
-                        ? /^batch\b/i.test(note)
-                          ? note
-                          : `Batch ${note}`
-                        : "Batch tanpa nama";
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState(batch.notes);
+  const [date, setDate] = useState(batch.startDate);
+  const [error, setError] = useState("");
 
-                      return (
-                        <tr
-                          className="batch-table-row"
-                          key={batch.id}
-                          role="link"
-                          tabIndex={0}
-                          aria-label={`Buka detail ${batch.batchNumber}`}
-                          onClick={() => onOpen(batch.id)}
-                          onKeyDown={(event) => {
-                            if (event.key === "Enter" || event.key === " ") {
-                              event.preventDefault();
-                              onOpen(batch.id);
-                            }
-                          }}
-                        >
-                          <td className="batch-table-identity">
-                            <strong>{batch.batchNumber}</strong>
-                            <small>{batchName}</small>
-                          </td>
-                          <td className="batch-table-amount">
-                            {money(commissionRevenue)}
-                          </td>
-                          <td className="batch-table-amount">
-                            {money(expenseCost)}
-                          </td>
-                          <td
-                            className={`batch-table-amount ${commissionRevenue - expenseCost < 0 ? "is-debit" : "is-settled"}`}
-                          >
-                            {money(commissionRevenue - expenseCost)}
-                          </td>
-                          <td>
-                            <div
-                              className="batch-table-actions"
-                              onKeyDown={(event) => event.stopPropagation()}
-                            >
-                              <button
-                                className="text-link"
-                                type="button"
-                                onClick={(event) => {
-                                  event.stopPropagation();
-                                  onOpen(batch.id);
-                                }}
-                              >
-                                Lihat detail
-                              </button>
-                              <button
-                                className="icon-button"
-                                type="button"
-                                aria-label={`Edit ${batch.batchNumber}`}
-                                title={`Edit ${batch.batchNumber}`}
-                                onClick={(event) => {
-                                  event.stopPropagation();
-                                  onEdit(batch.id);
-                                }}
-                              >
-                                <Edit2 size={15} />
-                              </button>
-                              <button
-                                className="icon-button danger-button"
-                                type="button"
-                                aria-label={`Hapus ${batch.batchNumber}`}
-                                title={`Hapus ${batch.batchNumber}`}
-                                onClick={(event) => {
-                                  event.stopPropagation();
-                                  onDelete(batch.id);
-                                }}
-                              >
-                                <Trash2 size={15} />
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                      })}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          ))
-        ) : (
-          <div className="empty-state">
-            {period === "Semua"
-              ? "Belum ada batch."
-              : "Tidak ada batch pada periode ini."}
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    const result = commands.updateBatch(batch.id, {
+      startDate: String(fields.get("date") ?? ""),
+      notes: String(fields.get("name") ?? ""),
+    });
+    if (!result.ok) return setError(result.message);
+    onNotify(result.message, "success");
+    setOpen(false);
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={(next) => {
+      if (next) {
+        setName(batch.notes);
+        setDate(batch.startDate);
+        setError("");
+      }
+      setOpen(next);
+    }}>
+      <DialogTrigger render={<button className="secondary-outline-button print:hidden" type="button" />}>
+        <Edit2 size={15} aria-hidden="true" /> Edit batch
+      </DialogTrigger>
+      <LapakFormDialog title="Edit batch" description="Ubah nama atau tanggal batch.">
+        {open && <form className="batch-edit-form" onSubmit={submit} data-unsaved={name !== batch.notes || date !== batch.startDate}>
+          <label className="form-field"><span>Nama batch</span><input name="name" defaultValue={batch.notes} onInput={(event) => setName(event.currentTarget.value)} /></label>
+          <label className="form-field"><span>Tanggal batch</span><input name="date" type="date" required defaultValue={batch.startDate} onInput={(event) => setDate(event.currentTarget.value)} /></label>
+          {error && <p className="batch-form-error" role="alert">{error}</p>}
+          <div className="modal-actions">
+            <DialogClose render={<button className="secondary-outline-button" type="button" />}>Batal</DialogClose>
+            <button className="primary-button" type="submit">Simpan perubahan</button>
           </div>
-        )}
-      </section>
-    </div>
+        </form>}
+      </LapakFormDialog>
+    </Dialog>
   );
 }
 
 function BatchDetail({
   batchId,
   state,
+  commands,
+  onNotify,
   onBack,
   onAdd,
   onEdit,
@@ -1803,6 +1664,8 @@ function BatchDetail({
 }: {
   batchId: string;
   state: BusinessState;
+  commands: BusinessCommands;
+  onNotify: Notify;
   onBack: () => void;
   onAdd: (page: string) => void;
   onEdit: (page: string, id: string) => void;
@@ -1812,10 +1675,8 @@ function BatchDetail({
   if (!batch)
     return (
       <div className="empty-state">
-        Batch tidak ditemukan.{" "}
-        <button className="text-link" type="button" onClick={onBack}>
-          Kembali ke daftar batch
-        </button>
+        <p>Batch tidak ditemukan.</p>
+        <BatchBackButton onClick={onBack} />
       </div>
     );
   // Detail batch selalu menampilkan seluruh transaksi yang terkait dengan batch ini.
@@ -1837,9 +1698,7 @@ function BatchDetail({
   ];
   return (
     <div className="batch-detail">
-      <button className="back-link" type="button" onClick={onBack}>
-        ← Semua batch
-      </button>
+      <BatchBackButton onClick={onBack} />
       <div className="batch-detail-head">
         <div>
           <p className="eyebrow">Lapak / Batch</p>
@@ -1850,6 +1709,7 @@ function BatchDetail({
           </strong>
         </div>
         <div className="batch-detail-actions">
+          <BatchEditDialog batch={batch} commands={commands} onNotify={onNotify} />
           {actions.map(([page, label]) => (
             <button
               className="secondary-outline-button"
@@ -1988,10 +1848,8 @@ function SourcingWorkspacePage({
   onDelete,
   onPayment,
   onNotify,
-  initialPeriod = "Harian",
 }: {
   state: BusinessState;
-  initialPeriod?: LapakPeriod;
   onAdd: () => void;
   onExport: () => void;
   onEdit: (page: string, id: string) => void;
@@ -2003,16 +1861,14 @@ function SourcingWorkspacePage({
   ) => { ok: boolean; message: string };
   onNotify: Notify;
 }) {
-  const [editingPayment, setEditingPayment] = useState<{
+  const [paymentDialog, setPaymentDialog] = useState<{
     id: string;
-    paymentNumber: 1 | 2 | 3;
+    paymentNumber: 1 | 2 | 3 | null;
   } | null>(null);
+  const [paymentError, setPaymentError] = useState("");
   const [paymentDraft, setPaymentDraft] = useState({ amount: "", date: "" });
-  const [expandedSourcing, setExpandedSourcing] = useState<string | null>(null);
-  const [period, setPeriod] = useState<LapakPeriod>(initialPeriod);
-  const [anchor, setAnchor] = useState(today());
-  const range = useMemo(() => periodRange(period, anchor), [period, anchor]);
-  // Harian/mingguan/bulanan narrow the list; "Semua" keeps the whole book grouped by month.
+  const [range, setRange] = useState<DateRange | null>(null);
+  // Date filtering preserves the monthly grouping.
   const rows = [...state.sourcings]
     .filter((item) => inRange(item.date, range))
     .sort((a, b) => b.date.localeCompare(a.date) || b.sequence - a.sequence);
@@ -2046,9 +1902,12 @@ function SourcingWorkspacePage({
     item: BusinessState["sourcings"][number],
     paymentNumber: 1 | 2 | 3,
   ) => {
-    setEditingPayment({ id: item.id, paymentNumber });
+    setPaymentError("");
+    setPaymentDialog({ id: item.id, paymentNumber });
     setPaymentDraft({
-      amount: formatRupiah(String(item[`payment${paymentNumber}`])),
+      amount: item[`payment${paymentNumber}`] > 0
+        ? formatRupiah(String(item[`payment${paymentNumber}`]))
+        : "",
       date: item[`payment${paymentNumber}Date`],
     });
   };
@@ -2059,8 +1918,12 @@ function SourcingWorkspacePage({
     date: string,
   ) => {
     const result = onPayment(item.id, paymentNumber, { amount, date });
-    onNotify(result.message, result.ok ? "success" : "error");
-    if (result.ok) setEditingPayment(null);
+    if (!result.ok) {
+      setPaymentError(result.message);
+      return;
+    }
+    onNotify(result.message, "success");
+    setPaymentDialog({ id: item.id, paymentNumber: null });
   };
   const renderPaymentCell = (
     item: BusinessState["sourcings"][number],
@@ -2069,16 +1932,29 @@ function SourcingWorkspacePage({
     const amount = item[`payment${paymentNumber}`];
     const date = item[`payment${paymentNumber}Date`];
     const isEditing =
-      editingPayment?.id === item.id &&
-      editingPayment.paymentNumber === paymentNumber;
+      paymentDialog?.id === item.id &&
+      paymentDialog.paymentNumber === paymentNumber;
     if (isEditing) {
       return (
-        <div className="sourcing-inline-payment-editor">
-          <label>
-            <span>Nominal</span>
+        <form
+          className="sourcing-payment-editor"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const nominal = asMoney(paymentDraft.amount);
+            if (nominal <= 0) {
+              setPaymentError("Masukkan nominal lebih dari Rp 0.");
+              return;
+            }
+            finishPayment(item, paymentNumber, nominal, paymentDraft.date);
+          }}
+        >
+          <label className="form-field">
+            <span>Nominal (Rp)</span>
             <input
               aria-label={`Nominal pembayaran ${paymentNumber}`}
               inputMode="numeric"
+              autoFocus
+              required
               value={paymentDraft.amount}
               onChange={(event) =>
                 setPaymentDraft((current) => ({
@@ -2088,11 +1964,12 @@ function SourcingWorkspacePage({
               }
             />
           </label>
-          <label>
+          <label className="form-field">
             <span>Tanggal</span>
             <input
               aria-label={`Tanggal pembayaran ${paymentNumber}`}
               type="date"
+              required
               value={paymentDraft.date}
               onChange={(event) =>
                 setPaymentDraft((current) => ({
@@ -2102,25 +1979,18 @@ function SourcingWorkspacePage({
               }
             />
           </label>
-          <div className="sourcing-inline-payment-actions">
-            <button
-              className="inline-save-button"
-              type="button"
-              onClick={() =>
-                finishPayment(
-                  item,
-                  paymentNumber,
-                  asMoney(paymentDraft.amount),
-                  paymentDraft.date,
-                )
-              }
-            >
+          {paymentError && <p className="batch-form-error" role="alert">{paymentError}</p>}
+          <div className="sourcing-payment-form-actions">
+            <button className="primary-button" type="submit">
               Simpan
             </button>
             <button
-              className="inline-cancel-button"
+              className="secondary-outline-button"
               type="button"
-              onClick={() => setEditingPayment(null)}
+              onClick={() => {
+                setPaymentError("");
+                setPaymentDialog({ id: item.id, paymentNumber: null });
+              }}
             >
               Batal
             </button>
@@ -2134,17 +2004,19 @@ function SourcingWorkspacePage({
               </button>
             )}
           </div>
-        </div>
+        </form>
       );
     }
     if (amount <= 0) {
+      if (item.total <= item.payment1 + item.payment2 + item.payment3)
+        return <small className="sourcing-payment-empty">Tidak digunakan</small>;
       return (
         <button
-          className="payment-add-button"
+          className="secondary-outline-button"
           type="button"
           onClick={() => beginPayment(item, paymentNumber)}
         >
-          + Bayar
+          Catat tahap {paymentNumber}
         </button>
       );
     }
@@ -2155,6 +2027,7 @@ function SourcingWorkspacePage({
         <button
           className="payment-edit-link"
           type="button"
+          aria-label={`Edit pembayaran ${paymentNumber}`}
           onClick={() => beginPayment(item, paymentNumber)}
         >
           Edit
@@ -2162,8 +2035,45 @@ function SourcingWorkspacePage({
       </div>
     );
   };
+  const paymentModalItem = paymentDialog
+    ? state.sourcings.find((item) => item.id === paymentDialog.id)
+    : undefined;
+  const closePaymentModal = () => {
+    setPaymentDialog(null);
+    setPaymentError("");
+  };
+  const modalPaid = paymentModalItem
+    ? paymentModalItem.payment1 + paymentModalItem.payment2 + paymentModalItem.payment3
+    : 0;
+  const paymentModal = paymentModalItem ? (
+    <Dialog open onOpenChange={(open) => { if (!open) closePaymentModal(); }}>
+      <LapakFormDialog
+        title={`Pembayaran · ${paymentModalItem.name}`}
+        description={paymentModalItem.type}
+        className="sourcing-payment-modal sm:max-w-xl"
+      >
+        <div className="sourcing-payment-modal-summary">
+          <div><span>Total pengadaan</span><strong>{money(paymentModalItem.total)}</strong></div>
+          <div><span>Sudah dibayar</span><strong>{money(modalPaid)}</strong></div>
+          <div><span>Sisa</span><strong>{money(Math.max(0, paymentModalItem.total - modalPaid))}</strong></div>
+        </div>
+        <div className="sourcing-payment-modal-list">
+          {([1, 2, 3] as const).map((paymentNumber) => (
+            <section className={`sourcing-payment-modal-slot${paymentDialog?.paymentNumber === paymentNumber ? " is-active" : ""}`} key={paymentNumber}>
+              <div className="sourcing-payment-modal-slot-head">
+                <div><strong>Tahap {paymentNumber}</strong><small>{paymentNumber === 1 ? "Pembayaran awal" : "Pembayaran lanjutan"}</small></div>
+                {paymentModalItem[`payment${paymentNumber}`] > 0 && <span className="sourcing-payment-status">Tercatat</span>}
+              </div>
+              {renderPaymentCell(paymentModalItem, paymentNumber)}
+            </section>
+          ))}
+        </div>
+      </LapakFormDialog>
+    </Dialog>
+  ) : null;
+
   return (
-    <div className="workspace-page sourcing-workspace">
+    <div className="workspace-page sourcing-workspace lapak-register sourcing-register">
       <WorkspaceHeader
         eyebrow="Lapak / Pengadaan &amp; Bengkelan"
         title="Pengadaan &amp; Bengkelan"
@@ -2183,15 +2093,6 @@ function SourcingWorkspacePage({
           </>
         }
       />
-      <div className="lapak-period-toolbar">
-        <LapakPeriodControl
-          period={period}
-          anchor={anchor}
-          onPeriod={setPeriod}
-          onAnchor={setAnchor}
-          variant="bar"
-        />
-      </div>
       <div className="resource-stats">
         <div className="resource-stat">
           <span>Total pengadaan</span>
@@ -2211,16 +2112,16 @@ function SourcingWorkspacePage({
           <small>belum dibayar</small>
         </div>
       </div>
-      <section className="panel resource-panel">
-        <div className="panel-heading">
-          <div>
-            <p className="eyebrow">Data mandiri</p>
-            <h2>Daftar pengadaan</h2>
-          </div>
-          <span className="resource-count">
-            {rows.length} data · {months.length} bulan
-          </span>
-        </div>
+      <div className="lapak-register-toolbar">
+        <div><h2>Daftar pengadaan</h2><p>{rows.length} catatan · {months.length} bulan</p></div>
+        <LapakFilterPopover label="Filter pengadaan" count={Number(Boolean(range))} onApply={(fields, { from, to }) => {
+          if (Boolean(from) !== Boolean(to)) return "Isi kedua tanggal atau kosongkan keduanya.";
+          setRange(from && to ? { from, to } : null);
+        }} onReset={() => setRange(null)}>
+          <LapakFilterDateFields from={range?.from} to={range?.to} />
+        </LapakFilterPopover>
+      </div>
+      <section className="panel resource-panel lapak-register-list">
         {rows.length ? (
           months.map((month) => (
             <section
@@ -2287,6 +2188,7 @@ function SourcingWorkspacePage({
                           const itemPaid =
                             item.payment1 + item.payment2 + item.payment3;
                           const itemOutstanding = item.total - itemPaid;
+                          const nextSlot = ([1, 2, 3] as const).find((slot) => item[`payment${slot}`] <= 0);
                           return (
                             <Fragment key={item.id}>
                               <tr>
@@ -2320,34 +2222,43 @@ function SourcingWorkspacePage({
                                 <td className="amount-cell" data-label="Jumlah">
                                   <strong>{money(item.total)}</strong>
                                 </td>
-                                <td className="amount-cell" data-label="Dibayar">
-                                  <button
-                                    className="sourcing-paid-toggle"
-                                    type="button"
-                                    aria-expanded={expandedSourcing === item.id}
-                                    onClick={() =>
-                                      setExpandedSourcing(
-                                        expandedSourcing === item.id
-                                          ? null
-                                          : item.id,
-                                      )
-                                    }
-                                  >
+                                <td className="amount-cell sourcing-payment-summary" data-label="Dibayar">
+                                  <div className="sourcing-payment-display">
                                     <strong>{money(itemPaid)}</strong>
                                     <small>
-                                      {itemPaid > 0
-                                        ? `${[item.payment1, item.payment2, item.payment3].filter((value) => value > 0).length} dari 3 tahap`
-                                        : "Belum dibayar"}
+                                      {itemOutstanding <= 0 ? "Lunas" : itemPaid === 0 ? "Belum dibayar" : "Dibayar sebagian"}
                                     </small>
-                                    <ChevronDown
-                                      size={14}
-                                      className={
-                                        expandedSourcing === item.id
-                                          ? "is-flipped"
-                                          : ""
-                                      }
-                                    />
-                                  </button>
+                                  </div>
+                                  <div className="sourcing-payment-controls">
+                                    {itemOutstanding > 0 && nextSlot && (
+                                      <button
+                                        className="payment-add-button sourcing-payment-cta"
+                                        type="button"
+                                        aria-label={`Tambah pembayaran untuk ${item.name}`}
+                                        aria-haspopup="dialog"
+                                        onClick={() => beginPayment(item, nextSlot)}
+                                      >
+                                        <Plus size={14} aria-hidden="true" /> Tambah pembayaran
+                                      </button>
+                                    )}
+                                    {itemOutstanding > 0 && !nextSlot && (
+                                      <small className="sourcing-payment-empty">3 tahap terisi · ubah di rincian</small>
+                                    )}
+                                    {itemPaid > 0 && (
+                                      <button
+                                        className="sourcing-paid-toggle"
+                                        type="button"
+                                        aria-label={`Lihat rincian pembayaran untuk ${item.name}`}
+                                        aria-haspopup="dialog"
+                                        onClick={() => {
+                                          setPaymentError("");
+                                          setPaymentDialog({ id: item.id, paymentNumber: null });
+                                        }}
+                                      >
+                                        Lihat rincian
+                                      </button>
+                                    )}
+                                  </div>
                                 </td>
                                 <td
                                   className={`amount-cell ${itemOutstanding > 0 ? "sourcing-outstanding" : "sourcing-paid"}`}
@@ -2381,23 +2292,6 @@ function SourcingWorkspacePage({
                                   </button>
                                 </td>
                               </tr>
-                              {expandedSourcing === item.id && (
-                                <tr className="sourcing-detail-row">
-                                  <td colSpan={11}>
-                                    <div className="sourcing-payment-slots">
-                                      {([1, 2, 3] as const).map((paymentNumber) => (
-                                        <div
-                                          className="sourcing-payment-slot"
-                                          key={paymentNumber}
-                                        >
-                                          <span>Pembayaran {paymentNumber} (Rp)</span>
-                                          {renderPaymentCell(item, paymentNumber)}
-                                        </div>
-                                      ))}
-                                    </div>
-                                  </td>
-                                </tr>
-                              )}
                             </Fragment>
                           );
                         })}
@@ -2415,6 +2309,7 @@ function SourcingWorkspacePage({
           </div>
         )}
       </section>
+      {paymentModal}
     </div>
   );
 }
@@ -2526,21 +2421,15 @@ function GroupedLapakPage({
   onAdd,
   onEdit,
   onDelete,
-  initialPeriod,
 }: {
   page: string;
   state: BusinessState;
   onAdd: () => void;
   onEdit: (page: string, id: string) => void;
   onDelete: (page: string, id: string) => void;
-  initialPeriod?: LapakPeriod;
 }) {
   const isDanaPlastik = page === "Dana Plastik";
-  const [period, setPeriod] = useState<LapakPeriod>(
-    initialPeriod ?? (isDanaPlastik ? "Semua" : "Harian"),
-  );
-  const [anchor, setAnchor] = useState(today());
-  const range = useMemo(() => periodRange(period, anchor), [period, anchor]);
+  const [range, setRange] = useState<DateRange | null>(null);
   const batchNumber = (batchId: string) =>
     state.batches.find((batch) => batch.id === batchId)?.batchNumber ?? "";
   const entries =
@@ -2572,7 +2461,7 @@ function GroupedLapakPage({
               amount: danaPlastikMovement(item),
             }))
           : [];
-  // Harian/mingguan/bulanan narrow the list; "Semua" keeps the whole book grouped by month.
+  // Date filtering preserves the monthly grouping.
   const visible = entries.filter((item) => inRange(item.date, range));
   // Month is the outer group; batch stays as metadata where applicable.
   const groups = groupByMonth(
@@ -2594,12 +2483,12 @@ function GroupedLapakPage({
   > = {
     Expenses: {
       title: "Pengeluaran Lapak",
-      description: "Semua pengeluaran Lapak dikelompokkan per bulan.",
+      description: "Catat biaya operasional dan telusuri batch terkait.",
       action: "Tambah pengeluaran",
     },
     Commission: {
       title: "Komisi Lapak",
-      description: "Semua komisi dikelompokkan per bulan.",
+      description: "Pantau komisi dan catatan pembayaran per partner.",
       action: "Tambah komisi",
     },
     "Dana Plastik": pageMeta["Dana Plastik"],
@@ -2612,27 +2501,29 @@ function GroupedLapakPage({
   };
   const meta = labels[page];
   return (
-    <div className="workspace-page">
+    <div className="workspace-page lapak-register movement-register">
       <WorkspaceHeader
         eyebrow={`Lapak / ${meta.title}`}
         title={meta.title}
         description={meta.description}
         actions={
-          <button className="primary-button" type="button" onClick={onAdd}>
-            <Plus size={16} /> {meta.action}
-          </button>
+          <>
+            <button className="primary-button" type="button" onClick={onAdd}>
+              <Plus size={16} /> {meta.action}
+            </button>
+          </>
         }
       />
-      <div className="lapak-period-toolbar">
-        <LapakPeriodControl
-          period={period}
-          anchor={anchor}
-          onPeriod={setPeriod}
-          onAnchor={setAnchor}
-          variant="bar"
-        />
-      </div>
       <LapakSummaryCards page={page} state={state} range={range} />
+      <div className="lapak-register-toolbar">
+        <div><h2>{isDanaPlastik ? "Mutasi dana" : page === "Commission" ? "Riwayat komisi" : "Riwayat pengeluaran"}</h2><p>{visible.length} transaksi</p></div>
+        <LapakFilterPopover label={`Filter ${meta.title}`} count={Number(Boolean(range))} onApply={(fields, { from, to }) => {
+          if (Boolean(from) !== Boolean(to)) return "Isi kedua tanggal atau kosongkan keduanya.";
+          setRange(from && to ? { from, to } : null);
+        }} onReset={() => setRange(null)}>
+          <LapakFilterDateFields from={range?.from} to={range?.to} />
+        </LapakFilterPopover>
+      </div>
       {groups.length ? (
         <div className="lapak-group-list">
           {groups.map((group) => (
@@ -2731,7 +2622,6 @@ export default function WorkspacePage({
   initialCreateBatch = false,
   initialInvoiceId,
   initialBatchId,
-  initialPeriod,
 }: WorkspacePageProps) {
   const effectivePage = resolveWorkspacePage(module, page);
   const [formOpen, setFormOpen] = useState(initialFormOpen);
@@ -2745,7 +2635,6 @@ export default function WorkspacePage({
     string | undefined
   >();
   const activeBatchId = initialBatchId ?? uncontrolledBatchId;
-  const [editingBatchId, setEditingBatchId] = useState<string | null>(null);
   const [editRecord, setEditRecord] = useState<EditRecord | undefined>();
   const [createBatchMode, setCreateBatchMode] = useState(initialCreateBatch);
   const [search, setSearch] = useState("");
@@ -2759,7 +2648,7 @@ export default function WorkspacePage({
       ? "Lapak"
       : module === "resto"
         ? "Resto & Online"
-        : "Overview";
+        : "Umum";
   const table = useMemo(() => {
     const rows = getRows(effectivePage, business);
     if (!search.trim()) return rows;
@@ -2877,8 +2766,7 @@ export default function WorkspacePage({
   if (
     effectivePage === "Batches" &&
     createBatchMode &&
-    !activeBatchId &&
-    !editingBatchId
+    !activeBatchId
   )
     return (
       <BatchCreateWorkspace
@@ -2896,24 +2784,11 @@ export default function WorkspacePage({
         onCreateAndAdd={createAndAdd}
       />
     );
-  if (effectivePage === "Batches" && editingBatchId)
-    return (
-      <BatchCreateWorkspace
-        commands={commands}
-        onNotify={onNotify}
-        initialBatch={business.batches.find(
-          (batch) => batch.id === editingBatchId,
-        )}
-        onCancel={() => setEditingBatchId(null)}
-        onUpdated={() => setEditingBatchId(null)}
-      />
-    );
   if (module === "lapak" && effectivePage === "Sourcing & Bengkelan")
     return (
       <>
         <SourcingWorkspacePage
           state={business}
-          initialPeriod={initialPeriod}
           onAdd={() => openForm(effectivePage)}
           onExport={exportTable}
           onEdit={editLapakRecord}
@@ -2925,6 +2800,7 @@ export default function WorkspacePage({
         />
         {formOpen && (
           <ModalForm
+            useLapakDialog
             page={formPage}
             editRecord={editRecord}
             state={business}
@@ -2945,7 +2821,6 @@ export default function WorkspacePage({
         commands={commands}
         onNotify={onNotify}
         initialFormOpen={initialFormOpen}
-        initialPeriod={initialPeriod}
       />
     );
   if (module === "lapak" && ["Expenses", "Commission", "Dana Plastik"].includes(effectivePage))
@@ -2954,13 +2829,13 @@ export default function WorkspacePage({
         <GroupedLapakPage
           page={effectivePage}
           state={business}
-          initialPeriod={initialPeriod}
           onAdd={() => openForm(effectivePage)}
           onEdit={editLapakRecord}
           onDelete={deleteLapakRecord}
         />
         {formOpen && (
           <ModalForm
+            useLapakDialog
             page={formPage}
             editRecord={editRecord}
             initialBatchId={formBatchId}
@@ -2981,6 +2856,8 @@ export default function WorkspacePage({
         <BatchDetail
           batchId={activeBatchId}
           state={business}
+          commands={commands}
+          onNotify={onNotify}
           onBack={() => {
             if (onNavigate) {
               onNavigate("lapak", "Batch");
@@ -2994,6 +2871,7 @@ export default function WorkspacePage({
         />
         {formOpen && (
           <ModalForm
+            useLapakDialog
             page={formPage}
             editRecord={editRecord}
             initialBatchId={formBatchId}
@@ -3012,14 +2890,12 @@ export default function WorkspacePage({
     return (
       <BatchListPage
         state={business}
-        initialPeriod={initialPeriod}
         onCreate={() => setCreateBatchMode(true)}
         onOpen={(id) =>
           onNavigate
             ? onNavigate("lapak", "Batch", false, undefined, id)
             : setUncontrolledBatchId(id)
         }
-        onEdit={(id) => setEditingBatchId(id)}
         onDelete={(id) => {
           if (!window.confirm("Hapus batch beserta seluruh transaksinya?"))
             return;

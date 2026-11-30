@@ -1,13 +1,12 @@
 import type { Module } from "@/src/domain/dashboard";
 
 export const moduleLabels: Record<Module, string> = {
-  overview: "Overview",
+  overview: "Umum",
   lapak: "Lapak",
   resto: "Resto & Online",
 };
 
-export const workspaceNavLabels: Record<Module, readonly string[]> = {
-  overview: ["Aktivitas", "Laporan"],
+export const workspaceNavLabels = {
   lapak: [
     "Dashboard",
     "Batch",
@@ -28,4 +27,4 @@ export const workspaceNavLabels: Record<Module, readonly string[]> = {
     "Supplier",
     "Laporan",
   ],
-};
+} as const satisfies Record<Exclude<Module, "overview">, readonly string[]>;

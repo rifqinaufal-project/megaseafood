@@ -137,14 +137,25 @@ test("supplier payables ignore legacy receipts without payment data", () => {
   assert.equal(summary.unverifiedCount, 1);
 });
 
-test("Resto dashboard and report pages render the sultan structure", () => {
+test("Resto dashboard shares the Lapak overview, period control and bento surfaces", () => {
   const s = seedBusinessState();
   const dash = renderToStaticMarkup(createElement(RestoDashboardPage, { business: s, onNavigate: () => {} }));
-  for (const text of ["Order dalam periode", "Pendapatan periode", "Piutang berjalan", "Laba Bersih", "Nilai persediaan", "Margin bersih", "Penjualan Harian", "Status Piutang", "Ringkasan Keuangan", "Invoice Belum Lunas", "1 hari", "30 hari"])
+  for (const text of ["Dashboard Resto", "Order", "Pendapatan", "Laba bersih", "Nilai persediaan", "Margin bersih", "Penjualan harian", "Ringkasan keuangan", "Invoice belum lunas", "Aktivitas operasional", "Buat Invoice", "1 hari", "30 hari"])
     assert.match(dash, new RegExp(text));
+  assert.match(dash, /class="[^"]*resto-primary-action/);
+  assert.match(dash, /class="lapak-overview resto-dashboard"/);
+  assert.match(dash, /class="lapak-overview-head"/);
+  assert.match(dash, /class="lapak-bento resto-dashboard-bento"/);
+  assert.match(dash, /class="lapak-bento-main"/);
+  assert.match(dash, /class="lapak-bento-side"/);
+  assert.match(dash, /class="lapak-tile resto-dashboard-revenue"/);
+  assert.match(dash, /class="lapak-tile resto-dashboard-operations"/);
+  assert.match(dash, /aria-label="Periode dashboard Resto"/);
+  assert.doesNotMatch(dash, /resto-dashboard-hero-grid|resto-dashboard-quick-stats|resto-dashboard-analysis-grid/);
   const report = renderToStaticMarkup(createElement(RestoReportsPage, { business: s, onNotify: () => {}, onNavigate: () => {} }));
   for (const text of ["Laporan Penjualan", "Hutang Supplier", "Piutang", "Daftar Invoice Penjualan", "Export"])
     assert.match(report, new RegExp(text));
+  assert.match(report, /resto-report-sales-chart/);
   assert.doesNotMatch(report, /Sales & revenue/);
 });
 

@@ -57,7 +57,9 @@ import {
 import { productDisplayName } from "@/src/domain/inventory";
 import {
   Cell,
-  IconAction,
+  ActionButton,
+  PageHead,
+  RestoPrimaryButton,
   Pager,
   SearchBox,
   Stats,
@@ -154,6 +156,7 @@ function Field({
   required = false,
   disabled = false,
   currency = false,
+  fullWidth = false,
 }: {
   label: string;
   value: string;
@@ -165,6 +168,7 @@ function Field({
   required?: boolean;
   disabled?: boolean;
   currency?: boolean;
+  fullWidth?: boolean;
 }) {
   const id = useId();
   const shared = {
@@ -182,7 +186,7 @@ function Field({
       ),
   };
   return (
-    <div className="form-field invoice-field">
+    <div className={`form-field invoice-field${fullWidth ? " invoice-field-full-width" : ""}`}>
       <label htmlFor={id}>
         {label}
         {currency ? " (Rp)" : ""}
@@ -403,7 +407,7 @@ export function InvoiceEditor({
       ),
     }));
   };
-  const submit = (event: FormEvent) => {
+  const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSubmitted(true);
     if (!calculated.ok || stale) return;
@@ -411,8 +415,11 @@ export function InvoiceEditor({
       ? commands.updateInvoice(original.id, input)
       : commands.createInvoice(input);
     onNotify(result.message, result.ok ? "success" : "error");
-    if (result.ok && result.id) onSaved(result.id);
-    else setSaveError(result.message);
+    if (result.ok && result.id) {
+      // Navigation runs before React removes the successfully saved editor.
+      event.currentTarget.dataset.unsaved = "false";
+      onSaved(result.id);
+    } else setSaveError(result.message);
   };
   const selectedRestaurant = business.restaurants.find(
     (item) => item.id === draft.restaurantId,
@@ -499,16 +506,11 @@ export function InvoiceEditor({
         <ArrowLeft size={15} />{" "}
         {original ? "Kembali ke detail invoice" : "Semua invoice"}
       </button>
-      <div className="workspace-page-head">
-        <div>
-          <p className="eyebrow">Resto &amp; Online / Invoice</p>
-          <h1>{original ? "Edit invoice" : "Invoice baru"}</h1>
-          <p>
-            {original?.invoiceNumber ??
-              "Pilih restoran, tambahkan item produk, lalu periksa ringkasan internal sebelum menyimpan."}
-          </p>
-        </div>
-      </div>
+      <PageHead
+        eyebrow="Resto & Online / Invoice"
+        title={original ? "Edit invoice" : "Invoice baru"}
+        description={original?.invoiceNumber ?? "Pilih restoran, tambahkan item produk, lalu periksa ringkasan internal sebelum menyimpan."}
+      />
       <form
         noValidate
         onSubmit={submit}
@@ -546,6 +548,7 @@ export function InvoiceEditor({
               <Field
                 label="Channel penjualan"
                 value={draft.channel}
+                fullWidth
                 required
                 onChange={(value) =>
                   setDraft((previous) => ({
@@ -564,6 +567,7 @@ export function InvoiceEditor({
                 <Field
                   label="Restoran"
                   value={draft.restaurantId}
+                  fullWidth
                   required
                   error={error("restaurantId")}
                   onChange={(value) => {
@@ -1047,10 +1051,10 @@ export function InvoiceEditor({
             >
               Batal
             </button>
-            <button className="primary-button" type="submit" disabled={stale}>
-              <Save size={15} />{" "}
+            <RestoPrimaryButton type="submit" disabled={stale}>
+              <Save size={15} />
               {original ? "Simpan perubahan" : "Simpan invoice"}
-            </button>
+            </RestoPrimaryButton>
           </div>
         </div>
 
@@ -1331,9 +1335,9 @@ function PaymentForm({
           >
             Batal
           </button>
-          <button className="primary-button" type="submit">
+          <RestoPrimaryButton type="submit">
             Simpan pembayaran
-          </button>
+          </RestoPrimaryButton>
         </div>
       </form>
     </section>
@@ -1499,9 +1503,13 @@ export function InvoiceDetail({
   return (
     <>
       <div className="invoice-screen-only">
-        <button className="back-link" type="button" onClick={onBack}>
-          <ArrowLeft size={15} /> Kembali ke daftar
-        </button>
+        <nav className="mb-3 flex flex-wrap items-center gap-2 text-sm text-muted-foreground" aria-label="Lokasi halaman">
+          <button className="text-link" type="button" onClick={onBack}>
+            <ArrowLeft size={15} /> Daftar invoice
+          </button>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">{invoice.invoiceNumber}</span>
+        </nav>
         <div className="workspace-page-head">
           <div>
             <p className="eyebrow">Resto &amp; Online / Detail invoice</p>
@@ -1544,13 +1552,12 @@ export function InvoiceDetail({
               <Trash2 size={15} /> Hapus
             </button>
             {invoice.outstandingAmount > 0 && (
-              <button
-                className="primary-button"
+              <RestoPrimaryButton
                 type="button"
                 onClick={onPayment}
               >
                 <Plus size={15} /> Catat pembayaran
-              </button>
+              </RestoPrimaryButton>
             )}
           </div>
         </div>
@@ -1890,11 +1897,14 @@ export default function InvoiceWorkspace({
     navigate(() => showInvoice(id));
   };
   const backToInvoiceList = () => {
+    if (onNavigate) {
+      onNavigate("resto", "Invoice");
+      return;
+    }
     setUncontrolledInvoiceId(undefined);
     setPaymentForm(null);
     setDeleteOpen(false);
     setView("list");
-    onNavigate?.("resto", "Invoice");
   };
   const requestPayment = (form: { invoiceId?: string; payment?: Payment }) =>
     navigate(() => {
@@ -2076,36 +2086,22 @@ export default function InvoiceWorkspace({
   const isInvoices = page === "Invoices";
   return (
     <div className="workspace-page invoice-workspace">
-      <div className="workspace-page-head">
-        <div>
-          <p className="eyebrow">Resto &amp; Online</p>
-          <h1>{isInvoices ? "Invoice" : "Pembayaran"}</h1>
-          <p>
-            {isInvoices
-              ? "Kelola invoice dan pembayaran restoran"
-              : "Riwayat pembayaran invoice"}
-          </p>
-        </div>
+      <PageHead
+        eyebrow="Resto & Online"
+        title={isInvoices ? "Invoice" : "Pembayaran"}
+        description={isInvoices ? "Kelola invoice dan pembayaran restoran" : "Riwayat pembayaran invoice"}
+      >
         {isInvoices && (
-          <div className="workspace-actions">
-            <button
-              className="secondary-outline-button"
-              type="button"
-              onClick={exportInvoices}
-            >
+          <>
+            <button className="secondary-outline-button" type="button" onClick={exportInvoices}>
               <Download size={15} /> Export
             </button>
-            <button
-              className="primary-button"
-              type="button"
-              onClick={() => navigate(() => setView("create"))}
-            >
-              <Plus size={16} />
-              Buat Invoice
-            </button>
-          </div>
+            <RestoPrimaryButton type="button" onClick={() => navigate(() => setView("create"))}>
+              <Plus size={16} /> Buat Invoice
+            </RestoPrimaryButton>
+          </>
         )}
-      </div>
+      </PageHead>
       {isInvoices ? (
         <section className="panel invoice-overview" aria-label="Ringkasan invoice">
           <div className="invoice-overview-top">
@@ -2267,24 +2263,19 @@ export default function InvoiceWorkspace({
                     </Cell>
                     <Cell label="Status" className="nowrap"><Status invoice={invoice} /></Cell>
                     <Cell label="Aksi" className="row-actions">
-                      <IconAction label={`Lihat Invoice Digital ${invoice.invoiceNumber}`} onClick={() => void openInvoiceLink(invoice, onNotify)}><ReceiptText size={15} /></IconAction>
-                      <IconAction label={`Kirim WhatsApp ${invoice.invoiceNumber}`} onClick={() => sendInvoiceWhatsapp(invoice, business, onNotify)}>
-                        <MessageCircle size={15} />
-                      </IconAction>
-                      <IconAction label={`Unduh PDF ${invoice.invoiceNumber}`} onClick={() => saveInvoicePdf(invoice, business, onNotify)}>
-                        <Download size={15} />
-                      </IconAction>
-                      <IconAction label={`Edit ${invoice.invoiceNumber}`} onClick={() => goInvoice(invoice.id, "edit")}>
-                        <Pencil size={15} />
-                      </IconAction>
-                      {invoice.outstandingAmount > 0 && (
-                        <IconAction label={`Catat pembayaran ${invoice.invoiceNumber}`} onClick={() => requestPayment({ invoiceId: invoice.id })}>
-                          <CreditCard size={15} />
-                        </IconAction>
-                      )}
-                      <IconAction label={`Hapus ${invoice.invoiceNumber}`} danger onClick={() => goInvoice(invoice.id, "delete")}>
-                        <Trash2 size={15} />
-                      </IconAction>
+                      <ActionButton
+                        label={`Aksi invoice ${invoice.invoiceNumber}`}
+                        items={[
+                          { label: "Lihat Invoice Digital", icon: <ReceiptText />, onSelect: () => void openInvoiceLink(invoice, onNotify) },
+                          { label: "Kirim WhatsApp", icon: <MessageCircle />, onSelect: () => sendInvoiceWhatsapp(invoice, business, onNotify) },
+                          { label: "Unduh PDF", icon: <Download />, onSelect: () => saveInvoicePdf(invoice, business, onNotify) },
+                          { label: "Edit invoice", icon: <Pencil />, onSelect: () => goInvoice(invoice.id, "edit") },
+                          ...(invoice.outstandingAmount > 0 ? [
+                            { label: "Catat pembayaran", icon: <CreditCard />, onSelect: () => requestPayment({ invoiceId: invoice.id }) },
+                          ] : []),
+                          { label: "Hapus invoice", icon: <Trash2 />, destructive: true, onSelect: () => goInvoice(invoice.id, "delete") },
+                        ]}
+                      />
                     </Cell>
                   </tr>
                 );
@@ -2298,14 +2289,9 @@ export default function InvoiceWorkspace({
               <div>
                 <h2 className="panel-title">Riwayat Pembayaran</h2>
               </div>
-              <button
-                className="primary-button"
-                type="button"
-                onClick={() => requestPayment({})}
-              >
-                <Plus size={16} />
-                Catat pembayaran
-              </button>
+              <RestoPrimaryButton type="button" onClick={() => requestPayment({})}>
+                <Plus size={16} /> Catat pembayaran
+              </RestoPrimaryButton>
             </div>
             <div className="resto-toolbar resource-toolbar">
               <SearchBox
@@ -2349,12 +2335,13 @@ export default function InvoiceWorkspace({
                       <span className="text-success">+{money(payment.amount)}</span>
                     </Cell>
                     <Cell label="Aksi" className="row-actions">
-                      <IconAction label={`Edit pembayaran ${payment.date}`} onClick={() => requestPayment({ payment })}>
-                        <Edit2 size={15} />
-                      </IconAction>
-                      <IconAction label={`Hapus pembayaran ${payment.date}`} danger onClick={() => removePayment(payment)}>
-                        <Trash2 size={15} />
-                      </IconAction>
+                      <ActionButton
+                        label={`Aksi pembayaran ${payment.date}`}
+                        items={[
+                          { label: "Edit pembayaran", icon: <Edit2 />, onSelect: () => requestPayment({ payment }) },
+                          { label: "Hapus pembayaran", icon: <Trash2 />, destructive: true, onSelect: () => removePayment(payment) },
+                        ]}
+                      />
                     </Cell>
                   </tr>
                 );

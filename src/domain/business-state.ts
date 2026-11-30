@@ -67,6 +67,54 @@ export interface LapakExpense {
   notes: string;
 }
 
+export interface ProductionMaterial {
+  productId: string;
+  quantity: number;
+  unitCost: number;
+  totalCost: number;
+}
+
+export interface ProductionCost {
+  id: string;
+  name: string;
+  category: string;
+  amount: number;
+}
+
+export interface ProductionRecord {
+  id: string;
+  date: string;
+  name: string;
+  materials: ProductionMaterial[];
+  outputProductId: string;
+  outputQuantity: number;
+  outputUnit: string;
+  materialCost: number;
+  processCosts: ProductionCost[];
+  totalCost: number;
+  outputUnitCost: number;
+  yieldRate: number;
+  notes: string;
+  createdAt: string;
+}
+
+export interface ProductionRecipe {
+  id: string;
+  name: string;
+  materials: Array<{ productId: string; quantity: number }>;
+  outputProductId?: string;
+  outputProductTemplate?: {
+    name: string;
+    category: string;
+    size: string;
+    unit: string;
+    sellingPrice: number;
+  };
+  processCosts: ProductionCost[];
+  notes: string;
+  createdAt: string;
+}
+
 export interface Product {
   id: string;
   sku: string;
@@ -115,7 +163,9 @@ export type StockMovementType =
   | "ADJUSTMENT_IN"
   | "ADJUSTMENT_OUT"
   | "RECEIPT_CANCEL_OUT"
-  | "COST_ADJUSTMENT";
+  | "COST_ADJUSTMENT"
+  | "PRODUCTION_CONSUME"
+  | "PRODUCTION_OUTPUT";
 
 export interface StockMovement {
   id: string;
@@ -291,6 +341,8 @@ export interface BusinessState {
   lapakSales: LapakSale[];
   lapakExpenses: LapakExpense[];
   danaPlastik: DanaPlastikEntry[];
+  productions: ProductionRecord[];
+  productionRecipes: ProductionRecipe[];
   products: Product[];
   suppliers: Supplier[];
   restaurants: Restaurant[];
@@ -370,6 +422,8 @@ export const seedBusinessState = (): BusinessState => ({
     { id: "lapak-expense-1", batchId: "batch-42", date: "2026-06-12", expenseName: "Es", amount: 420000, notes: "Es balok" },
   ],
   danaPlastik: [],
+  productions: [],
+  productionRecipes: [],
   products: [
     { id: "product-1", sku: "UDG-3140", name: "Udang Vaname 31/40", category: "Udang", size: "31/40", unit: "kg", defaultSellingPrice: 86000, trackStock: true, manualCost: 0, averageHpp: 72000, latestPurchaseCost: 72000, stockBalance: 8, minimumStock: 15, status: "ACTIVE" },
     { id: "product-2", sku: "KER-001", name: "Kerang Hijau", category: "Kerang", size: "", unit: "kg", defaultSellingPrice: 32000, trackStock: true, manualCost: 0, averageHpp: 24000, latestPurchaseCost: 24000, stockBalance: 4, minimumStock: 10, status: "ACTIVE" },
@@ -409,6 +463,8 @@ export const emptyBusinessState = (): BusinessState => ({
   lapakSales: [],
   lapakExpenses: [],
   danaPlastik: [],
+  productions: [],
+  productionRecipes: [],
   products: [],
   suppliers: [],
   restaurants: [],

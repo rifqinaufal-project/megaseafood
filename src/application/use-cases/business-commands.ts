@@ -1,4 +1,4 @@
-import { makeId, today, type BusinessState, type CompanyProfile, type ReceiptItem, type StockMovement, type StockMovementType, type UserRole } from "@/src/domain/business-state";
+import { makeId, today, type BusinessState, type CompanyProfile, type ProductionCost, type ProductionRecipe, type ReceiptItem, type StockMovement, type StockMovementType, type UserRole } from "@/src/domain/business-state";
 import { USER_ROLES, appendAuditLog } from "@/src/domain/settings";
 import { calculateReceiptWeightedAverageCost, receiptSubtotal, skuFromName, validateReceiptItems, validateStockAdjustment } from "@/src/domain/inventory";
 import { isBusinessDate, reserveDocumentNumber, reserveSourcingNumber, retainDocumentSequences } from "@/src/domain/business-integrity";
@@ -25,6 +25,17 @@ export type ReceiveStockInput = {
   unitPurchasePrice?: number;
 };
 export type ProductInput = { sku?: string; name: string; category: string; size?: string; unit: string; sellingPrice: number; trackStock?: boolean; manualCost?: number; minimumStock?: number; initialCost?: number };
+export type ProductionInput = {
+  date: string;
+  name: string;
+  materials: Array<{ productId: string; quantity: number }>;
+  output: { productId?: string; quantity: number; newProduct?: { name: string; category: string; size?: string; unit: string; sellingPrice?: number } };
+  processCosts: Array<{ name: string; category?: string; amount: number }>;
+  notes: string;
+  saveRecipe?: boolean;
+  recipeName?: string;
+};
+export type ProductionRecipeInput = Omit<ProductionInput, "date" | "output" | "saveRecipe" | "recipeName"> & { outputProductId?: string; outputProductTemplate?: { name: string; category: string; size?: string; unit: string; sellingPrice?: number } };
 export type SupplierInput = { name: string; contactName: string; phone: string; email?: string; address?: string };
 export type RestaurantInput = { name: string; contactName: string; phone: string; email?: string; address?: string; notes?: string; paymentTermDays: number };
 export type UserInput = { name: string; email: string; role: UserRole };
@@ -68,8 +79,42 @@ export type LapakSaleBatchInput = {
   entries: { date: string; kind: "KREDIT" | "DEBIT"; amount: number; note?: string }[];
 };
 
+const roundMoney = (value: number) => Math.round(value * 100) / 100;
+
 export function sourcingTotal(input: Pick<SourcingInput, "weight" | "price">): number {
   return input.weight * input.price;
+}
+
+function productionTotalCosts(costs: Array<{ name: string; amount: number }>) {
+  return costs.reduce((sum, cost) => sum + cost.amount, 0);
+}
+
+function validateProductionInput(input: ProductionInput, state: BusinessState): string | null {
+  if (!isBusinessDate(input.date)) return "Tanggal produksi wajib valid";
+  if (!input.name.trim()) return "Nama proses produksi wajib diisi";
+  if (!input.materials.length) return "Tambahkan minimal satu bahan";
+  if (new Set(input.materials.map((item) => item.productId)).size !== input.materials.length) return "Bahan yang sama cukup dipilih satu kali";
+  for (const material of input.materials) {
+    const product = state.products.find((item) => item.id === material.productId);
+    if (!product || product.status !== "ACTIVE" || product.trackStock === false) return "Semua bahan harus berupa produk stok aktif";
+    if (!Number.isFinite(material.quantity) || material.quantity <= 0) return "Jumlah bahan harus lebih dari 0";
+    if (product.stockBalance + 1e-9 < material.quantity) return `Stok ${product.name} tidak mencukupi`;
+  }
+  if (!Number.isFinite(input.output.quantity) || input.output.quantity <= 0) return "Jumlah output harus lebih dari 0";
+  if (!input.output.productId && !input.output.newProduct) return "Pilih atau buat produk output";
+  if (input.output.productId && input.output.newProduct) return "Output hanya boleh dipilih atau dibuat baru";
+  if (input.output.newProduct && (!input.output.newProduct.name.trim() || !input.output.newProduct.category.trim() || !input.output.newProduct.unit.trim())) return "Nama, kategori, dan satuan produk output wajib diisi";
+  if (input.output.newProduct && (!Number.isFinite(input.output.newProduct.sellingPrice ?? 0) || (input.output.newProduct.sellingPrice ?? 0) < 0)) return "Harga jual output tidak valid";
+  if (input.output.productId && input.materials.some((item) => item.productId === input.output.productId)) return "Produk output harus berbeda dari bahan";
+  if (input.output.productId) {
+    const output = state.products.find((item) => item.id === input.output.productId);
+    if (!output || output.status !== "ACTIVE" || output.trackStock === false) return "Produk output harus berupa produk stok aktif";
+  }
+  for (const cost of input.processCosts) {
+    if (!cost.name.trim() || !Number.isFinite(cost.amount) || cost.amount < 0) return "Nama dan nominal biaya proses wajib valid";
+  }
+  if (!Number.isFinite(productionTotalCosts(input.processCosts))) return "Total biaya proses tidak valid";
+  return null;
 }
 
 export function validateSourcingInput(input: SourcingInput): string | null {
@@ -182,6 +227,8 @@ export type BusinessCommands = {
   updateLapakExpense: (id: string, input: { batchId: string; date: string; expenseName: string; amount: number; notes: string }) => CommandResult;
   deleteLapakExpense: (id: string) => CommandResult;
   addProduct: (input: ProductInput) => CommandResult;
+  createProduction: (input: ProductionInput) => CommandResult;
+  createProductionRecipe: (input: ProductionRecipeInput) => CommandResult;
   updateProduct: (id: string, input: Omit<ProductInput, "sku" | "initialCost">) => CommandResult;
   toggleProductStatus: (id: string) => CommandResult;
   deleteProduct: (id: string) => CommandResult;
@@ -285,19 +332,20 @@ export function createBusinessCommands(persistState: (updater: BusinessUpdater) 
       const error = validateDanaPlastikEntry(input);
       if (error) return { ok: false, message: error };
       const id = makeId("dana-plastik");
-      setState((state) => ({ ...state, danaPlastik: [...state.danaPlastik, { ...input, id, note: input.note.trim() }] }));
+      setState((state) => audit({ ...state, danaPlastik: [...state.danaPlastik, { ...input, id, note: input.note.trim() }] }, "DANA_PLASTIK_CREATED", "Dana Plastik", `${input.kind} · ${input.amount}`));
       return { ok: true, id, message: "Transaksi Dana Plastik berhasil disimpan" };
     },
     updateDanaPlastik: (id, input) => {
       const error = validateDanaPlastikEntry(input);
       if (error) return { ok: false, message: error };
       if (!getState().danaPlastik.some((entry) => entry.id === id)) return { ok: false, message: "Transaksi Dana Plastik tidak ditemukan" };
-      setState((state) => ({ ...state, danaPlastik: state.danaPlastik.map((entry) => entry.id === id ? { ...input, id, note: input.note.trim() } : entry) }));
+      setState((state) => audit({ ...state, danaPlastik: state.danaPlastik.map((entry) => entry.id === id ? { ...input, id, note: input.note.trim() } : entry) }, "DANA_PLASTIK_UPDATED", "Dana Plastik", `${input.kind} · ${input.amount}`));
       return { ok: true, message: "Transaksi Dana Plastik berhasil diperbarui" };
     },
     deleteDanaPlastik: (id) => {
-      if (!getState().danaPlastik.some((entry) => entry.id === id)) return { ok: false, message: "Transaksi Dana Plastik tidak ditemukan" };
-      setState((state) => ({ ...state, danaPlastik: state.danaPlastik.filter((entry) => entry.id !== id) }));
+      const entry = getState().danaPlastik.find((item) => item.id === id);
+      if (!entry) return { ok: false, message: "Transaksi Dana Plastik tidak ditemukan" };
+      setState((state) => audit({ ...state, danaPlastik: state.danaPlastik.filter((item) => item.id !== id) }, "DANA_PLASTIK_DELETED", "Dana Plastik", `${entry.kind} · ${entry.amount}`));
       return { ok: true, message: "Transaksi Dana Plastik berhasil dihapus" };
     },
     createBatch: (input) => {
@@ -306,7 +354,7 @@ export function createBusinessCommands(persistState: (updater: BusinessUpdater) 
       const id = makeId("batch");
       setState((state) => {
         const reserved = reserveDocumentNumber(state, `BAT-${day}${month}${year.slice(-2)}-`, 3);
-        return { ...state, numberSequences: reserved.numberSequences, batches: [...state.batches, { id, batchNumber: reserved.number, startDate: input.startDate, notes: input.notes.trim() }] };
+        return audit({ ...state, numberSequences: reserved.numberSequences, batches: [...state.batches, { id, batchNumber: reserved.number, startDate: input.startDate, notes: input.notes.trim() }] }, "BATCH_CREATED", "Batch", reserved.number);
       });
       return { ok: true, id, message: "Batch Lapak berhasil dibuat" };
     },
@@ -317,32 +365,37 @@ export function createBusinessCommands(persistState: (updater: BusinessUpdater) 
       setState((state) => {
         const current = state.batches.find((batch) => batch.id === id)!;
         const reserved = current.startDate === input.startDate ? null : reserveDocumentNumber(state, `BAT-${day}${month}${year.slice(-2)}-`, 3);
-        return { ...state, numberSequences: reserved?.numberSequences ?? state.numberSequences, batches: state.batches.map((batch) => batch.id === id ? { ...batch, batchNumber: reserved?.number ?? batch.batchNumber, startDate: input.startDate, notes: input.notes.trim() } : batch) };
+        return audit({ ...state, numberSequences: reserved?.numberSequences ?? state.numberSequences, batches: state.batches.map((batch) => batch.id === id ? { ...batch, batchNumber: reserved?.number ?? batch.batchNumber, startDate: input.startDate, notes: input.notes.trim() } : batch) }, "BATCH_UPDATED", "Batch", current.batchNumber);
       });
       return { ok: true, message: "Batch berhasil diperbarui" };
     },
     deleteBatch: (id) => {
       if (!getState().batches.some((batch) => batch.id === id)) return { ok: false, message: "Batch tidak ditemukan" };
-      setState((state) => ({ ...state, batches: state.batches.filter((batch) => batch.id !== id), commissions: state.commissions.filter((item) => item.batchId !== id), lapakExpenses: state.lapakExpenses.filter((item) => item.batchId !== id) }));
+      const batch = getState().batches.find((item) => item.id === id);
+      if (!batch) return { ok: false, message: "Batch tidak ditemukan" };
+      setState((state) => audit({ ...state, batches: state.batches.filter((item) => item.id !== id), commissions: state.commissions.filter((item) => item.batchId !== id), lapakExpenses: state.lapakExpenses.filter((item) => item.batchId !== id) }, "BATCH_DELETED", "Batch", batch.batchNumber));
       return { ok: true, message: "Batch dan seluruh transaksinya berhasil dihapus" };
     },
     addCommission: (input) => {
       const batch = getState().batches.find((item) => item.id === input.batchId);
       if (!batch) return { ok: false, message: "Pilih batch Lapak yang tersedia" };
       if (!input.partner.trim() || !Number.isFinite(input.amount) || input.amount === 0) return { ok: false, message: "Partner dan jumlah komisi wajib diisi; komisi boleh positif atau negatif" };
-      setState((state) => ({ ...state, commissions: [...state.commissions, { id: makeId("commission"), ...input, partner: input.partner.trim() }] }));
+      setState((state) => audit({ ...state, commissions: [...state.commissions, { id: makeId("commission"), ...input, partner: input.partner.trim() }] }, "COMMISSION_CREATED", "Komisi", `${batch.batchNumber} · ${input.partner.trim()}`));
       return { ok: true, message: "Komisi berhasil dicatat" };
     },
     updateCommission: (id, input) => {
       if (!getState().batches.some((batch) => batch.id === input.batchId)) return { ok: false, message: "Pilih batch Lapak yang tersedia" };
       if (!input.partner.trim() || !Number.isFinite(input.amount) || input.amount === 0) return { ok: false, message: "Partner dan jumlah komisi wajib diisi; komisi boleh positif atau negatif" };
       if (!getState().commissions.some((item) => item.id === id)) return { ok: false, message: "Komisi tidak ditemukan" };
-      setState((state) => ({ ...state, commissions: state.commissions.map((item) => item.id === id ? { ...item, ...input, partner: input.partner.trim() } : item) }));
+      const commission = getState().commissions.find((item) => item.id === id);
+      setState((state) => audit({ ...state, commissions: state.commissions.map((item) => item.id === id ? { ...item, ...input, partner: input.partner.trim() } : item) }, "COMMISSION_UPDATED", "Komisi", `${input.partner.trim()} · ${commission?.amount ?? input.amount}`));
       return { ok: true, message: "Komisi berhasil diperbarui" };
     },
     deleteCommission: (id) => {
       if (!getState().commissions.some((item) => item.id === id)) return { ok: false, message: "Komisi tidak ditemukan" };
-      setState((state) => ({ ...state, commissions: state.commissions.filter((item) => item.id !== id) }));
+      const commission = getState().commissions.find((item) => item.id === id);
+      if (!commission) return { ok: false, message: "Komisi tidak ditemukan" };
+      setState((state) => audit({ ...state, commissions: state.commissions.filter((item) => item.id !== id) }, "COMMISSION_DELETED", "Komisi", `${commission.partner} · ${commission.amount}`));
       return { ok: true, message: "Komisi berhasil dihapus" };
     },
     addSourcing: (input) => {
@@ -352,11 +405,11 @@ export function createBusinessCommands(persistState: (updater: BusinessUpdater) 
       setState((state) => {
         const reserved = reserveSourcingNumber(state);
         const total = sourcingTotal(input);
-        return {
+        return audit({
           ...state,
           numberSequences: reserved.numberSequences,
           sourcings: [...state.sourcings, { id, sequence: reserved.sequence, ...normalizedSourcingInput(input), total }],
-        };
+        }, "SOURCING_CREATED", "Pengadaan", input.name.trim());
       });
       return { ok: true, id, message: "Pengadaan berhasil dicatat tanpa mengubah inventory" };
     },
@@ -364,13 +417,15 @@ export function createBusinessCommands(persistState: (updater: BusinessUpdater) 
       if (!getState().sourcings.some((item) => item.id === id)) return { ok: false, message: "Pengadaan tidak ditemukan" };
       const validation = validateSourcingInput(input);
       if (validation) return { ok: false, message: validation };
-      setState((state) => ({ ...state, sourcings: state.sourcings.map((item) => item.id === id ? { ...item, ...normalizedSourcingInput(input), total: sourcingTotal(input) } : item) }));
+      setState((state) => audit({ ...state, sourcings: state.sourcings.map((item) => item.id === id ? { ...item, ...normalizedSourcingInput(input), total: sourcingTotal(input) } : item) }, "SOURCING_UPDATED", "Pengadaan", input.name.trim()));
       return { ok: true, message: "Pengadaan berhasil diperbarui" };
     },
     updateSourcingPayment: (id, payment, input) => changeSourcingPayment(id, payment, input),
     deleteSourcing: (id) => {
       if (!getState().sourcings.some((item) => item.id === id)) return { ok: false, message: "Pengadaan tidak ditemukan" };
-      setState((state) => ({ ...state, sourcings: state.sourcings.filter((item) => item.id !== id) }));
+      const sourcing = getState().sourcings.find((item) => item.id === id);
+      if (!sourcing) return { ok: false, message: "Pengadaan tidak ditemukan" };
+      setState((state) => audit({ ...state, sourcings: state.sourcings.filter((item) => item.id !== id) }, "SOURCING_DELETED", "Pengadaan", sourcing.name));
       return { ok: true, message: "Pengadaan berhasil dihapus" };
     },
     addLapakSale: (input) => {
@@ -430,19 +485,21 @@ export function createBusinessCommands(persistState: (updater: BusinessUpdater) 
       const batch = getState().batches.find((item) => item.id === input.batchId);
       if (!batch) return { ok: false, message: "Pilih batch Lapak yang tersedia" };
       if (!input.expenseName.trim() || input.amount <= 0) return { ok: false, message: "Nama dan jumlah pengeluaran wajib diisi" };
-      setState((state) => ({ ...state, lapakExpenses: [...state.lapakExpenses, { id: makeId("lapak-expense"), ...input, expenseName: input.expenseName.trim() }] }));
+      setState((state) => audit({ ...state, lapakExpenses: [...state.lapakExpenses, { id: makeId("lapak-expense"), ...input, expenseName: input.expenseName.trim() }] }, "LAPAK_EXPENSE_CREATED", "Pengeluaran Lapak", `${batch.batchNumber} · ${input.expenseName.trim()}`));
       return { ok: true, message: "Pengeluaran Lapak berhasil dicatat" };
     },
     updateLapakExpense: (id, input) => {
       if (!getState().batches.some((batch) => batch.id === input.batchId)) return { ok: false, message: "Pilih batch Lapak yang tersedia" };
       if (!input.expenseName.trim() || input.amount <= 0) return { ok: false, message: "Nama dan jumlah pengeluaran wajib diisi" };
       if (!getState().lapakExpenses.some((item) => item.id === id)) return { ok: false, message: "Pengeluaran tidak ditemukan" };
-      setState((state) => ({ ...state, lapakExpenses: state.lapakExpenses.map((item) => item.id === id ? { ...item, ...input, expenseName: input.expenseName.trim() } : item) }));
+      setState((state) => audit({ ...state, lapakExpenses: state.lapakExpenses.map((item) => item.id === id ? { ...item, ...input, expenseName: input.expenseName.trim() } : item) }, "LAPAK_EXPENSE_UPDATED", "Pengeluaran Lapak", input.expenseName.trim()));
       return { ok: true, message: "Pengeluaran Lapak berhasil diperbarui" };
     },
     deleteLapakExpense: (id) => {
       if (!getState().lapakExpenses.some((item) => item.id === id)) return { ok: false, message: "Pengeluaran tidak ditemukan" };
-      setState((state) => ({ ...state, lapakExpenses: state.lapakExpenses.filter((item) => item.id !== id) }));
+      const expense = getState().lapakExpenses.find((item) => item.id === id);
+      if (!expense) return { ok: false, message: "Pengeluaran tidak ditemukan" };
+      setState((state) => audit({ ...state, lapakExpenses: state.lapakExpenses.filter((item) => item.id !== id) }, "LAPAK_EXPENSE_DELETED", "Pengeluaran Lapak", `${expense.expenseName} · ${expense.amount}`));
       return { ok: true, message: "Pengeluaran berhasil dihapus" };
     },
     addProduct: (input) => {
@@ -492,6 +549,105 @@ export function createBusinessCommands(persistState: (updater: BusinessUpdater) 
       if (used) return { ok: false, message: "Produk sudah punya riwayat transaksi. Nonaktifkan produk agar riwayat tetap utuh." };
       setState((current) => ({ ...current, products: current.products.filter((item) => item.id !== id), customerPrices: current.customerPrices.filter((item) => item.productId !== id) }));
       return { ok: true, message: "Produk berhasil dihapus" };
+    },
+    createProductionRecipe: (input) => {
+      if (!input.name.trim() || !input.materials.length) return { ok: false, message: "Nama resep dan minimal satu bahan wajib diisi" };
+      if (new Set(input.materials.map((item) => item.productId)).size !== input.materials.length || input.materials.some((item) => !Number.isFinite(item.quantity) || item.quantity <= 0)) return { ok: false, message: "Bahan resep tidak valid" };
+      const state = getState();
+      if (input.materials.some((item) => !state.products.some((product) => product.id === item.productId && product.trackStock !== false))) return { ok: false, message: "Bahan resep harus berupa produk stok" };
+      if (input.outputProductId && input.materials.some((item) => item.productId === input.outputProductId)) return { ok: false, message: "Output resep harus berbeda dari bahan" };
+      if (!input.outputProductId && !input.outputProductTemplate) return { ok: false, message: "Pilih atau isi produk output resep" };
+      if (input.outputProductTemplate && (!input.outputProductTemplate.name.trim() || !input.outputProductTemplate.category.trim() || !input.outputProductTemplate.unit.trim())) return { ok: false, message: "Template output resep belum lengkap" };
+      if (input.processCosts.some((cost) => !cost.name.trim() || !Number.isFinite(cost.amount) || cost.amount < 0)) return { ok: false, message: "Biaya resep tidak valid" };
+      const id = makeId("production-recipe");
+      const recipe: ProductionRecipe = {
+        id,
+        name: input.name.trim(),
+        materials: input.materials.map((item) => ({ productId: item.productId, quantity: item.quantity })),
+        ...(input.outputProductId ? { outputProductId: input.outputProductId } : {}),
+        ...(input.outputProductTemplate ? { outputProductTemplate: { name: input.outputProductTemplate.name.trim(), category: input.outputProductTemplate.category.trim(), size: (input.outputProductTemplate.size ?? "").trim(), unit: input.outputProductTemplate.unit.trim(), sellingPrice: input.outputProductTemplate.sellingPrice ?? 0 } } : {}),
+        processCosts: input.processCosts.map((cost) => ({ id: makeId("production-cost"), name: cost.name.trim(), category: (cost.category ?? "Lainnya").trim(), amount: cost.amount })),
+        notes: input.notes.trim(),
+        createdAt: new Date().toISOString(),
+      };
+      setState((current) => audit({ ...current, productionRecipes: [...current.productionRecipes, recipe] }, "PRODUCTION_RECIPE_CREATED", "Resep produksi", recipe.name));
+      return { ok: true, id, message: "Resep produksi berhasil disimpan" };
+    },
+    createProduction: (input) => {
+      const validation = validateProductionInput(input, getState());
+      if (validation) return { ok: false, message: validation };
+      const id = makeId("production");
+      const createdAt = new Date().toISOString();
+      setState((current) => {
+        let products = current.products;
+        let outputProductId = input.output.productId;
+        if (!outputProductId && input.output.newProduct) {
+          const output = input.output.newProduct;
+          outputProductId = makeId("product");
+          const sku = skuFromName(output.name.trim(), output.category.trim(), products.map((product) => product.sku));
+          products = [...products, { id: outputProductId, sku, name: output.name.trim(), category: output.category.trim(), size: (output.size ?? "").trim(), unit: output.unit.trim(), defaultSellingPrice: output.sellingPrice ?? 0, trackStock: true, manualCost: 0, averageHpp: 0, latestPurchaseCost: 0, stockBalance: 0, minimumStock: 0, status: "ACTIVE" }];
+        }
+        const materials = input.materials.map((item) => {
+          const product = current.products.find((entry) => entry.id === item.productId)!;
+          return { productId: item.productId, quantity: item.quantity, unitCost: product.averageHpp, totalCost: roundMoney(item.quantity * product.averageHpp) };
+        });
+        const materialCost = roundMoney(materials.reduce((sum, item) => sum + item.totalCost, 0));
+        const processCosts: ProductionCost[] = input.processCosts.map((cost) => ({ id: makeId("production-cost"), name: cost.name.trim(), category: (cost.category ?? "Lainnya").trim(), amount: roundMoney(cost.amount) }));
+        const processCostTotal = roundMoney(processCosts.reduce((sum, cost) => sum + cost.amount, 0));
+        const totalCost = roundMoney(materialCost + processCostTotal);
+        const outputUnitCost = roundMoney(totalCost / input.output.quantity);
+        const inputQuantity = materials.reduce((sum, item) => sum + item.quantity, 0);
+        const yieldRate = roundMoney((input.output.quantity / inputQuantity) * 100);
+        const outputProduct = products.find((product) => product.id === outputProductId)!;
+        const outputStock = outputProduct.stockBalance + input.output.quantity;
+        const outputAverageHpp = outputStock > 0
+          ? Math.round((outputProduct.stockBalance * outputProduct.averageHpp + input.output.quantity * outputUnitCost) / outputStock)
+          : Math.round(outputUnitCost);
+        const materialIds = new Set(materials.map((item) => item.productId));
+        products = products.map((product) => {
+          if (materialIds.has(product.id)) {
+            const used = materials.find((item) => item.productId === product.id)!.quantity;
+            return { ...product, stockBalance: roundMoney(product.stockBalance - used) };
+          }
+          if (product.id === outputProductId) return { ...product, stockBalance: roundMoney(outputStock), averageHpp: outputAverageHpp, latestPurchaseCost: outputUnitCost };
+          return product;
+        });
+        const movements: StockMovement[] = [
+          ...materials.map((item) => movement(input.date, item.productId, "PRODUCTION_CONSUME", -item.quantity, products.find((product) => product.id === item.productId)!.stockBalance, item.unitCost, id, input.name.trim())),
+          movement(input.date, outputProductId!, "PRODUCTION_OUTPUT", input.output.quantity, outputStock, outputUnitCost, id, input.name.trim()),
+        ];
+        const production = {
+          id,
+          date: input.date,
+          name: input.name.trim(),
+          materials,
+          outputProductId: outputProductId!,
+          outputQuantity: input.output.quantity,
+          outputUnit: outputProduct.unit,
+          materialCost,
+          processCosts,
+          totalCost,
+          outputUnitCost,
+          yieldRate,
+          notes: input.notes.trim(),
+          createdAt,
+        };
+        let next = { ...current, products, stockMovements: [...current.stockMovements, ...movements], productions: [...current.productions, production] };
+        if (input.saveRecipe) {
+          const recipe: ProductionRecipe = {
+            id: makeId("production-recipe"),
+            name: (input.recipeName || input.name).trim(),
+            materials: input.materials.map((item) => ({ productId: item.productId, quantity: item.quantity })),
+            outputProductId,
+            processCosts: processCosts.map((cost) => ({ ...cost, id: makeId("production-cost") })),
+            notes: input.notes.trim(),
+            createdAt,
+          };
+          next = audit({ ...next, productionRecipes: [...next.productionRecipes, recipe] }, "PRODUCTION_RECIPE_CREATED", "Resep produksi", recipe.name);
+        }
+        return audit(next, "PRODUCTION_CREATED", "Produksi", `${production.name} · ${outputProduct.name}`);
+      });
+      return { ok: true, id, message: "Produksi berhasil disimpan dan HPP output diperbarui" };
     },
     adjustStock: (productId, input) => {
       const product = getState().products.find((item) => item.id === productId);

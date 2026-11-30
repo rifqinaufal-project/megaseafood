@@ -1,0 +1,1300 @@
+/* Shared dark Resto surfaces. The markup stays feature-specific; this layer keeps every
+   Resto screen on the same visual system as Lapak. */
+
+@media screen {
+  .dashboard-app .dashboard-resto-canvas {
+    --resto-canvas: #141414;
+    --resto-surface: #242424;
+    --resto-raised: #2c2c2c;
+    --resto-muted: #343434;
+    --resto-line: #3a3a3a;
+    --resto-ink: #f7f7f7;
+    --resto-muted-ink: #b3b3b3;
+    --resto-faint: #929292;
+    --resto-accent: #1f4f8f;
+    --resto-accent-soft: #223c5a;
+    --resto-green: #83d7b6;
+    --resto-success-surface: #1f3b34;
+    --resto-success-border: #31594e;
+    --resto-success-track: #31594e;
+    --resto-amber: #edc783;
+    --resto-amber-surface: #3b3220;
+    --resto-amber-cell: #30291d;
+    --resto-amber-border: #5c4c2f;
+    --resto-red: #f39794;
+    --ink: var(--resto-ink);
+    --muted: var(--resto-muted-ink);
+    --faint: var(--resto-faint);
+    --line: var(--resto-line);
+    --card: var(--resto-surface);
+    --accent: var(--resto-accent);
+    --accent-soft: var(--resto-accent-soft);
+    --green: var(--resto-green);
+    --amber: var(--resto-amber);
+    --red: var(--resto-red);
+    --shadow: none;
+    min-height: 0;
+    background: var(--resto-canvas);
+    color: var(--resto-ink);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .workspace-page {
+    color-scheme: inherit;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .workspace-page-head {
+    align-items: flex-end;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .workspace-page-head h1 {
+    color: var(--resto-ink);
+    font-size: clamp(1.8rem, 2.8vw, 2.6rem);
+    font-weight: 600;
+    letter-spacing: -.045em;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .workspace-page-head p:not(.eyebrow) {
+    color: var(--resto-muted-ink);
+    margin-top: 8px;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .workspace-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  /* One reusable primary action across Resto pages and portaled dialogs. */
+  .dashboard-app .resto-primary-action,
+  .dashboard-night.dashboard-charcoal-overlay .resto-primary-action {
+    height: 42px;
+    min-height: 42px;
+    padding-inline: 18px;
+    border-color: transparent;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--dashboard-primary-foreground);
+    box-shadow: none;
+  }
+
+  .dashboard-app .resto-primary-action:hover,
+  .dashboard-night.dashboard-charcoal-overlay .resto-primary-action:hover {
+    background: var(--accent-deep);
+    color: var(--dashboard-primary-foreground);
+    transform: none;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .invoice-overview-bar {
+    background: var(--resto-muted);
+  }
+
+  .dashboard-app .dashboard-resto-canvas :is(.panel, .resource-stat, .dashboard-stat) {
+    background: var(--resto-surface);
+    border: 1px solid var(--resto-line);
+    border-radius: 16px;
+    box-shadow: none;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .panel {
+    padding: 16px;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resource-stats {
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resource-stat {
+    padding: 16px;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resource-stat > span,
+  .dashboard-app .dashboard-resto-canvas .resource-stat > small {
+    color: var(--resto-muted-ink);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resource-stat > strong {
+    color: var(--resto-ink);
+    margin: 10px 0 7px;
+    font-size: clamp(1.25rem, 2vw, 1.75rem);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resource-panel {
+    padding: 16px;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resource-toolbar {
+    align-items: center;
+    gap: 8px 10px;
+    margin: 0 0 12px;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .toolbar-filters {
+    gap: 6px;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .table-search {
+    min-height: 40px;
+    border: 1px solid var(--resto-line);
+    border-radius: 999px;
+    background: var(--resto-muted);
+    color: var(--resto-muted-ink);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .table-search input {
+    min-height: 38px;
+    color: var(--resto-ink);
+    background: transparent;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .table-search input::placeholder {
+    color: var(--resto-faint);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .toolbar-select {
+    height: 40px;
+    border-color: var(--resto-line);
+    border-radius: 999px;
+    background: var(--resto-muted);
+    color: var(--resto-ink);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .toolbar-select:focus-visible,
+  .dashboard-app .dashboard-resto-canvas :is(button, input, select, textarea):focus-visible {
+    outline: 2px solid var(--dashboard-ring);
+    outline-offset: 2px;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-tabs {
+    gap: 3px;
+    margin: 0 0 12px;
+    padding: 4px;
+    border: 1px solid var(--resto-line);
+    border-radius: 12px;
+    background: var(--resto-canvas);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-tabs button {
+    color: var(--resto-muted-ink);
+    border-radius: 9px;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-tabs button:hover {
+    color: var(--resto-ink);
+    background: var(--resto-muted);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-tabs button.active {
+    color: var(--resto-ink);
+    background: var(--resto-surface);
+    font-weight: 700;
+    box-shadow: inset 0 0 0 1px var(--resto-line);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-table {
+    min-width: 860px;
+    color: var(--resto-ink);
+    border-color: var(--resto-line);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-table thead th {
+    background: var(--resto-raised);
+    color: var(--resto-muted-ink);
+    border-color: var(--resto-line);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-table tbody tr {
+    background: var(--resto-surface);
+    border-color: var(--resto-line);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-table tbody tr:hover,
+  .dashboard-app .dashboard-resto-canvas .resto-table tbody tr:hover td,
+  .dashboard-app .dashboard-resto-canvas .resto-table tbody tr:focus-within,
+  .dashboard-app .dashboard-resto-canvas .resto-table tbody tr:focus-within td {
+    background: var(--resto-muted);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-table td {
+    color: var(--resto-ink);
+    border-color: var(--resto-line);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-table .cell-sub {
+    color: var(--resto-faint);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resource-primary-cell,
+  .dashboard-app .dashboard-resto-canvas .resource-primary-cell strong,
+  .dashboard-app .dashboard-resto-canvas .text-link {
+    color: var(--resto-accent);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .text-link:hover {
+    color: var(--accent-deep);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .pager {
+    color: var(--resto-muted-ink);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .pager button {
+    border-color: var(--resto-line);
+    background: var(--resto-muted);
+    color: var(--resto-ink);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .pager button:not(:disabled):hover {
+    background: var(--resto-raised);
+    color: var(--resto-accent);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .status {
+    border: 1px solid transparent;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .status-lunas {
+    color: var(--resto-green);
+    background: #1f3b34;
+    border-color: #31594e;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .status-tercatat,
+  .dashboard-app .dashboard-resto-canvas .status-diproses {
+    color: var(--resto-amber);
+    background: #3b3220;
+    border-color: #5c4c2f;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .status-danger {
+    color: var(--resto-red);
+    background: #3e2828;
+    border-color: #664040;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .status-nonaktif {
+    color: var(--resto-faint);
+    background: var(--resto-muted);
+    border-color: var(--resto-line);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .stock-alert {
+    margin-bottom: 8px;
+    border: 1px solid #5c4c2f;
+    border-radius: 12px;
+    background: #3b3220;
+    color: var(--resto-amber);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .filter-chip {
+    background: var(--resto-accent-soft);
+    color: var(--resto-accent);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .empty-state,
+  .dashboard-app .dashboard-resto-canvas .tab-note,
+  .dashboard-app .dashboard-resto-canvas .invoice-hint {
+    color: var(--resto-muted-ink);
+  }
+
+  /* Reusable Resto forms now use the same charcoal dialog as Lapak. */
+  .dashboard-app .dashboard-resto-canvas .form-field > span,
+  .dashboard-app .dashboard-resto-canvas .invoice-field > label {
+    color: var(--resto-ink);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .form-field :is(input, select, textarea),
+  .dashboard-app .dashboard-resto-canvas .invoice-field :is(input, select, textarea),
+  .dashboard-app .dashboard-resto-canvas .combobox > input[role="combobox"] {
+    min-height: 40px;
+    border: 1px solid var(--resto-line);
+    border-radius: 8px;
+    background: var(--resto-muted);
+    color: var(--resto-ink);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .form-field textarea {
+    min-height: 88px;
+    padding: 10px;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .invoice-workspace .form-grid > .invoice-field-full-width {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .invoice-workspace .invoice-field :is(input, select, textarea) {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .combobox > input[role="combobox"]::placeholder,
+  .dashboard-app .dashboard-resto-canvas :is(input, textarea)::placeholder {
+    color: var(--resto-faint);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .combobox-list {
+    background: var(--resto-surface);
+    border-color: var(--resto-line);
+    box-shadow: 0 18px 40px rgb(0 0 0 / 35%);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .combobox-list li {
+    color: var(--resto-ink);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .combobox-list li.active,
+  .dashboard-app .dashboard-resto-canvas .combobox-list li[aria-selected="true"] {
+    background: var(--resto-muted);
+    color: var(--resto-accent);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .form-item-card,
+  .dashboard-app .dashboard-resto-canvas .invoice-line,
+  .dashboard-app .dashboard-resto-canvas .ie-customer-card,
+  .dashboard-app .dashboard-resto-canvas .ie-table-wrap,
+  .dashboard-app .dashboard-resto-canvas .ie-cost-item {
+    border-color: var(--resto-line);
+    background: var(--resto-muted);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .ie-table :is(th, td) {
+    border-color: var(--resto-line);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .ie-table thead th {
+    background: var(--resto-raised);
+    color: var(--resto-muted-ink);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .ie-table tbody tr:hover td {
+    background: var(--resto-muted);
+  }
+
+  /* The legacy invoice editor contains several fixed light surfaces. Keep every
+     part of the create/edit flow on the same theme as its surrounding panels. */
+  .dashboard-app .dashboard-resto-canvas .invoice-workspace .ie-badge {
+    background: var(--resto-raised);
+    color: var(--resto-muted-ink);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .invoice-workspace .ie-empty i {
+    border-color: var(--resto-line);
+    background: var(--resto-muted);
+    color: var(--resto-muted-ink);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .invoice-workspace .ie-table :is(th, td) {
+    border-color: var(--resto-line);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .invoice-workspace .ie-table tbody tr {
+    background: var(--resto-surface);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .invoice-workspace .ie-table :is(td input, td select, td textarea, .combobox > input[role="combobox"]) {
+    color-scheme: inherit;
+    border-color: var(--resto-line);
+    background: var(--resto-muted);
+    color: var(--resto-ink);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .invoice-workspace .ie-table th.ie-hpp-head {
+    border-color: var(--resto-amber-border);
+    background: var(--resto-amber-surface);
+    color: var(--resto-amber);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .invoice-workspace .ie-table td.ie-hpp-cell {
+    background: var(--resto-amber-cell);
+    color: var(--resto-ink);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .invoice-workspace .ie-table td.ie-hpp-cell :is(b, small) {
+    color: var(--resto-amber);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .invoice-workspace .ie-discount {
+    border-color: var(--resto-line);
+    background: var(--resto-muted);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .invoice-workspace .ie-actions {
+    border-color: var(--resto-line);
+    background: var(--resto-surface);
+    box-shadow: none;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .invoice-workspace .ie-table tr {
+    background: var(--resto-surface);
+    border-color: var(--resto-line);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .invoice-workspace .ie-costs-empty {
+    border-color: var(--resto-line);
+    background: var(--resto-muted);
+    color: var(--resto-muted-ink);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .invoice-workspace .ie-cost-item :is(input, select) {
+    color-scheme: inherit;
+    border-color: var(--resto-line);
+    background: var(--resto-muted);
+    color: var(--resto-ink);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .invoice-workspace .ie-table .combobox > input[role="combobox"] {
+    color-scheme: inherit;
+    border-color: var(--resto-line);
+    background: var(--resto-muted);
+    color: var(--resto-ink);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .invoice-workspace .side-card {
+    background: var(--resto-muted);
+    color: var(--resto-ink);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .invoice-workspace .ie-margin {
+    border-color: var(--resto-line);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .invoice-workspace .ie-margin > div:last-child {
+    border-color: var(--resto-line);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .invoice-workspace .side-profit {
+    border-color: var(--resto-success-border);
+    background: var(--resto-success-surface);
+    color: var(--resto-green);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .invoice-workspace .side-profit .side-progress-track {
+    background: var(--resto-success-track);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .invoice-workspace .ie-scale-editor {
+    border-color: var(--resto-line);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .invoice-workspace .invoice-field-error {
+    color: var(--resto-red);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .invoice-workspace .ie-dash {
+    color: var(--resto-faint);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .invoice-errors,
+  .dashboard-app .dashboard-resto-canvas .invoice-notice {
+    border-color: #5c4c2f;
+    background: #3b3220;
+    color: var(--resto-amber);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .invoice-summary,
+  .dashboard-app .dashboard-resto-canvas .invoice-section,
+  .dashboard-app .dashboard-resto-canvas .invoice-detail-side > .panel,
+  .dashboard-app .dashboard-resto-canvas .invoice-print-sheet {
+    background: var(--resto-surface);
+    border-color: var(--resto-line);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .settings-bank,
+  .dashboard-app .dashboard-resto-canvas .settings-preview {
+    background: var(--resto-muted);
+    border-color: var(--resto-line);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .invoice-workspace .back-link,
+  .dashboard-app .dashboard-resto-canvas .invoice-screen-only > nav {
+    color: var(--resto-muted-ink);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .dashboard-stat,
+  .dashboard-app .dashboard-resto-canvas .chart-card,
+  .dashboard-app .dashboard-resto-canvas .metric-card,
+  .dashboard-app .dashboard-resto-canvas .profit-card {
+    background: var(--resto-surface);
+    border-color: var(--resto-line);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .metric-card.is-link:hover,
+  .dashboard-app .dashboard-resto-canvas .dashboard-stat:hover {
+    background: var(--resto-muted);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .mini-bar i,
+  .dashboard-app .dashboard-resto-canvas .cost-bar-track {
+    background: var(--resto-muted);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .cost-bar-track i {
+    background: var(--resto-accent);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .line-profit {
+    stroke: var(--resto-accent);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .line-margin {
+    stroke: var(--resto-amber);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .line-zero,
+  .dashboard-app .dashboard-resto-canvas .dashboard-daily-table :is(th, td) {
+    stroke: var(--resto-line);
+    border-color: var(--resto-line);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .sourcing-payment-modal,
+  .dashboard-app .dashboard-resto-canvas .quick-modal,
+  .dashboard-app .dashboard-resto-canvas .form-modal {
+    background: var(--resto-surface);
+    color: var(--resto-ink);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .dialog-eyebrow {
+    display: block;
+    margin-bottom: 5px;
+    color: var(--resto-faint);
+    font-size: .7rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .dialog-eyebrow + * {
+    margin-left: 0;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .invoice-whatsapp {
+    color: var(--resto-green);
+    border-color: #31594e;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .invoice-whatsapp:hover {
+    background: #1f3b34;
+  }
+}
+
+@media screen and (max-width: 720px) {
+  .dashboard-app .dashboard-resto-canvas .workspace-page-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .workspace-actions,
+  .dashboard-app .dashboard-resto-canvas .workspace-actions > * {
+    width: 100%;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .workspace-actions > * {
+    justify-content: center;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resource-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .toolbar-filters {
+    width: 100%;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .toolbar-filters > * {
+    flex: 1 1 auto;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-table tr,
+  .dashboard-app .dashboard-resto-canvas .sourcing-record-table tr,
+  .dashboard-app .dashboard-resto-canvas .batch-list-table tr {
+    background: var(--resto-surface);
+    border-color: var(--resto-line);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-table tr:hover,
+  .dashboard-app .dashboard-resto-canvas .resto-table tr:hover td {
+    background: var(--resto-muted);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-table td,
+  .dashboard-app .dashboard-resto-canvas .resto-table td::before {
+    color: var(--resto-ink);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-table td::before {
+    color: var(--resto-faint);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media screen {
+  .dashboard-app .dashboard-resto-canvas :is(.internal-tag, .side-icon) {
+    background: var(--resto-muted);
+    color: var(--resto-muted-ink);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .metric-icon {
+    background: var(--resto-accent-soft);
+    color: var(--resto-accent);
+  }
+
+  /* Resto's reusable legacy modal is portaled to body, so give the shared
+     overlay its own dark context instead of relying on page inheritance. */
+  .dashboard-night.dashboard-charcoal-overlay .form-modal {
+    color-scheme: dark;
+    background: #242424;
+    border: 1px solid #3a3a3a;
+    color: #f7f7f7;
+    box-shadow: 0 30px 70px rgb(0 0 0 / 45%);
+  }
+
+  .dashboard-night.dashboard-charcoal-overlay .form-modal :is(.modal-copy, .form-hint) {
+    color: #a0a0a0;
+  }
+
+  .dashboard-night.dashboard-charcoal-overlay .form-modal .form-field > span {
+    color: #f7f7f7;
+  }
+
+  .dashboard-night.dashboard-charcoal-overlay .form-modal :is(input, select, textarea),
+  .dashboard-night.dashboard-charcoal-overlay .form-modal .combobox > input[role="combobox"] {
+    min-height: 40px;
+    border-color: #3a3a3a;
+    background: #343434;
+    color: #f7f7f7;
+  }
+
+  .dashboard-night.dashboard-charcoal-overlay .form-modal .form-item-card,
+  .dashboard-night.dashboard-charcoal-overlay .form-modal .receipt-items,
+  .dashboard-night.dashboard-charcoal-overlay .form-modal .invoice-payment-form {
+    border-color: #3a3a3a;
+    background: #2c2c2c;
+  }
+
+  .dashboard-night.dashboard-charcoal-overlay .form-modal .icon-button:hover {
+    background: #343434;
+  }
+
+  .dashboard-night.dashboard-charcoal-overlay .form-modal .secondary-outline-button {
+    border-color: #3a3a3a;
+    background: #343434;
+    color: #f7f7f7;
+  }
+
+  .dashboard-night.dashboard-charcoal-overlay .form-modal .secondary-outline-button:hover {
+    background: #3d3d3d;
+  }
+
+  .dashboard-night.dashboard-charcoal-overlay .form-modal .stock-toggle {
+    border-color: #3a3a3a;
+    background: #343434;
+    color: #f7f7f7;
+  }
+
+  .dashboard-night.dashboard-charcoal-overlay .form-modal .stock-toggle input[type="checkbox"] {
+    accent-color: var(--accent);
+  }
+}
+
+@media screen {
+  /* Dashboard Resto reuses Lapak's overview and bento surfaces. */
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard .resto-dashboard-stat {
+    appearance: none;
+    width: 100%;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color .16s ease, transform .16s ease;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard .resto-dashboard-stat:hover {
+    background: var(--tile-raised);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard .resto-dashboard-stat:active {
+    transform: translateY(1px);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard-revenue {
+    display: flex;
+    min-height: 286px;
+    flex-direction: column;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard-revenue-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard-revenue-head > div > p,
+  .dashboard-app .dashboard-resto-canvas .resto-revenue-comparison,
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard-chart-heading small {
+    color: var(--tile-muted);
+    font-size: .75rem;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard-revenue-total {
+    display: block;
+    margin-top: 4px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-size: clamp(1.4rem, 2.5vw, 1.95rem);
+    font-weight: 600;
+    letter-spacing: -.04em;
+    line-height: 1.12;
+    font-variant-numeric: tabular-nums;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard-revenue-total:hover { color: var(--accent); }
+
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard-revenue-head .metric-change {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 6px;
+    white-space: nowrap;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard-revenue-head .metric-change small {
+    color: var(--tile-muted);
+    font-size: .6875rem;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard-chart-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: auto;
+    padding-top: 16px;
+    font-size: .8125rem;
+    font-weight: 550;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard-revenue .mini-bars {
+    height: 126px;
+    gap: clamp(3px, 1vw, 9px);
+    margin-top: 10px;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard-revenue .mini-bar i {
+    background: var(--resto-accent);
+    opacity: .9;
+    transition: opacity .18s ease, transform .18s ease;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard-revenue .mini-bar:hover i {
+    opacity: 1;
+    transform: scaleX(1.08);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-profit-insight-head,
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard-section-head,
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard-operation-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-profit-insight-head h2,
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard-section-head h2 {
+    font-size: 1rem;
+    font-weight: 550;
+    line-height: 1.25;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-profit-insight-head p,
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard-section-head p,
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard-operation-head p {
+    margin-top: 4px;
+    color: var(--tile-muted);
+    font-size: .75rem;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-profit-total {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-top: 16px;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-profit-total > span,
+  .dashboard-app .dashboard-resto-canvas .resto-profit-margin > span {
+    color: var(--tile-muted);
+    font-size: .75rem;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-profit-total > strong,
+  .dashboard-app .dashboard-resto-canvas .resto-inventory-tile > strong {
+    font-size: clamp(1.2rem, 2vw, 1.65rem);
+    font-weight: 600;
+    letter-spacing: -.035em;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-profit-margin {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 12px;
+    padding: 9px 10px;
+    border-radius: 10px;
+    background: var(--tile-raised);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-profit-margin b {
+    color: var(--accent);
+    font-size: .8125rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-profit-breakdown {
+    gap: 9px;
+    margin-top: 14px;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-inventory-tile > strong {
+    display: block;
+    margin-top: 4px;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-inventory-tile .lapak-tile-icon {
+    background: var(--tile-raised);
+    color: var(--accent);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard-text-action {
+    margin-top: 14px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--accent);
+    font-size: .8125rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard-text-action:hover { color: var(--accent-deep); }
+  .dashboard-app .dashboard-resto-canvas .resto-profit-chart .chart-title { font-size: 1rem; letter-spacing: normal; }
+  .dashboard-app .dashboard-resto-canvas .resto-profit-chart .line-profit { stroke: var(--resto-accent); }
+  .dashboard-app .dashboard-resto-canvas .resto-profit-chart .line-margin { stroke: #8a8a8a; }
+  .dashboard-app .dashboard-resto-canvas .resto-profit-chart .line-dot { fill: var(--resto-accent); }
+  .dashboard-app .dashboard-resto-canvas .resto-profit-chart .legend-dark { background: var(--resto-accent); }
+  .dashboard-app .dashboard-resto-canvas .resto-profit-chart .legend-amber { background: #8a8a8a; }
+
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard-operations { margin-top: 10px; }
+
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard-operations-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    margin-top: 16px;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard-operations-grid > section {
+    min-width: 0;
+    padding: 0 14px;
+    border-left: 1px solid var(--dashboard-border);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard-operations-grid > section:first-child { padding-left: 0; border-left: 0; }
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard-operations-grid > section:last-child { padding-right: 0; }
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard-operation-head { align-items: center; }
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard-operation-head h3 { font-size: .875rem; font-weight: 550; line-height: 1.3; }
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard-operation-head .text-link { flex: 0 0 auto; white-space: nowrap; }
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard-operation-list { display: grid; margin-top: 10px; }
+
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard-operation-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-width: 0;
+    padding: 9px 0;
+    border-top: 1px solid var(--dashboard-border);
+    font-size: .75rem;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard-operation-label { display: grid; min-width: 0; gap: 3px; }
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard-operation-label > span,
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard-operation-label > button {
+    justify-self: start;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard-operation-label > small,
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard-operation-row b small {
+    color: var(--tile-muted);
+    font-size: .6875rem;
+    font-weight: 400;
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard-operation-value { display: grid; justify-items: end; gap: 4px; flex: 0 0 auto; }
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard-operation-value > b,
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard-operation-row > b { font-size: .75rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard-operation-value .status { padding: 3px 7px; font-size: .625rem; }
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard-cost-list { gap: 11px; margin-top: 10px; }
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard-cost-list > div > div:first-child { font-size: .75rem; }
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard-cost-list .cost-bar-track { background: var(--tile-raised); }
+  .dashboard-app .dashboard-resto-canvas .resto-dashboard-cost-list .cost-bar-track i { background: var(--resto-accent); }
+
+  @media (max-width: 900px) {
+    .dashboard-app .dashboard-resto-canvas .resto-dashboard-operations-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      row-gap: 16px;
+    }
+    .dashboard-app .dashboard-resto-canvas .resto-dashboard-operations-grid > section:nth-child(3) { padding-left: 0; border-left: 0; }
+  }
+
+  @media (max-width: 639px) {
+    .dashboard-app .dashboard-resto-canvas .resto-dashboard-actions { width: 100%; justify-content: flex-start; }
+    .dashboard-app .dashboard-resto-canvas .resto-dashboard-actions .lapak-overview-periods { flex: 1 0 100%; }
+    .dashboard-app .dashboard-resto-canvas .resto-dashboard-actions .lapak-overview-periods button { min-height: 44px; padding-inline: 5px; font-size: .75rem; }
+    .dashboard-app .dashboard-resto-canvas .resto-dashboard-revenue { min-height: 250px; }
+    .dashboard-app .dashboard-resto-canvas .resto-dashboard-revenue-head { flex-wrap: wrap; gap: 8px; }
+    .dashboard-app .dashboard-resto-canvas .resto-dashboard-revenue .mini-bars { height: 118px; }
+    .dashboard-app .dashboard-resto-canvas .resto-dashboard-operations-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .dashboard-app .dashboard-resto-canvas .resto-dashboard-operations-grid > section,
+    .dashboard-app .dashboard-resto-canvas .resto-dashboard-operations-grid > section:first-child,
+    .dashboard-app .dashboard-resto-canvas .resto-dashboard-operations-grid > section:nth-child(3),
+    .dashboard-app .dashboard-resto-canvas .resto-dashboard-operations-grid > section:last-child {
+      padding: 14px 0;
+      border-top: 1px solid var(--dashboard-border);
+      border-left: 0;
+    }
+    .dashboard-app .dashboard-resto-canvas .resto-dashboard-operations-grid > section:first-child { padding-top: 0; border-top: 0; }
+    .dashboard-app .dashboard-resto-canvas .resto-dashboard-operations-grid > section:last-child { padding-bottom: 0; }
+  }
+}
+
+@media screen {
+  .theme-toggle {
+    position: relative;
+    display: inline-grid;
+    grid-template-columns: 1fr 1fr;
+    place-items: center;
+    width: 76px;
+    height: 42px;
+    flex: 0 0 auto;
+    overflow: hidden;
+    padding: 3px;
+    border: 1px solid #3a3a3a;
+    border-radius: 999px;
+    background: #111111;
+    color: #a7b1ba;
+    transition: background .18s ease, border-color .18s ease, transform .18s ease;
+  }
+
+  .theme-toggle:hover { border-color: #515151; }
+  .theme-toggle:active { transform: scale(.97); }
+  .theme-toggle:focus-visible { outline: 2px solid var(--dashboard-ring); outline-offset: 2px; }
+
+  .theme-toggle-thumb {
+    position: absolute;
+    z-index: 0;
+    inset: 3px auto 3px 3px;
+    width: calc(50% - 3px);
+    border-radius: 999px;
+    background: var(--accent);
+    transform: translateX(100%);
+    transition: transform .22s cubic-bezier(.2, .8, .2, 1), background .18s ease;
+  }
+
+  .theme-toggle.is-light .theme-toggle-thumb {
+    transform: translateX(0);
+    background: var(--accent);
+  }
+
+  .theme-toggle-icon {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    width: 100%;
+    height: 100%;
+    place-items: center;
+    color: #78828b;
+    transition: color .18s ease, transform .22s ease;
+  }
+
+  .theme-toggle-icon.is-active { color: var(--dashboard-primary-foreground); transform: scale(1.04); }
+  .theme-toggle.is-light .theme-toggle-sun.is-active { color: #ffffff; }
+  .theme-toggle.is-light .theme-toggle-moon { color: #8f9aa3; }
+
+  .dashboard-app.dashboard-light .theme-toggle {
+    border-color: #dfe3e8;
+    background: #e8ebef;
+  }
+
+  .dashboard-app.dashboard-light .theme-toggle:hover { border-color: var(--dashboard-accent-border); }
+  .dashboard-app.dashboard-light .theme-toggle-thumb { background: var(--accent); }
+  .dashboard-app.dashboard-light .theme-toggle.is-light .theme-toggle-thumb { background: var(--accent); }
+  .dashboard-app.dashboard-light .theme-toggle.is-light .theme-toggle-sun.is-active { color: #ffffff; }
+  .dashboard-app.dashboard-light .theme-toggle.is-light .theme-toggle-moon { color: #89939e; }
+
+}
+
+@media screen {
+  .dashboard-app.dashboard-light .dashboard-resto-canvas :is(.status-lunas, .status-selesai) {
+    color: #176d4a;
+    background: #e5f3eb;
+    border-color: #c8e4d4;
+  }
+
+  .dashboard-app.dashboard-light .dashboard-resto-canvas :is(.status-tercatat, .status-diproses) {
+    color: #86631d;
+    background: #fbf2dc;
+    border-color: #eadcad;
+  }
+
+  .dashboard-app.dashboard-light .dashboard-resto-canvas .status-danger {
+    color: #a23d3d;
+    background: #fbe9e9;
+    border-color: #edcccc;
+  }
+
+  .dashboard-app.dashboard-light .dashboard-resto-canvas .status-nonaktif {
+    color: #68707c;
+    background: #eef0f3;
+    border-color: #dfe3e8;
+  }
+
+  .dashboard-app.dashboard-light .dashboard-resto-canvas .filter-chip {
+    background: var(--resto-accent-soft);
+    color: var(--resto-accent);
+  }
+
+  /* Resto forms are portaled to body, outside the themed workspace canvas. */
+  html[data-dashboard-theme="light"] .dashboard-night.dashboard-charcoal-overlay .form-modal {
+    color-scheme: light;
+    background: #ffffff;
+    border: 1px solid #dfe3e8;
+    color: #20232a;
+    box-shadow: 0 24px 64px rgb(31 38 48 / 22%);
+  }
+
+  html[data-dashboard-theme="light"] .dashboard-night.dashboard-charcoal-overlay .form-modal :is(.modal-copy, .form-hint, .modal-copy *) {
+    color: #68707c;
+  }
+
+  html[data-dashboard-theme="light"] .dashboard-night.dashboard-charcoal-overlay .form-modal .form-field > span {
+    color: #303640;
+  }
+
+  html[data-dashboard-theme="light"] .dashboard-night.dashboard-charcoal-overlay .form-modal :is(input, select, textarea),
+  html[data-dashboard-theme="light"] .dashboard-night.dashboard-charcoal-overlay .form-modal .combobox > input[role="combobox"] {
+    color-scheme: light;
+    background: #f0f1f4;
+    border-color: #dfe3e8;
+    color: #20232a;
+  }
+
+  html[data-dashboard-theme="light"] .dashboard-night.dashboard-charcoal-overlay .form-modal :is(input, textarea)::placeholder {
+    color: #8a919c;
+  }
+
+  html[data-dashboard-theme="light"] .dashboard-night.dashboard-charcoal-overlay .form-modal :is(.form-item-card, .receipt-items, .invoice-payment-form, .ie-cost-item) {
+    background: #f7f8fa;
+    border-color: #dfe3e8;
+  }
+
+  html[data-dashboard-theme="light"] .dashboard-night.dashboard-charcoal-overlay .form-modal .icon-button:hover {
+    background: #eef0f3;
+  }
+
+  html[data-dashboard-theme="light"] .dashboard-night.dashboard-charcoal-overlay .form-modal .stock-toggle {
+    border-color: #dfe3e8;
+    background: #f0f1f4;
+    color: #303640;
+  }
+
+  html[data-dashboard-theme="light"] .dashboard-night.dashboard-charcoal-overlay .form-modal .stock-toggle input[type="checkbox"] {
+    accent-color: var(--accent);
+  }
+
+  html[data-dashboard-theme="light"] .dashboard-night.dashboard-charcoal-overlay .form-modal .secondary-outline-button {
+    background: #f0f1f4;
+    border-color: #dfe3e8;
+    color: #303640;
+  }
+
+  html[data-dashboard-theme="light"] .dashboard-night.dashboard-charcoal-overlay .form-modal .secondary-outline-button:hover {
+    background: #e4e7ed;
+  }
+
+  html[data-dashboard-theme="light"] .dashboard-night.dashboard-charcoal-overlay .form-modal .primary-button {
+    background: var(--accent);
+    color: var(--dashboard-primary-foreground);
+  }
+}
+
+@media screen {
+  html[data-dashboard-theme="light"] .combobox-list {
+    color-scheme: light;
+    background: #ffffff;
+    border-color: #dfe3e8;
+    box-shadow: 0 18px 40px rgb(24 31 42 / 16%);
+  }
+
+  html[data-dashboard-theme="light"] .combobox-list li { color: #303640; }
+  html[data-dashboard-theme="light"] .combobox-list li.active,
+  html[data-dashboard-theme="light"] .combobox-list li[aria-selected="true"] {
+    background: var(--accent-soft);
+    color: var(--accent-deep);
+  }
+}
+
+@media screen {
+  .dashboard-app .dashboard-resto-canvas .resto-action-button {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border-radius: 9px;
+    color: var(--resto-muted-ink);
+  }
+
+  .dashboard-app .dashboard-resto-canvas .resto-action-button:hover,
+  .dashboard-app .dashboard-resto-canvas .resto-action-button[aria-expanded="true"] {
+    background: var(--resto-muted);
+    color: var(--resto-ink);
+  }
+
+  .dashboard-night.resto-action-menu {
+    width: 13rem;
+    min-width: 13rem;
+    border: 1px solid var(--dashboard-border);
+    background: var(--dashboard-surface);
+    color: var(--ink);
+    box-shadow: 0 12px 30px rgb(0 0 0 / 24%);
+  }
+
+  .dashboard-night.resto-action-menu [data-slot="dropdown-menu-item"] {
+    gap: 9px;
+    white-space: nowrap;
+  }
+}
+
+/* Production / conversion editor shares the same modal language as Stock dialogs. */
+@media screen {
+  .dashboard-night.dashboard-charcoal-overlay .production-dialog-section {
+    display: grid;
+    gap: 10px;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--dashboard-border);
+  }
+
+  .dashboard-night.dashboard-charcoal-overlay .production-dialog-section > .form-item-heading {
+    align-items: baseline;
+  }
+
+  .dashboard-night.dashboard-charcoal-overlay .production-line,
+  .dashboard-night.dashboard-charcoal-overlay .production-cost-line {
+    background: var(--dashboard-muted);
+    border-color: var(--dashboard-border);
+  }
+
+  .dashboard-night.dashboard-charcoal-overlay .production-cost-line {
+    position: relative;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(8rem, .8fr) auto;
+    align-items: end;
+    padding-right: 52px;
+  }
+
+  .dashboard-night.dashboard-charcoal-overlay .production-cost-remove {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+  }
+
+  .dashboard-night.dashboard-charcoal-overlay .production-summary {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 16px;
+    padding: 12px;
+    border: 1px solid var(--dashboard-border);
+    border-radius: 12px;
+    background: var(--dashboard-accent-surface, var(--dashboard-muted));
+  }
+
+  .dashboard-night.dashboard-charcoal-overlay .production-summary > div {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .dashboard-night.dashboard-charcoal-overlay .production-summary span,
+  .dashboard-night.dashboard-charcoal-overlay .production-summary small {
+    color: var(--dashboard-muted-foreground);
+    font-size: .75rem;
+  }
+
+  .dashboard-night.dashboard-charcoal-overlay .production-summary strong {
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dashboard-night.dashboard-charcoal-overlay .production-summary small {
+    grid-column: 1 / -1;
+    padding-top: 4px;
+    border-top: 1px solid var(--dashboard-border);
+  }
+
+  .dashboard-night.dashboard-charcoal-overlay .production-recipe-toggle {
+    margin-top: 12px;
+  }
+
+  @media (max-width: 720px) {
+    .dashboard-night.dashboard-charcoal-overlay .production-summary {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .dashboard-night.dashboard-charcoal-overlay .production-cost-line {
+      grid-template-columns: 1fr;
+    }
+
+    .dashboard-night.dashboard-charcoal-overlay .production-cost-remove {
+      top: 12px;
+      bottom: auto;
+    }
+  }
+
+  html[data-dashboard-theme="light"] .dashboard-night.dashboard-charcoal-overlay .production-summary {
+    background: var(--dashboard-accent-surface);
+    border-color: var(--dashboard-accent-border);
+  }
+}

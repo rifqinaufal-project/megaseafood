@@ -1,0 +1,539 @@
+.lapak-overview, .lapak-workbench {
+  --tile: #151515;
+  --tile-raised: #262626;
+  --tile-muted: #b2b2b2;
+  --tile-gap: 10px;
+}
+
+/* Lapak's overview and transaction workbench. Resto and the app chrome are unaffected. */
+.lapak-overview {
+  color-scheme: dark;
+  display: grid;
+  gap: var(--tile-gap);
+  min-width: 0;
+}
+.lapak-overview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 2px 0 9px;
+}
+.lapak-overview-head h1 {
+  font-size: clamp(1.75rem, 3.5vw, 2.55rem);
+  line-height: 1.08;
+  letter-spacing: -.045em;
+  font-weight: 550;
+}
+.lapak-overview-head p { margin-top: 5px; color: var(--tile-muted); font-size: .875rem; }
+.lapak-bento, .lapak-bento-main, .lapak-bento-side, .lapak-bento-metrics {
+  display: grid;
+  gap: var(--tile-gap);
+  min-width: 0;
+  align-content: start;
+}
+.lapak-bento-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.lapak-tile {
+  background: var(--tile);
+  padding: clamp(12px, 1.5vw, 20px);
+  border-radius: 17px;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.lapak-tile h2 { font-size: 1rem; font-weight: 550; line-height: 1.25; }
+.lapak-tile p { color: var(--tile-muted); font-size: .8125rem; margin-top: 4px; }
+.lapak-tile-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--tile-raised);
+  color: #fff;
+  margin-bottom: 12px;
+}
+.lapak-kpi:first-child .lapak-tile-icon { background: #f4f4f4; color: #151515; }
+.lapak-kpi:last-child .lapak-tile-icon { background: var(--accent); color: var(--dashboard-primary-foreground); }
+.lapak-kpi h2 { font-size: .8125rem; color: var(--tile-muted); }
+.lapak-kpi > strong, .lapak-procurement > strong, .lapak-trend-total strong {
+  display: block;
+  margin-top: 4px;
+  font-size: clamp(1rem, 1.85vw, 1.85rem);
+  line-height: 1.15;
+  letter-spacing: -.035em;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.lapak-procurement { background: var(--dashboard-accent-surface); }
+.lapak-procurement .lapak-tile-icon { background: var(--accent); color: var(--dashboard-primary-foreground); }
+.lapak-procurement p { color: var(--muted); }
+.lapak-procurement button { background: var(--accent); color: var(--dashboard-primary-foreground); border-color: transparent; }
+.lapak-procurement button:hover { background: var(--accent-deep); color: var(--dashboard-primary-foreground); }
+.lapak-trend-body { display: grid; gap: 14px; margin-top: 14px; align-items: end; }
+.lapak-trend-total { padding: 12px; border-radius: 12px; background: var(--tile-raised); min-width: 0; }
+.lapak-trend-total :is(span, small) { color: var(--tile-muted); font-size: .75rem; }
+.lapak-trend-total small { display: block; margin-top: 5px; }
+.lapak-profit-bars { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: clamp(4px, 1vw, 10px); }
+.lapak-profit-bars li { min-width: 0; text-align: center; }
+.lapak-profit-bars small { color: var(--tile-muted); font-size: .75rem; }
+.lapak-bar-track { display: grid; height: 110px; grid-template-rows: 1fr; margin-bottom: 4px; }
+.lapak-profit-bars[data-has-loss="true"] .lapak-bar-track { grid-template-rows: 1fr 1fr; }
+.lapak-bar-track span { display: flex; justify-content: center; border-bottom: 1px solid #3a3a3a; }
+.lapak-bar-track .lapak-bar-up { align-items: end; }
+.lapak-bar-track .lapak-bar-down { border: 0; align-items: start; }
+.lapak-bar-track i { width: min(100%, 38px); border-radius: 999px; background: var(--accent); }
+.lapak-profit-bars li:nth-child(2n) i { background: var(--accent-deep); }
+.lapak-profit-bars li:last-child i { background: #f4f4f4; }
+.lapak-profit-bars .lapak-bar-down i { background: #ee9996; }
+.lapak-daily-scroll { overflow-x: auto; margin-top: 9px; }
+.lapak-daily-scroll table { width: 100%; min-width: 27rem; border-collapse: collapse; font-size: .8125rem; }
+.lapak-daily-scroll :is(td,th) { padding: 9px 6px; text-align: right; white-space: nowrap; border-bottom: 1px solid #2d2d2d; }
+.lapak-daily-scroll th:first-child { text-align: left; }
+.lapak-daily-scroll th { color: var(--tile-muted); font-weight: 500; }
+.lapak-daily-scroll tbody tr:last-child > * { border-bottom: 0; }
+.lapak-tile .lapak-tile-empty { margin-top: 12px; background: var(--tile-raised); border-radius: 11px; padding: 12px; }
+.lapak-ranked-batches { display: grid; gap: 4px; margin-top: 12px; }
+.lapak-ranked-batches button, .lapak-batch-line {
+  display: grid;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  text-align: left;
+  color: inherit;
+  font-size: .8125rem;
+  border-radius: 9px;
+  padding: 8px 6px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.lapak-ranked-batches button { grid-template-columns: auto minmax(0, 1fr) minmax(0, auto) auto; }
+.lapak-batch-line { grid-template-columns: minmax(0, 1.45fr) repeat(2, minmax(0, 1fr)) auto; border-top: 1px solid #2d2d2d; }
+.lapak-ranked-batches button:hover, .lapak-batch-line:hover { background: var(--tile-raised); }
+.lapak-ranked-batches button :is(b,strong,small), .lapak-batch-line > span { overflow-wrap: anywhere; }
+.lapak-ranked-batches button small, .lapak-batch-line small { display: block; color: var(--tile-muted); }
+.lapak-rank { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; background: var(--tile-raised); color: var(--accent-deep); }
+.lapak-gain { color: var(--dashboard-success); }
+.lapak-loss { color: var(--dashboard-danger); }
+.lapak-batch-overview > header { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 10px; }
+.lapak-batch-month { margin-top: 12px; }
+.lapak-batch-month h3 { font-size: .875rem; font-weight: 600; padding: 6px; }
+.lapak-batch-month h3 > small { font-weight: 400; color: var(--tile-muted); margin-left: 4px; }
+.lapak-overview :focus-visible { outline: 2px solid var(--dashboard-ring); outline-offset: -2px; }
+@media (min-width: 640px) {
+  .lapak-trend-body { grid-template-columns: minmax(9rem, .7fr) minmax(0, 1.6fr); }
+}
+@media (min-width: 1200px) {
+  .lapak-bento { grid-template-columns: minmax(0, 3fr) minmax(15rem, 1fr); }
+}
+@media (max-width: 639px) {
+  .lapak-bento-metrics { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .lapak-kpi:last-child { grid-column: 1 / -1; }
+}
+
+.lapak-overview-periods {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  max-width: 100%;
+  margin-inline-start: auto;
+  padding: 3px;
+  gap: 2px;
+  background: var(--tile);
+  border-radius: 999px;
+}
+.lapak-overview-periods button {
+  border-radius: 999px;
+  padding: 0 clamp(7px, 1vw, 13px);
+  min-height: 40px;
+  font-size: .8125rem;
+  color: var(--tile-muted);
+}
+.lapak-overview-periods button:hover:not([aria-pressed="true"]) { background: var(--tile-raised); color: var(--ink); }
+.lapak-overview-periods button[aria-pressed="true"] { background: var(--accent); color: var(--dashboard-primary-foreground); font-weight: 650; }
+
+/* Lapak work screens use the same title, tile rhythm and surfaces as the overview. */
+@media screen {
+  .lapak-workbench { color-scheme: dark; min-width: 0; }
+  .lapak-workbench :is(.workspace-page-head, .batch-detail-head) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: var(--tile-gap);
+    padding: 2px 0 9px;
+  }
+  .lapak-workbench :is(.workspace-page-head, .batch-detail-head) > div:first-child { min-width: 0; }
+  .lapak-workbench :is(.workspace-page-head, .batch-detail-head) .eyebrow { display: none; }
+  .lapak-workbench :is(.workspace-page-head, .batch-detail-head) h1 {
+    font-size: clamp(1.75rem, 3.5vw, 2.55rem);
+    line-height: 1.08;
+    letter-spacing: -.045em;
+    font-weight: 550;
+    overflow-wrap: anywhere;
+  }
+  .lapak-workbench .workspace-page-head p:not(.eyebrow) { margin-top: 5px; color: var(--tile-muted); }
+  .lapak-workbench :is(.workspace-actions, .batch-detail-actions) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+  }
+  .lapak-workbench :is(.primary-button, .secondary-outline-button) {
+    width: auto;
+    border-radius: 999px;
+    min-height: 42px;
+    box-shadow: none;
+  }
+  .lapak-workbench .primary-button { background: var(--accent); color: var(--dashboard-primary-foreground); }
+  .lapak-workbench .primary-button:hover { background: var(--accent-deep); }
+  .lapak-workbench .secondary-outline-button { background: var(--tile); color: var(--ink); border-color: var(--line); }
+  .lapak-workbench .secondary-outline-button:hover { background: var(--tile-raised); }
+  .lapak-workbench :is(.panel, .resource-stat, .lapak-register-list > .lapak-month) {
+    background: var(--tile);
+    border: 1px solid var(--line);
+    border-radius: 17px;
+    box-shadow: none;
+    min-width: 0;
+    padding: clamp(12px, 1.5vw, 20px);
+  }
+  .lapak-workbench :is(.resource-stats, .lapak-group-list, .batch-detail-grid) { gap: var(--tile-gap); }
+  .lapak-workbench .resource-stats { margin-bottom: var(--tile-gap); }
+  .lapak-workbench .resource-stat > :is(span, small) { color: var(--tile-muted); }
+  .lapak-workbench .resource-stat > strong { margin-block: 6px; white-space: normal; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .lapak-register :is(.ledger-stats, .lapak-summary-stats, .resource-stats) > .resource-stat:last-child { background: var(--dashboard-accent-surface); border-color: var(--dashboard-accent-border); }
+  .lapak-workbench .lapak-register-list:has(> .lapak-month) {
+    display: grid;
+    gap: var(--tile-gap);
+    background: transparent;
+    border: 0;
+    padding: 0;
+  }
+  .lapak-register-list > .lapak-month { margin: 0; }
+  .lapak-register-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-block: 13px 8px;
+  }
+  .lapak-register-toolbar h2 { font-size: 1.0625rem; font-weight: 550; letter-spacing: -.02em; }
+  .lapak-register-toolbar p { color: var(--tile-muted); font-size: .75rem; margin-top: 2px; }
+  .lapak-workbench .lapak-month-head {
+    background: var(--tile-raised);
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 10px;
+    gap: 8px;
+  }
+  .lapak-workbench .lapak-month-figures > span { min-width: 0; }
+  .lapak-workbench .table-wrap { max-width: 100%; }
+  .lapak-workbench :is(th, td, .lapak-month-figures b) { font-variant-numeric: tabular-nums; }
+  .lapak-workbench table :is(th, td) { border-color: var(--line); }
+  .lapak-workbench table thead th { background: var(--tile-raised); color: var(--tile-muted); }
+  .lapak-workbench tr:hover td { background: var(--tile-raised); }
+  .lapak-workbench .batch-list-table tr:is(:hover, :focus-visible) { background: var(--tile-raised); }
+  .lapak-workbench .batch-list-table th:nth-child(n) { width: auto; }
+  .lapak-workbench .batch-list-table th:first-child { width: 25%; }
+  .lapak-workbench .batch-list-table th:last-child { width: 25%; }
+  .lapak-workbench .batch-list-table .batch-table-amount.is-settled { color: var(--green); }
+  .lapak-workbench .batch-list-table .batch-table-amount.is-debit { color: var(--red); }
+  .lapak-workbench :is(.lapak-day-group, .lapak-day-table-divider td, .sourcing-detail-row td, .ledger-preview) { background: var(--tile-raised); border-color: var(--line); }
+  .lapak-workbench .ledger-page, .lapak-form-dialog.ledger-page {
+    --ledger-credit: #83d7b6;
+    --ledger-debit: #a9c7ff;
+    --ledger-open: #edc783;
+    --ledger-settled: #83d7b6;
+  }
+  .lapak-workbench .ledger-page :is(.ledger-card-head, .ledger-detail) {
+    background: var(--tile-raised);
+  }
+  .lapak-workbench .ledger-page .ledger-card.is-open {
+    border-color: var(--dashboard-border);
+    box-shadow: none;
+  }
+  .lapak-workbench .ledger-page .ledger-table tbody tr:hover td { background: var(--tile-raised); }
+  .lapak-workbench .ledger-page .ledger-history li { border-color: var(--dashboard-border); }
+  .ledger-panel > .lapak-table-toolbar { margin-bottom: 12px; }
+  .lapak-workbench :is(.ledger-expand, .ledger-icon-button, .ledger-badge, .metric-icon, .sourcing-action-button, .sourcing-payment-display, .sourcing-inline-payment-actions button) {
+    background: var(--tile-raised);
+    border-color: var(--line);
+  }
+  .lapak-workbench :is(.ledger-expand, .ledger-icon-button, .sourcing-action-button, .icon-button):hover:not(:disabled) { background: var(--tile-raised); border-color: var(--line); }
+  .lapak-workbench :is(.form-item-card, .sourcing-payment-block, .sourcing-form-section, .combobox-list li.active, .combobox-list li[aria-selected="true"]) { background: var(--tile-raised); border-color: var(--line); }
+  .lapak-workbench .form-modal { background: var(--tile); color: var(--ink); }
+  .lapak-workbench :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea, .table-search, .combobox-list) {
+    background: var(--tile-raised);
+    color: var(--ink);
+    border-color: var(--line);
+  }
+  .lapak-workbench :is(button, input, select, textarea):focus-visible { outline: 2px solid var(--dashboard-ring); outline-offset: 2px; }
+  .lapak-workbench .empty-state { color: var(--tile-muted); padding-block: clamp(20px, 3vw, 38px); }
+  .lapak-workbench .empty-state p { color: var(--tile-muted); }
+}
+.lapak-filter-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
+.lapak-filter-range { color: var(--tile-muted); font-size: .75rem; }
+.lapak-filter-dialog { color-scheme: inherit; max-height: calc(100dvh - 2rem); overflow-y: auto; }
+.lapak-filter-dialog input { color: var(--ink); background: var(--dashboard-muted); border: 1px solid var(--line); width: 100%; min-width: 0; min-height: 42px; padding: 8px; border-radius: 8px; }
+.lapak-filter-dialog input:focus-visible { outline: 2px solid var(--dashboard-ring); }
+@media (max-width: 639px) {
+  .lapak-overview-periods { margin-inline-start: 0; }
+  .lapak-overview-periods button { min-height: 44px; }
+}
+@media print {
+  .lapak-workbench {
+    --ink: #17191d;
+    --card: #fff;
+    --line: #d9d9d4;
+    --muted: #555;
+    --faint: #666;
+    --accent: #1c3a6e;
+    --accent-soft: #eef2f8;
+    --accent-deep: #12264a;
+    color: var(--ink);
+  }
+  .lapak-filter-tools { display: none; }
+}
+
+/* Batch register: one quiet surface, shared columns across month groups. */
+.batch-register-surface { min-width: 0; background: var(--tile); border: 1px solid var(--line); border-radius: 16px; }
+.batch-list-count { color: var(--muted); font-size: .75rem; }
+.lapak-filter-count { padding-inline: 5px; border-radius: 5px; background: var(--accent-soft); color: var(--accent); }
+.batch-register-scroll { overflow-x: auto; border-radius: 0 0 16px 16px; }
+.batch-register-table { width: 100%; min-width: 43rem; border-collapse: collapse; font-size: .9rem; }
+.batch-register-table :is(th, td) { text-align: end; white-space: nowrap; }
+.batch-register-table :is(th, td):first-child, .batch-register-table :is(th, td):nth-child(2) { text-align: start; }
+.batch-register-table tbody tr:not(.batch-month-divider) > * { border-bottom: 1px solid var(--line); }
+.batch-register-table tbody tr:last-child > * { border-bottom: 0; }
+.lapak-workbench .batch-register-table tbody th { text-transform: none; letter-spacing: normal; }
+.lapak-workbench .batch-register-table .batch-month-divider th { background: var(--tile-raised); color: var(--ink); font-weight: 600; }
+.batch-month-divider small { margin-inline-start: 8px; font-weight: 400; color: var(--muted); }
+.batch-month-revenue { float: inline-end; font-weight: 400; color: var(--muted); }
+.batch-month-revenue b { margin-inline-start: 5px; color: var(--ink); font-weight: 550; }
+.batch-register-table th[scope="row"] { min-width: 10rem; white-space: normal; overflow-wrap: anywhere; }
+.batch-register-table th[scope="row"] small { display: block; font-weight: 400; color: var(--muted); }
+.batch-record-link { display: inline-flex; align-items: center; gap: 5px; color: var(--ink); font-weight: 600; }
+.batch-record-link:hover, .batch-back:hover { color: var(--accent); }
+.batch-record-link svg { color: var(--muted); flex-shrink: 0; }
+.batch-record-date { color: var(--muted); }
+.batch-profit { color: var(--green); }
+.batch-loss { color: var(--red); }
+.batch-record-actions { display: flex; justify-content: flex-end; gap: 2px; }
+.batch-record-actions button, .lapak-form-dialog-close { display: grid; place-items: center; width: 34px; height: 34px; color: var(--muted); border-radius: 8px; }
+.batch-record-actions button:hover, .lapak-form-dialog-close:hover { background: var(--dashboard-muted); color: var(--ink); }
+.batch-record-actions button:last-child:hover { color: var(--red); }
+.batch-back { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); min-height: 38px; font-size: .875rem; margin-bottom: 5px; }
+.dashboard-charcoal-overlay:is(.lapak-filter-popup, .lapak-form-dialog) { color-scheme: dark; }
+.lapak-filter-popup { width: min(21rem, calc(100vw - 24px)); max-height: var(--available-height); overflow-y: auto; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--dashboard-surface); color: var(--ink); box-shadow: 0 12px 28px #0005; font-size: .8125rem; }
+.lapak-filter-popup h2 { font-size: .9375rem; font-weight: 600; margin-bottom: 10px; }
+.lapak-filter-popup :is(label, fieldset) { min-width: 0; }
+.lapak-filter-popup label { display: grid; gap: 4px; }
+.lapak-filter-popup :is(input,select), .lapak-form-dialog :is(.form-field, .ledger-line) :is(input,select,textarea) { background: var(--dashboard-muted); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; width: 100%; min-width: 0; min-height: 40px; padding: 7px 9px; }
+.lapak-filter-popup :is(input,select):focus-visible, .lapak-form-dialog :is(input,select,textarea,button):focus-visible { outline: 2px solid var(--dashboard-ring); outline-offset: 1px; }
+.lapak-form-dialog { background: var(--dashboard-surface); border-radius: 17px; gap: 10px; max-height: calc(100dvh - 2rem); overflow-y: auto; }
+.lapak-form-dialog-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.lapak-form-dialog-head h2 { font-size: 1.25rem; letter-spacing: -.025em; }
+.lapak-form-dialog .form-item-card { background: transparent; border-color: var(--line); border-radius: 10px; padding: 12px; }
+.lapak-form-dialog .form-grid { gap: 10px; }
+.lapak-form-dialog .modal-actions { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 14px; }
+.lapak-form-dialog :is(.primary-button,.secondary-outline-button) { min-height: 40px; width: auto; box-shadow: none; }
+.lapak-form-dialog .primary-button { background: var(--accent); color: var(--dashboard-primary-foreground); }
+.lapak-form-dialog .secondary-outline-button { background: var(--dashboard-muted); color: var(--ink); border-color: var(--line); }
+.lapak-form-dialog .secondary-outline-button:hover { background: var(--tile-raised); }
+@media (max-width: 639px) {
+  .batch-record-actions button, .lapak-form-dialog-close { width: 44px; height: 44px; }
+  .lapak-form-dialog .form-grid { grid-template-columns: 1fr; }
+}
+
+.batch-form-error { color: var(--dashboard-danger); margin-top: 12px; font-size: .8125rem; }
+
+.batch-register-row { cursor: pointer; }
+.lapak-workbench .batch-register-row:is(:hover, :focus-within) > * { background: var(--tile-raised); }
+.batch-edit-form { display: grid; gap: 12px; }
+.batch-edit-form .modal-actions { margin-top: 0; }
+.lapak-workbench .batch-register-stats .batch-stat-profit { background: var(--dashboard-accent-surface); border-color: var(--dashboard-accent-border); }
+.lapak-workbench .batch-register-stats .batch-stat-loss > strong { color: var(--red); }
+
+/* Shared with Buku Tagihan: same column header and toolbar, feature-specific rows. */
+.lapak-table-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px 14px; }
+.batch-register-surface > .lapak-table-toolbar { padding: 12px 16px; }
+.lapak-table-controls { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px 12px; margin-inline-start: auto; min-width: 0; }
+.lapak-table-controls .batch-list-count { white-space: nowrap; }
+.lapak-workbench .lapak-table-search { flex: 1 1 14rem; max-width: 20rem; min-width: 0; height: 44px; }
+.lapak-table-search:focus-within { outline: 2px solid var(--dashboard-ring); }
+.lapak-workbench .lapak-table-search input:focus-visible { outline: none; }
+.lapak-data-table { width: 100%; border-collapse: collapse; }
+.lapak-workbench .lapak-data-table thead th {
+  padding: 9px 14px;
+  background: var(--tile-raised);
+  color: var(--tile-muted);
+  font-size: .625rem;
+  font-weight: 700;
+  letter-spacing: .7px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--line);
+}
+@media screen and (min-width: 721px) {
+  .lapak-workbench .lapak-data-table tbody tr:not(.batch-month-divider) > :is(th, td) {
+    padding: 13px 14px;
+    font-size: .875rem;
+    vertical-align: middle;
+  }
+}
+.batch-month-divider th { padding: 10px 14px; }
+@media screen and (max-width: 720px) {
+  .lapak-workbench .batch-register-table tbody tr:not(.batch-month-divider) > * { padding: 10px 14px; }
+}
+@media print {
+  .lapak-table-toolbar { display: none !important; }
+  .lapak-workbench .lapak-data-table thead th { color: #555; background: #eee; }
+}
+
+.lapak-form-dialog .ledger-preview { background: var(--dashboard-muted); border-color: var(--line); }
+.lapak-form-dialog .ledger-icon-button { background: var(--dashboard-muted); border-color: var(--line); }
+.lapak-form-dialog .ledger-icon-button.is-danger:hover:not(:disabled) { background: var(--accent-soft); border-color: var(--dashboard-danger); }
+
+/* Normalize the native select box, including Safari, to the ledger row height. */
+.lapak-form-dialog .ledger-line :is(input, select) { block-size: 40px; }
+.lapak-form-dialog .ledger-kind-select { position: relative; min-width: 0; }
+.lapak-form-dialog .ledger-kind-select select {
+  appearance: none;
+  display: block;
+  padding-inline-end: 30px;
+}
+.lapak-form-dialog .ledger-kind-select svg {
+  position: absolute;
+  inset-inline-end: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--dashboard-muted-foreground);
+}
+
+/* Keep month summary and its table visually separated on commission/expense registers. */
+.lapak-workbench .lapak-batch-group > .lapak-month-head + .table-wrap {
+  margin-top: 14px;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.lapak-workbench .lapak-batch-group > .lapak-month-head + .table-wrap .resto-table thead th {
+  background: var(--tile-raised);
+}
+
+/* Keep native selects and inputs aligned on every shared Lapak dialog. */
+.workspace-field-select { display: block; position: relative; min-width: 0; }
+.workspace-field-select > svg { display: none; }
+.lapak-form-dialog .workspace-field-select > svg {
+  display: block;
+  position: absolute;
+  inset-inline-end: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--dashboard-muted-foreground);
+}
+.lapak-form-dialog .form-field :is(input, select) { block-size: 40px; box-sizing: border-box; }
+.lapak-form-dialog .workspace-field-select select { appearance: none; display: block; padding-inline-end: 30px; }
+.lapak-form-dialog .form-field input[readonly] { background: var(--dashboard-surface); color: var(--dashboard-muted-foreground); }
+.lapak-form-dialog :is(.sourcing-form-section, .sourcing-payment-block) { background: var(--dashboard-surface); border-color: var(--line); }
+.lapak-form-dialog .sourcing-payment-block { background: var(--dashboard-muted); }
+.lapak-form-dialog .sourcing-form-item:only-child { border: 0; padding: 0; }
+
+@media screen and (max-width: 720px) {
+  /* The legacy table turns rows into cards on mobile. Theme the card, not just its cells. */
+  .lapak-workbench :is(.resto-table, .sourcing-record-table) tbody tr { background: var(--tile); }
+  .lapak-workbench :is(.resto-table, .sourcing-record-table) tbody tr:hover { background: var(--tile-raised); }
+  .lapak-workbench :is(.resto-table, .sourcing-record-table) tbody tr.lapak-day-table-divider { background: var(--tile-raised); }
+  .lapak-workbench :is(.resto-table, .sourcing-record-table) tbody tr td { background: transparent; }
+}
+@media screen {
+  .lapak-workbench .sourcing-record-table .payment-add-button { background: var(--tile-raised); border-color: var(--line); }
+  .lapak-workbench .sourcing-record-table .payment-add-button:hover { background: var(--dashboard-muted); border-color: var(--accent); }
+  .lapak-workbench .sourcing-inline-payment-actions .inline-save-button { background: var(--accent); color: var(--dashboard-primary-foreground); }
+  .lapak-workbench .sourcing-inline-payment-actions .inline-clear-button { background: transparent; }
+  .lapak-workbench .lapak-batch-group > .lapak-month-head + .table-wrap { overflow-x: auto; }
+}
+
+@media screen {
+  .lapak-workbench .sourcing-payment-summary { text-align: start; min-width: 166px; }
+  .lapak-workbench .sourcing-record-table .sourcing-payment-display { background: transparent; }
+  .sourcing-payment-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 6px; }
+  .lapak-workbench .sourcing-record-table .sourcing-payment-cta {
+    gap: 5px;
+    border-style: solid;
+    border-color: var(--accent);
+    border-radius: 8px;
+    background: var(--accent-soft);
+    padding-inline: 8px;
+  }
+  .lapak-workbench .sourcing-record-table .sourcing-paid-toggle {
+    flex-direction: row;
+    align-items: center;
+    gap: 4px;
+    min-height: 32px;
+    color: var(--tile-muted);
+    font-size: .75rem;
+  }
+  .lapak-workbench .sourcing-record-table .sourcing-paid-toggle:hover { color: var(--ink); }
+  .sourcing-payment-empty { color: var(--tile-muted); white-space: normal; }
+}
+@media screen and (max-width: 720px) {
+  .lapak-workbench .sourcing-payment-summary { grid-column: 1 / -1; min-width: 0; }
+  .lapak-workbench .sourcing-record-table :is(.sourcing-payment-cta, .sourcing-paid-toggle) { min-height: 44px; }
+}
+
+@media screen {
+  .sourcing-payment-modal { color: var(--ink); }
+  .sourcing-payment-modal-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .sourcing-payment-modal-summary > div {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--dashboard-muted);
+  }
+  .sourcing-payment-modal-summary span,
+  .sourcing-payment-modal-slot-head small,
+  .sourcing-payment-modal .sourcing-payment-empty {
+    color: var(--muted);
+    font-size: .7rem;
+  }
+  .sourcing-payment-modal-summary strong { font-variant-numeric: tabular-nums; }
+  .sourcing-payment-modal-list { display: grid; gap: 10px; }
+  .sourcing-payment-modal-slot {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--dashboard-surface);
+  }
+  .sourcing-payment-modal-slot.is-active { border-color: var(--accent); background: var(--dashboard-muted); }
+  .sourcing-payment-modal-slot-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .sourcing-payment-modal-slot-head > div { display: flex; flex-direction: column; gap: 3px; }
+  .sourcing-payment-status { color: var(--green); font-size: .7rem; font-weight: 700; }
+  .sourcing-payment-modal-slot .sourcing-payment-display { min-width: 0; }
+  .sourcing-payment-editor { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .sourcing-payment-editor > :is(.batch-form-error, .sourcing-payment-form-actions) { grid-column: 1 / -1; }
+  .sourcing-payment-form-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .sourcing-payment-modal .inline-clear-button { padding-inline: 8px; min-height: 40px; }
+}
+@media screen and (max-width: 640px) {
+  .sourcing-payment-modal-summary { gap: 4px; }
+  .sourcing-payment-modal-summary > div { padding: 7px; }
+  .sourcing-payment-modal-summary strong { overflow-wrap: anywhere; }
+  .sourcing-payment-editor { grid-template-columns: 1fr; }
+}

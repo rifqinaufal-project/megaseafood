@@ -5,6 +5,7 @@ import {
   dashboardLocationFromPath,
   dashboardPathForTarget,
   resolveDashboardRoute,
+  resolveDashboardRouteParams,
   resolveWorkspacePage,
 } from "../src/presentation/dashboard/workspace-routing";
 import {
@@ -14,11 +15,11 @@ import {
 
 test("workspace navigation has one clear menu per module", () => {
   assert.deepEqual(moduleLabels, {
-    overview: "Overview",
+    overview: "Umum",
     lapak: "Lapak",
     resto: "Resto & Online",
   });
-  assert.deepEqual(workspaceNavLabels.overview, ["Aktivitas", "Laporan"]);
+  assert.deepEqual(Object.keys(workspaceNavLabels), ["lapak", "resto"]);
   assert.deepEqual(workspaceNavLabels.lapak, [
     "Dashboard",
     "Batch",
@@ -121,8 +122,12 @@ test("legacy page aliases remain resolvable", () => {
 
 test("dashboard routes round-trip visible workspace navigation", () => {
   const cases = [
-    ["/dashboard", { module: "overview", page: null }],
+    ["/dashboard", { module: "lapak", page: "Dashboard" }],
     ["/dashboard/lapak", { module: "lapak", page: "Dashboard" }],
+    ["/dashboard/resto", { module: "resto", page: "Dashboard" }],
+    ["/dashboard/overview/aktivitas", { module: "overview", page: "Aktivitas" }],
+    ["/dashboard/overview/laporan", { module: "overview", page: "Laporan" }],
+    ["/dashboard/pengaturan", { module: "overview", page: "Pengaturan" }],
     ["/dashboard/lapak/batch", { module: "lapak", page: "Batch" }],
     ["/dashboard/lapak/dana-plastik", { module: "lapak", page: "Dana Plastik" }],
     [
@@ -154,6 +159,8 @@ test("dashboard routes round-trip visible workspace navigation", () => {
     dashboardPathForTarget("resto", "Invoice", "inv-1"),
     "/dashboard/resto/invoice/inv-1",
   );
+  assert.equal(dashboardPathForTarget("overview", "Pengaturan"), "/dashboard/pengaturan");
+  assert.equal(dashboardPathForTarget("resto", "Pengaturan"), "/dashboard/pengaturan");
   assert.equal(
     dashboardPathForTarget("lapak", "Komisi", undefined, "batch-42"),
     "/dashboard/lapak/komisi",
@@ -168,13 +175,30 @@ test("dashboard routes round-trip visible workspace navigation", () => {
   });
 });
 
+test("general Pengaturan has its own route outside the Resto workspace", () => {
+  const route = resolveDashboardRoute(["pengaturan"]);
+  assert.deepEqual(route?.location, { module: "overview", page: "Pengaturan" });
+  assert.equal(route?.canonicalPath, "/dashboard/pengaturan");
+  assert.equal(route?.isCanonical, true);
+  for (const alias of ["pengaturan", "settings", "pengaturan-resto"]) {
+    const legacy = resolveDashboardRoute(["resto", alias]);
+    assert.deepEqual(legacy?.location, { module: "overview", page: "Pengaturan" });
+    assert.equal(legacy?.canonicalPath, "/dashboard/pengaturan");
+    assert.equal(legacy?.isCanonical, false);
+  }
+});
+
 test("legacy dashboard slugs resolve to canonical redirects", () => {
   const legacyRoutes = [
     ["lapak/batches", "/dashboard/lapak/batch"],
     ["lapak/b2c-sales", "/dashboard/lapak/tagihan"],
     ["resto/invoices/inv-1", "/dashboard/resto/invoice/inv-1"],
     ["resto/operating-expenses", "/dashboard/resto/pengeluaran"],
-    ["overview", "/dashboard"],
+    ["resto/pengaturan", "/dashboard/pengaturan"],
+    ["resto/settings", "/dashboard/pengaturan"],
+    ["resto/pengaturan-resto", "/dashboard/pengaturan"],
+    ["overview/pengaturan", "/dashboard/pengaturan"],
+    ["overview", "/dashboard/lapak"],
   ] as const;
 
   for (const [segments, canonicalPath] of legacyRoutes) {
@@ -183,6 +207,8 @@ test("legacy dashboard slugs resolve to canonical redirects", () => {
     assert.equal(route.isCanonical, false);
     assert.equal(route.canonicalPath, canonicalPath);
   }
+  assert.equal(resolveDashboardRoute(undefined)?.canonicalPath, "/dashboard/lapak");
+  assert.equal(resolveDashboardRoute(undefined)?.isCanonical, false);
 });
 
 test("unknown dashboard slugs and extra segments are invalid", () => {
@@ -192,6 +218,9 @@ test("unknown dashboard slugs and extra segments are invalid", () => {
     "/dashboard/resto/invoice/inv-1/extra",
     "/dashboard/lapak/komisi/batch-42",
     "/dashboard/overview/aktivitas/extra",
+    "/dashboard/overview/constructor",
+    "/dashboard/pengaturan/extra",
+    "/dashboard/lapak/__proto__",
   ]) {
     assert.equal(dashboardLocationFromPath(pathname), null, pathname);
   }
@@ -220,4 +249,16 @@ test("detail identifiers are accepted only by their detail routes", () => {
     dashboardPathForTarget("lapak", "Batch", undefined, "batch/42"),
     "/dashboard/lapak/batch/batch%2F42",
   );
+});
+
+test("catch-all params preserve encoded IDs through canonical details and aliases", () => {
+  const batch = resolveDashboardRouteParams(["lapak", "batch", "batch%2F42"]);
+  assert.equal(batch?.location.batchId, "batch/42");
+  assert.equal(batch?.canonicalPath, "/dashboard/lapak/batch/batch%2F42");
+
+  const invoice = resolveDashboardRouteParams(["resto", "invoices", "inv%252F42"]);
+  assert.equal(invoice?.location.invoiceId, "inv%2F42");
+  assert.equal(invoice?.canonicalPath, "/dashboard/resto/invoice/inv%252F42");
+  assert.equal(invoice?.isCanonical, false);
+  assert.equal(resolveDashboardRouteParams(["resto", "invoice", "id%"]), null);
 });

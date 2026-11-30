@@ -111,6 +111,9 @@ test("users can be added and the last active owner is protected", () => {
 test("settings page and internal cost UI render", () => {
   const f = fixture();
   f.commands.createInvoice(baseInput);
+  const batch = f.commands.createBatch({ startDate: "2026-11-12", notes: "Lapak uji" });
+  assert.equal(batch.ok, true, batch.message);
+  f.commands.addCommission({ batchId: batch.id!, date: "2026-11-12", partner: "Partner uji", amount: 25000, note: "" });
   const render = (page: string, state: BusinessState, initialFormOpen = false) =>
     renderToStaticMarkup(createElement(WorkspacePage, { module: "resto", page, business: state, commands: f.commands, onNotify: () => {}, initialFormOpen }));
   const settings = render("Pengaturan Resto", f.getState());
@@ -118,6 +121,8 @@ test("settings page and internal cost UI render", () => {
   assert.match(settings, /Rekening pembayaran/);
   assert.match(settings, /Audit log/);
   assert.match(settings, /Pengguna/);
+  assert.ok(f.getState().auditLogs.some((log) => log.action === "BATCH_CREATED"));
+  assert.ok(f.getState().auditLogs.some((log) => log.action === "COMMISSION_CREATED"));
   const form = render("Invoices", f.getState(), true);
   assert.match(form, /Biaya Internal/);
   assert.match(form, /Tambah Biaya/);

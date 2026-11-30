@@ -1,7 +1,8 @@
 "use client";
 
 import { useId, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { Dialog } from "@/src/components/ui/dialog";
+import LapakFormDialog from "./components/LapakFormDialog";
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -12,11 +13,9 @@ import {
   Pencil,
   Plus,
   Printer,
-  Search,
   Trash2,
   Users,
   Wallet,
-  X,
 } from "lucide-react";
 import {
   formatRupiah,
@@ -30,10 +29,10 @@ import {
   inRange as inPeriodRange,
   monthKey,
   monthLabel,
-  periodRange,
-  type LapakPeriod,
+  type DateRange,
 } from "@/src/domain/lapak-periods";
-import LapakPeriodControl from "@/src/presentation/dashboard/LapakPeriodControl";
+import LapakFilterPopover, { LapakFilterDateFields } from "./components/LapakFilterPopover";
+import { LapakDataTable, LapakTableToolbar } from "./components/LapakDataTable";
 import WorkspaceHeader from "@/src/presentation/dashboard/components/WorkspaceHeader";
 
 type Notify = (message: string, tone?: "success" | "error" | "info") => void;
@@ -43,12 +42,9 @@ type Props = {
   commands: BusinessCommands;
   onNotify: Notify;
   initialFormOpen?: boolean;
-  initialPeriod?: LapakPeriod;
 };
 
 const PAGE_SIZE = 25;
-const portalReady =
-  typeof document !== "undefined" ? createPortal !== undefined : false;
 const monthNames = [
   "Jan",
   "Feb",
@@ -146,7 +142,6 @@ export default function TagihanWorkspace({
   commands,
   onNotify,
   initialFormOpen = false,
-  initialPeriod = "Harian",
 }: Props) {
   const [formOpen, setFormOpen] = useState(initialFormOpen);
   const [editing, setEditing] = useState<LapakSale | null>(null);
@@ -155,9 +150,7 @@ export default function TagihanWorkspace({
   const [kind, setKind] = useState<"ALL" | "KREDIT" | "DEBIT">("ALL");
   const [sort, setSort] = useState<"nama" | "tanggal" | "nominal">("nama");
   const [page, setPage] = useState(1);
-  const [period, setPeriod] = useState<LapakPeriod>(initialPeriod);
-  const [anchor, setAnchor] = useState(today());
-  const range = useMemo(() => periodRange(period, anchor), [period, anchor]);
+  const [range, setRange] = useState<DateRange | null>(null);
 
   const groups = useMemo(
     () => buildLedgerGroups(business.lapakSales),
@@ -171,22 +164,23 @@ export default function TagihanWorkspace({
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
     const visible = groups
-      .map((group) => ({
-        ...group,
-        lines: group.lines.filter(
-          (line) =>
-            (kind === "ALL" || line.row.kind === kind) &&
-            inPeriodRange(line.row.date, range),
-        ),
-      }))
-      .filter((group) => group.lines.length > 0)
-      .filter(
-        (group) => !term || group.customerName.toLowerCase().includes(term),
-      )
-      .map((group) => ({
-        ...group,
-        lastDate: group.lines.at(-1)?.row.date ?? "",
-      }));
+      .filter((group) => !term || group.customerName.toLowerCase().includes(term))
+      .flatMap((group) => {
+        const byMonth = new Map<string, LedgerLine[]>();
+        for (const line of group.lines) {
+          if ((kind !== "ALL" && line.row.kind !== kind) || !inPeriodRange(line.row.date, range)) continue;
+          const month = monthKey(line.row.date);
+          const lines = byMonth.get(month) ?? [];
+          lines.push(line);
+          byMonth.set(month, lines);
+        }
+        return Array.from(byMonth.values(), (lines) => ({
+          ...group,
+          lines,
+          totalLines: group.lines.length,
+          lastDate: lines.at(-1)?.row.date ?? "",
+        }));
+      });
     if (sort === "tanggal")
       return [...visible].sort((a, b) => b.lastDate.localeCompare(a.lastDate));
     if (sort === "nominal")
@@ -195,9 +189,8 @@ export default function TagihanWorkspace({
   }, [groups, search, kind, sort, range]);
 
   /**
-   * Buku Tagihan is read per month, like the spreadsheet it replaces. A card belongs to the month of
-   * its latest visible transaction, so a customer with transactions in two months appears in both,
-   * and its running restan still reflects the whole history.
+   * Each customer appears in every month with visible transactions. Monthly subtotals
+   * only sum those rows; current and running balances still use the full history.
    */
   const monthGroups = useMemo(
     () =>
@@ -207,8 +200,8 @@ export default function TagihanWorkspace({
         (group) => group.restan,
       ).map((month) => ({
         ...month,
-        credit: month.items.reduce((sum, group) => sum + group.credit, 0),
-        debit: month.items.reduce((sum, group) => sum + group.debit, 0),
+        credit: month.items.reduce((sum, group) => sum + group.lines.reduce((total, { row }) => total + (row.kind === "KREDIT" ? row.amount : 0), 0), 0),
+        debit: month.items.reduce((sum, group) => sum + group.lines.reduce((total, { row }) => total + (row.kind === "DEBIT" ? row.amount : 0), 0), 0),
         transactions: month.items.reduce(
           (sum, group) => sum + group.lines.length,
           0,
@@ -217,7 +210,7 @@ export default function TagihanWorkspace({
     [filtered],
   );
 
-  // Summary cards describe what is on screen: the selected period, or the whole book on "Semua".
+  // Summary cards describe what is on screen: the filtered dates, or the whole book.
   const totals = useMemo(() => {
     if (!range) return ledgerTotals(groups);
     const scoped = groups
@@ -252,8 +245,7 @@ export default function TagihanWorkspace({
     currentPage * PAGE_SIZE,
   );
   const filtersActive =
-    period !== initialPeriod ||
-    anchor !== today() ||
+    range !== null ||
     kind !== "ALL" ||
     !!search.trim();
 
@@ -312,7 +304,7 @@ export default function TagihanWorkspace({
   };
 
   return (
-    <div className="workspace-page ledger-page">
+    <div className="workspace-page ledger-page lapak-register">
       <WorkspaceHeader
         eyebrow="Home / Buku Tagihan"
         title="Buku Tagihan"
@@ -402,80 +394,32 @@ export default function TagihanWorkspace({
         ))}
       </div>
 
-      <div className="lapak-period-toolbar">
-        <LapakPeriodControl
-          period={period}
-          anchor={anchor}
-          onPeriod={(next) => {
-            setPeriod(next);
-            setPage(1);
-          }}
-          onAnchor={(next) => {
-            setAnchor(next);
-            setPage(1);
-          }}
-          variant="bar"
-          allCaption="Dikelompokkan per bulan, lalu per pelanggan"
-        />
-      </div>
 
+      <div className="lapak-register-toolbar">
+        <div><h2>Daftar pelanggan</h2><p>Riwayat kredit, debit, dan restan</p></div>
+      </div>
       <section className="panel resource-panel ledger-panel">
-        <div className="resource-toolbar ledger-toolbar">
-          <label className="table-search">
-            <Search size={16} />
-            <input
-              placeholder="Cari nama pelanggan..."
-              aria-label="Cari pelanggan"
-              value={search}
-              onChange={(event) => {
-                setSearch(event.target.value);
-                setPage(1);
-              }}
-            />
-          </label>
-          <label className="ledger-filter">
-            <span>Jenis</span>
-            <select
-              value={kind}
-              aria-label="Filter jenis transaksi"
-              onChange={(event) => {
-                setKind(event.target.value as typeof kind);
-                setPage(1);
-              }}
-            >
-              <option value="ALL">Semua</option>
-              <option value="KREDIT">Kredit</option>
-              <option value="DEBIT">Debit</option>
-            </select>
-          </label>
-          <label className="ledger-filter">
-            <span>Urutkan</span>
-            <select
-              value={sort}
-              aria-label="Urutkan"
-              onChange={(event) => setSort(event.target.value as typeof sort)}
-            >
-              <option value="nama">Nama</option>
-              <option value="tanggal">Periode terbaru</option>
-              <option value="nominal">Restan terbesar</option>
-            </select>
-          </label>
-          {filtersActive && (
-            <button
-              className="text-link ledger-reset"
-              type="button"
-              onClick={() => {
-                setSearch("");
-                setKind("ALL");
-                setPeriod(initialPeriod);
-                setAnchor(today());
-                setPage(1);
-              }}
-            >
-              Reset filter
-            </button>
-          )}
-        </div>
+        <LapakTableToolbar search={search} onSearch={(value) => { setSearch(value); setPage(1); }} searchLabel="Cari pelanggan" placeholder="Cari nama pelanggan…">
+          <LapakFilterPopover label="Filter tagihan" count={Number(Boolean(range)) + Number(kind !== "ALL") + Number(sort !== "nama")}
+            onApply={(fields, { from, to }) => {
+              if (Boolean(from) !== Boolean(to)) return "Isi kedua tanggal atau kosongkan keduanya.";
+              setRange(from && to ? { from, to } : null);
+              const nextKind = fields.get("kind");
+              setKind(nextKind === "KREDIT" || nextKind === "DEBIT" ? nextKind : "ALL");
+              const nextSort = fields.get("sort");
+              setSort(nextSort === "tanggal" || nextSort === "nominal" ? nextSort : "nama");
+              setPage(1);
+            }}
+            onReset={() => { setRange(null); setKind("ALL"); setSort("nama"); setPage(1); }}>
+            <LapakFilterDateFields from={range?.from} to={range?.to} />
+            <label>Jenis transaksi<select name="kind" defaultValue={kind}>
+              <option value="ALL">Semua</option><option value="KREDIT">Kredit</option><option value="DEBIT">Debit</option>
+            </select></label>
+            <label>Urutkan<select name="sort" defaultValue={sort}>
+              <option value="nama">Nama</option><option value="tanggal">Periode terbaru</option><option value="nominal">Restan terbesar</option>
+            </select></label>
+          </LapakFilterPopover>
+        </LapakTableToolbar>
 
         {pageMonths.length ? (
           <div className="ledger-groups">
@@ -529,7 +473,7 @@ export default function TagihanWorkspace({
                                   className="ledger-customer-figures"
                                   aria-label={`Saldo ${group.customerName}`}
                                 >
-                                  {filtersActive && (
+                                  {(filtersActive || group.lines.length !== group.totalLines) && (
                                     <small className="ledger-figures-note">
                                       saldo semua transaksi
                                     </small>
@@ -575,24 +519,15 @@ export default function TagihanWorkspace({
                                 </button>
                               </header>
 
-                              <div className="table-wrap ledger-table-wrap">
-                                <table
-                                  className="ledger-table"
-                                  aria-label={`Buku tagihan ${group.customerName}`}
-                                >
-                                  <thead>
-                                    <tr>
-                                      <th className="ledger-no">No</th>
-                                      <th>Nama Pelanggan</th>
-                                      <th>Tanggal</th>
-                                      <th className="ledger-amount">Kredit</th>
-                                      <th className="ledger-amount">Debit</th>
-                                      <th className="ledger-amount">Restan</th>
-                                      <th className="ledger-actions-head">
-                                        Aksi
-                                      </th>
-                                    </tr>
-                                  </thead>
+                              <LapakDataTable label={`Buku tagihan ${group.customerName}`} className="ledger-table" wrapClassName="ledger-table-wrap" columns={[
+                                { label: "No", className: "ledger-no" },
+                                { label: "Nama Pelanggan" },
+                                { label: "Tanggal" },
+                                { label: "Kredit", className: "ledger-amount" },
+                                { label: "Debit", className: "ledger-amount" },
+                                { label: "Restan", className: "ledger-amount" },
+                                { label: "Aksi", className: "ledger-actions-head" },
+                              ]}>
                                   <tbody>
                                     {group.lines.map((line, index) => (
                                       <tr
@@ -679,8 +614,7 @@ export default function TagihanWorkspace({
                                       </tr>
                                     ))}
                                   </tbody>
-                                </table>
-                              </div>
+                              </LapakDataTable>
 
                               {open && (
                                 <div className="ledger-detail">
@@ -744,7 +678,7 @@ export default function TagihanWorkspace({
                 ? "Mulai dengan mencatat transaksi kredit pertama. Debit dicatat saat pelanggan membayar."
                 : filtersActive
                   ? "Coba ubah kata kunci, jenis transaksi, atau rentang tanggal."
-                  : "Tidak ada transaksi pada periode ini. Pilih periode lain atau pilih Semua."}
+                  : "Belum ada transaksi yang bisa ditampilkan."}
             </p>
           </div>
         )}
@@ -914,38 +848,13 @@ function LedgerForm({
     if (result.ok) onClose();
   };
 
-  const modal = (
-    <div className="modal-backdrop" role="presentation" onMouseDown={onClose}>
-      <div
-        className="form-modal ledger-form"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="ledger-form-title"
-        onMouseDown={(event) => event.stopPropagation()}
+  return (
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <LapakFormDialog
+        title={editing ? "Edit Transaksi" : "Tambah Transaksi"}
+        description={editing ? undefined : "Pilih pelanggan, lalu isi satu atau beberapa baris transaksi."}
+        className="ledger-form ledger-page sm:max-w-3xl"
       >
-        <div className="modal-head">
-          <div>
-            <p className="eyebrow">
-              {editing ? "Edit transaksi" : "Buku tagihan"}
-            </p>
-            <h2 id="ledger-form-title">
-              {editing ? "Edit Transaksi" : "Tambah Transaksi"}
-            </h2>
-          </div>
-          <button
-            className="icon-button"
-            aria-label="Tutup"
-            type="button"
-            onClick={onClose}
-          >
-            <X size={18} />
-          </button>
-        </div>
-        <p className="modal-copy">
-          Pilih pelanggan satu kali, lalu tambahkan satu atau beberapa baris
-          transaksi sekaligus.
-        </p>
-
         <div className="ledger-form-grid">
           <label className="form-field">
             <span>Pelanggan *</span>
@@ -987,17 +896,21 @@ function LedgerForm({
               </label>
               <label>
                 <span>Jenis</span>
-                <select
-                  value={row.kind}
-                  onChange={(event) =>
-                    update(row.key, {
-                      kind: event.target.value as EditorRow["kind"],
-                    })
-                  }
-                >
-                  <option value="KREDIT">Kredit</option>
-                  <option value="DEBIT">Debit</option>
-                </select>
+                <div className="ledger-kind-select">
+                  <select
+                    aria-label="Jenis transaksi"
+                    value={row.kind}
+                    onChange={(event) =>
+                      update(row.key, {
+                        kind: event.target.value as EditorRow["kind"],
+                      })
+                    }
+                  >
+                    <option value="KREDIT">Kredit</option>
+                    <option value="DEBIT">Debit</option>
+                  </select>
+                  <ChevronDown size={14} aria-hidden="true" />
+                </div>
               </label>
               <label>
                 <span>Nominal</span>
@@ -1089,8 +1002,7 @@ function LedgerForm({
             {editing ? "Simpan Perubahan" : "Simpan Transaksi"}
           </button>
         </div>
-      </div>
-    </div>
+      </LapakFormDialog>
+    </Dialog>
   );
-  return portalReady ? createPortal(modal, document.body) : modal;
 }

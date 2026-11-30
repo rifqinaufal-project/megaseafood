@@ -1,4 +1,75 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "../src/presentation/dashboard/lapak.css";
+@import "../src/presentation/dashboard/resto.css";
+
+@theme inline {
+  --color-background: var(--dashboard-surface);
+  --color-foreground: var(--ink);
+  --color-popover: var(--dashboard-surface);
+  --color-popover-foreground: var(--ink);
+  --color-border: var(--dashboard-border);
+  --color-input: var(--dashboard-border);
+  --color-muted: var(--dashboard-muted);
+  --color-muted-foreground: var(--dashboard-muted-foreground);
+  --color-primary: var(--accent);
+  --color-primary-foreground: var(--dashboard-primary-foreground, white);
+  --color-secondary: var(--dashboard-muted);
+  --color-secondary-foreground: var(--ink);
+  --color-accent: var(--accent-soft);
+  --color-accent-foreground: var(--dashboard-accent-foreground, var(--accent));
+  --color-ring: var(--dashboard-ring);
+  --color-destructive: var(--dashboard-danger);
+  --color-warning: var(--dashboard-warning);
+  --color-success: var(--dashboard-success);
+  --color-dashboard-canvas: var(--dashboard-canvas);
+}
+
+.dashboard-night {
+  color-scheme: dark;
+  --dashboard-canvas: #141414;
+  --dashboard-surface: #242424;
+  --dashboard-muted: #343434;
+  --dashboard-muted-foreground: #b3b3b3;
+  --dashboard-border: #3a3a3a;
+  --dashboard-ring: #6f9fd5;
+  --dashboard-danger: #f39794;
+  --dashboard-warning: #edc783;
+  --dashboard-success: #83d7b6;
+  --dashboard-primary-foreground: #ffffff;
+  --dashboard-accent-foreground: #9fc3e6;
+  --dashboard-nav-active: #343434;
+  --dashboard-nav-active-foreground: #f7f7f7;
+  --ink: #f7f7f7;
+  --accent: #1f4f8f;
+  --accent-deep: #173c6f;
+  --accent-soft: #223c5a;
+  --dashboard-accent-surface: #1b304a;
+  --dashboard-accent-border: #34567d;
+  --muted: var(--dashboard-muted-foreground);
+  --faint: #a0a0a0;
+  --line: var(--dashboard-border);
+  --card: #141414;
+  --green: var(--dashboard-success);
+  --red: var(--dashboard-danger);
+  --amber: var(--dashboard-warning);
+  --shadow: none;
+}
+
+/* Work screens inherit the active dashboard theme instead of forcing light-only tokens. */
+.dashboard-workspace-canvas {
+  min-height: calc(100dvh - 3.5rem);
+  background: var(--dashboard-canvas);
+  color: var(--ink);
+}
+
+@media (min-width: 1024px) {
+  .dashboard-workspace-canvas { min-height: calc(100dvh - 4.25rem); }
+}
+
+@media print {
+  .dashboard-workspace-canvas { min-height: 0; background: white; }
+}
 
 .public-invoice-page {
   min-height: 100vh;
@@ -169,6 +240,17 @@
 }
 
 :root {
+  --dashboard-surface: #fff;
+  --dashboard-canvas: #f5f7fa;
+  --dashboard-muted: #edf1f6;
+  --dashboard-muted-foreground: #506078;
+  --dashboard-border: #dce3ec;
+  --dashboard-ring: #3865a5;
+  --dashboard-danger: #a13526;
+  --dashboard-warning: #795719;
+  --dashboard-success: #237452;
+  /* Shell overlays must also work over the editors that still use legacy modals. */
+  --ui-overlay-layer: 1500;
   --accent: #1c3a6e;
   --accent-deep: #12264a;
   --accent-soft: #eef2f8;
@@ -244,9 +326,9 @@ strong,
 b {
   font-weight: 700;
 }
-button,
-input,
-select {
+button:not([data-slot]),
+input:not([data-slot]),
+select:not([data-slot]) {
   font: inherit;
 }
 button {
@@ -715,11 +797,11 @@ button {
 }
 .period-switcher button:hover {
   color: var(--ink);
-  background: #f4f4f2;
+  background: var(--dashboard-muted, #f4f4f2);
 }
 .period-switcher button.active {
   background: var(--accent);
-  color: #fff;
+  color: var(--dashboard-primary-foreground, #fff);
 }
 .period-caption {
   color: var(--faint);
@@ -1303,7 +1385,7 @@ button {
 }
 .period-stepper button:hover {
   color: var(--ink);
-  background: #f4f4f2;
+  background: var(--dashboard-muted, #f4f4f2);
 }
 .period-stepper .period-today {
   color: var(--accent);
@@ -2476,27 +2558,6 @@ button {
 .icon-button:hover {
   background: #f4f4f2;
   color: var(--ink);
-}
-.icon-action-tooltip {
-  position: fixed;
-  z-index: 1400;
-  transform: translate(-50%, -100%);
-  max-width: min(260px, calc(100vw - 24px));
-  padding: 7px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 8px;
-  background: #1c2a3d;
-  color: #fff;
-  box-shadow: 0 6px 18px rgba(15, 25, 40, 0.2);
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.3;
-  text-align: center;
-  white-space: nowrap;
-  pointer-events: none;
-}
-.icon-action-tooltip.below {
-  transform: translate(-50%, 0);
 }
 .text-link {
   display: inline-flex;
@@ -6995,9 +7056,422 @@ button.metric-card {
   cursor: default;
   justify-content: center;
 }
+
+/* The two workspace home screens share the dark shell palette. */
+.dashboard-night :is(.lapak-dashboard, .resto-dashboard) {
+  color-scheme: inherit;
+}
+.dashboard-night :is(.lapak-dashboard, .resto-dashboard) .workspace-page-head h1 {
+  font-size: clamp(1.8rem, 2.8vw, 2.6rem);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+}
+.dashboard-stat,
+.dashboard-night :is(.lapak-dashboard, .resto-dashboard) :is(.panel, .resource-stat) {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  min-width: 0;
+}
+.dashboard-stat {
+  padding: clamp(0.875rem, 1.35vw, 1.25rem);
+}
+.dashboard-stat.dashboard-sourcing {
+  background: radial-gradient(ellipse at bottom right, var(--dashboard-accent-surface), transparent 80%), var(--card);
+}
+.dashboard-stat-value,
+.dashboard-night .resto-dashboard .metric-card > strong {
+  margin: 0.75rem 0 0.35rem;
+  font-size: clamp(1.25rem, 2vw, 1.75rem);
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.dashboard-night :is(.lapak-dashboard, .resto-dashboard) .period-switcher button.active {
+  color: var(--dashboard-primary-foreground);
+}
+.dashboard-night :is(.lapak-dashboard, .resto-dashboard) :is(.period-switcher, .period-stepper) button:not(.active):hover,
+.dashboard-night .lapak-dashboard .batch-dashboard-row:hover,
+.dashboard-night .resto-dashboard :is(.internal-tag, .cost-bar-track) {
+  background: var(--dashboard-muted);
+}
+.dashboard-night :is(.lapak-dashboard, .resto-dashboard) :is(button, input, select):focus-visible {
+  outline: 2px solid var(--dashboard-ring);
+  outline-offset: 2px;
+}
+.dashboard-daily-table {
+  min-width: 0;
+  margin-top: 0.5rem;
+  font-variant-numeric: tabular-nums;
+}
+.dashboard-daily-table :is(th, td) {
+  padding: 0.6rem 0.35rem;
+  border-color: var(--line);
+}
+.dashboard-daily-table :is(th, td):not(:first-child) {
+  text-align: right;
+}
+.dashboard-daily-table td:first-child {
+  white-space: normal;
+}
+.dashboard-daily-table td.text-destructive {
+  color: var(--red);
+}
+.dashboard-daily-table td.text-success {
+  color: var(--green);
+}
+.dashboard-night .lapak-dashboard .batch-dashboard-row {
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.dashboard-night .lapak-dashboard .lapak-dashboard-grid .batch-dashboard-row {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+}
+.dashboard-night .resto-dashboard :is(.batch-item, .summary-row) {
+  overflow-wrap: anywhere;
+}
+.dashboard-night .resto-dashboard .workspace-actions .period-switcher {
+  flex-wrap: wrap;
+}
+@media (max-width: 720px) {
+  .dashboard-night .lapak-dashboard .batch-dashboard-row {
+    grid-template-columns: minmax(0, 1.25fr) repeat(2, minmax(0, 1fr)) auto;
+    gap: 8px;
+  }
+}
 .ie-table td .combobox > input[role="combobox"] {
   min-height: 40px;
   border-radius: 12px;
   background: #fff;
   padding-left: 10px;
+}
+
+@media screen {
+  .dashboard-app {
+    --shell-gap: 8px;
+    --shell-inset: 8px;
+    --shell-radius: 16px;
+    gap: var(--shell-gap);
+    padding: var(--shell-inset);
+  }
+
+  .dashboard-column { gap: var(--shell-gap); }
+
+  .dashboard-app :is(.dashboard-sidebar, .dashboard-utility-bar, .dashboard-content-pane) {
+    border-radius: var(--shell-radius);
+  }
+
+  .dashboard-sidebar {
+    top: var(--shell-inset);
+    height: calc(100dvh - 2 * var(--shell-inset));
+  }
+
+  .dashboard-content-pane:not(.dashboard-workspace-canvas) {
+    background: var(--dashboard-surface);
+  }
+
+  /* The flex column, not a second viewport-height rule, fills any remaining space. */
+  .dashboard-app .dashboard-workspace-canvas { min-height: 0; }
+
+  .dashboard-app :is(.lapak-dashboard, .resto-dashboard) .workspace-page-head {
+    margin-bottom: 16px;
+    gap: 12px;
+  }
+
+  .dashboard-app :is(.lapak-dashboard, .resto-dashboard) :is(.panel, .resource-stat, .dashboard-stat) {
+    background: var(--card);
+    border: 1px solid #282828;
+    border-radius: var(--shell-radius);
+    padding: 16px;
+  }
+
+  .dashboard-app :is(.lapak-dashboard-grid, .resto-dashboard .resource-stats, .resto-dashboard .two-col, .resto-dashboard .three-col) {
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  @media (min-width: 1024px) {
+    .dashboard-app {
+      --shell-inset: 12px;
+      height: 100dvh;
+    }
+
+    /* Keep the frame visible while the content inside the rounded tile scrolls. */
+    .dashboard-content-pane {
+      min-height: 0;
+      overflow: auto;
+      overscroll-behavior-y: contain;
+    }
+  }
+}
+
+/* Workspace theme toggle. Dark remains the default; light mode is opt-in and persisted. */
+@media screen {
+  .dashboard-app.dashboard-light {
+    color-scheme: light;
+    --dashboard-canvas: #e9ebf0;
+    --dashboard-surface: #ffffff;
+    --dashboard-muted: #eef0f3;
+    --dashboard-muted-foreground: #68707c;
+    --dashboard-border: #dfe3e8;
+    --dashboard-ring: #2b5e98;
+    --dashboard-danger: #b94d4d;
+    --dashboard-warning: #956d1d;
+    --dashboard-success: #19734f;
+    --dashboard-primary-foreground: #ffffff;
+    --dashboard-accent-foreground: #1d4f91;
+    --dashboard-nav-active: #ffffff;
+    --dashboard-nav-active-foreground: #20232a;
+    --ink: #20232a;
+    --accent: #1d4f91;
+    --accent-deep: #153b6d;
+    --accent-soft: #e8f0fa;
+    --muted: #68707c;
+    --faint: #8a919c;
+    --line: #dfe3e8;
+    --card: #ffffff;
+    --dashboard-accent-surface: #e8f0fa;
+    --dashboard-accent-border: #bfd1e6;
+    --green: #19734f;
+    --red: #b94d4d;
+    --amber: #956d1d;
+    --shadow: 0 1px 2px rgb(29 35 44 / 5%), 0 8px 24px rgb(29 35 44 / 5%);
+    background: var(--dashboard-canvas);
+  }
+
+  .dashboard-app.dashboard-light :is(.dashboard-sidebar, .dashboard-utility-bar, .dashboard-content-pane) {
+    background: var(--dashboard-surface);
+    color: var(--ink);
+  }
+
+  .dashboard-app.dashboard-light .dashboard-sidebar {
+    border-color: var(--dashboard-border);
+  }
+
+  .dashboard-app.dashboard-light .dashboard-content-pane {
+    background: var(--dashboard-canvas);
+  }
+
+  .dashboard-app.dashboard-light :is(.lapak-overview, .resto-dashboard) .lapak-overview-periods button:hover:not([aria-pressed="true"]) {
+    background: var(--dashboard-muted);
+    color: var(--ink);
+  }
+
+  .dashboard-app.dashboard-light .dashboard-resto-canvas {
+    --resto-canvas: #e9ebf0;
+    --resto-surface: #ffffff;
+    --resto-raised: #f0f1f4;
+    --resto-muted: #eef0f3;
+    --resto-line: #dfe3e8;
+    --resto-ink: #20232a;
+    --resto-muted-ink: #68707c;
+    --resto-faint: #8a919c;
+    --resto-accent: #1d4f91;
+    --resto-accent-soft: #e8f0fa;
+    --resto-green: #19734f;
+    --resto-success-surface: #e5f3eb;
+    --resto-success-border: #c8e4d4;
+    --resto-success-track: #c8e4d4;
+    --resto-amber: #956d1d;
+    --resto-amber-surface: #fbf2dc;
+    --resto-amber-cell: #fffaf0;
+    --resto-amber-border: #eadcad;
+    --resto-red: #b94d4d;
+  }
+
+  .dashboard-app.dashboard-light .dashboard-resto-canvas :is(.panel, .resource-stat, .dashboard-stat, .metric-card, .chart-card, .profit-card) {
+    background: #ffffff;
+    border-color: #dfe3e8;
+    box-shadow: var(--shadow);
+  }
+
+  .dashboard-app.dashboard-light .dashboard-resto-canvas .resto-table thead th {
+    background: #f0f1f4;
+    color: #68707c;
+  }
+
+  .dashboard-app.dashboard-light .dashboard-resto-canvas .resto-table tbody tr,
+  .dashboard-app.dashboard-light .dashboard-resto-canvas .resto-table tbody td {
+    background: #ffffff;
+    color: #20232a;
+  }
+
+  .dashboard-app.dashboard-light .dashboard-resto-canvas .resto-table tbody tr:hover,
+  .dashboard-app.dashboard-light .dashboard-resto-canvas .resto-table tbody tr:hover td,
+  .dashboard-app.dashboard-light .dashboard-resto-canvas .resto-table tbody tr:focus-within,
+  .dashboard-app.dashboard-light .dashboard-resto-canvas .resto-table tbody tr:focus-within td {
+    background: #f5f6f8;
+  }
+
+  .dashboard-app.dashboard-light .dashboard-resto-canvas .resto-tabs,
+  .dashboard-app.dashboard-light .dashboard-resto-canvas .table-search,
+  .dashboard-app.dashboard-light .dashboard-resto-canvas .toolbar-select,
+  .dashboard-app.dashboard-light .dashboard-resto-canvas .form-field :is(input, select, textarea),
+  .dashboard-app.dashboard-light .dashboard-resto-canvas .invoice-field :is(input, select, textarea),
+  .dashboard-app.dashboard-light .dashboard-resto-canvas .combobox > input[role="combobox"] {
+    background: #f0f1f4;
+    color: #20232a;
+    border-color: #dfe3e8;
+  }
+
+  .dashboard-app.dashboard-light .dashboard-resto-canvas .form-item-card,
+  .dashboard-app.dashboard-light .dashboard-resto-canvas .invoice-line,
+  .dashboard-app.dashboard-light .dashboard-resto-canvas .ie-customer-card,
+  .dashboard-app.dashboard-light .dashboard-resto-canvas .ie-table-wrap,
+  .dashboard-app.dashboard-light .dashboard-resto-canvas .ie-cost-item {
+    background: #f7f8fa;
+    border-color: #dfe3e8;
+  }
+
+  .dashboard-app.dashboard-light .dashboard-resto-canvas .stock-alert,
+  .dashboard-app.dashboard-light .dashboard-resto-canvas .invoice-errors,
+  .dashboard-app.dashboard-light .dashboard-resto-canvas .invoice-notice {
+    background: #fff8e7;
+    border-color: #ead7a8;
+    color: #755719;
+  }
+
+  .dashboard-app.dashboard-light .lapak-overview,
+  .dashboard-app.dashboard-light .lapak-workbench {
+    color-scheme: light;
+    --tile: #ffffff;
+    --tile-raised: #f0f1f4;
+    --tile-muted: #68707c;
+  }
+
+  .dashboard-app.dashboard-light .lapak-overview .lapak-tile,
+  .dashboard-app.dashboard-light .lapak-workbench :is(.panel, .resource-stat, .lapak-register-list > .lapak-month) {
+    border-color: #dfe3e8;
+    box-shadow: var(--shadow);
+  }
+
+  .dashboard-app.dashboard-light .lapak-overview .lapak-procurement,
+  .dashboard-app.dashboard-light .lapak-workbench .lapak-register :is(.resource-stat:last-child) {
+    background: var(--dashboard-accent-surface);
+    border-color: var(--dashboard-accent-border);
+  }
+
+
+
+}
+
+/* Light theme tokens for overlays and menus rendered into body portals. */
+@media screen {
+  html[data-dashboard-theme="light"] .dashboard-night:not(.dashboard-app) {
+    color-scheme: light;
+    --dashboard-nav-active: #ffffff;
+    --dashboard-nav-active-foreground: #20232a;
+    --dashboard-canvas: #f3f4f6;
+    --dashboard-surface: #ffffff;
+    --dashboard-muted: #eef0f3;
+    --dashboard-muted-foreground: #68707c;
+    --dashboard-border: #dfe3e8;
+    --dashboard-ring: #2b5e98;
+    --dashboard-danger: #b94d4d;
+    --dashboard-warning: #956d1d;
+    --dashboard-success: #19734f;
+    --dashboard-primary-foreground: #ffffff;
+    --dashboard-accent-foreground: #1d4f91;
+    --ink: #20232a;
+    --accent: #1d4f91;
+    --accent-deep: #153b6d;
+    --accent-soft: #e8f0fa;
+    --dashboard-accent-surface: #e8f0fa;
+    --dashboard-accent-border: #bfd1e6;
+    --muted: #68707c;
+    --faint: #8a919c;
+    --line: #dfe3e8;
+    --card: #ffffff;
+    --green: #19734f;
+    --red: #b94d4d;
+    --amber: #956d1d;
+    --shadow: 0 1px 2px rgb(29 35 44 / 5%), 0 8px 24px rgb(29 35 44 / 5%);
+  }
+
+  html[data-dashboard-theme="light"] .dashboard-night.dashboard-charcoal-overlay:is(.modal-backdrop) {
+    background: rgb(31 38 48 / 34%);
+    backdrop-filter: blur(4px);
+  }
+
+  html[data-dashboard-theme="light"] .dashboard-charcoal-overlay:is(.lapak-filter-popup, .lapak-filter-dialog) {
+    color-scheme: light;
+    background: #ffffff;
+    border-color: #dfe3e8;
+    color: #20232a;
+    box-shadow: 0 16px 40px rgb(31 38 48 / 16%);
+  }
+
+  html[data-dashboard-theme="light"] .dashboard-charcoal-overlay:is(.lapak-filter-popup, .lapak-filter-dialog) :is(input, select) {
+    color-scheme: light;
+    background: #f0f1f4;
+    border-color: #dfe3e8;
+    color: #20232a;
+  }
+
+  html[data-dashboard-theme="light"] .dashboard-charcoal-overlay:is(.lapak-filter-popup, .lapak-filter-dialog) :is(button[variant="ghost"], .secondary-outline-button) {
+    color: #4f5661;
+  }
+
+  .dashboard-app.dashboard-light .lapak-workbench :is(.panel, .resource-stat, .lapak-register-list > .lapak-month) {
+    border-color: #dfe3e8;
+  }
+
+  .dashboard-app.dashboard-light .lapak-workbench tr:hover td,
+  .dashboard-app.dashboard-light .lapak-workbench .batch-list-table tr:is(:hover, :focus-visible),
+  .dashboard-app.dashboard-light .lapak-workbench .batch-register-row:is(:hover, :focus-within) > * {
+    background: #f0f2f5;
+  }
+
+  .dashboard-app.dashboard-light .lapak-workbench .batch-register-table tbody tr:not(.batch-month-divider) > * {
+    border-bottom-color: #e5e7eb;
+  }
+
+  .dashboard-app.dashboard-light .lapak-workbench .batch-register-table .batch-month-divider th {
+    background: #f0f1f4;
+    color: #303640;
+  }
+
+  .dashboard-app.dashboard-light .lapak-workbench .lapak-register :is(.resource-stat:last-child),
+  .dashboard-app.dashboard-light .lapak-workbench .batch-register-stats .batch-stat-profit {
+    background: var(--dashboard-accent-surface);
+    border-color: var(--dashboard-accent-border);
+  }
+
+  .dashboard-app.dashboard-light .lapak-overview .lapak-procurement {
+    background: var(--dashboard-accent-surface);
+    border-color: var(--dashboard-accent-border);
+    color: var(--ink);
+  }
+
+  .dashboard-app.dashboard-light .lapak-overview .lapak-procurement p {
+    color: var(--muted);
+  }
+
+  .dashboard-app.dashboard-light .lapak-workbench .secondary-outline-button:hover,
+  .dashboard-app.dashboard-light .lapak-workbench .lapak-form-dialog .secondary-outline-button:hover {
+    background: #e4e7ed;
+  }
+}
+
+
+@media screen {
+  .dashboard-app .workspace-switcher-link,
+  .dashboard-drawer .workspace-switcher-link {
+    transition: background-color .16s ease, color .16s ease, box-shadow .16s ease;
+  }
+
+  .dashboard-app .workspace-switcher-link[data-active="true"],
+  .dashboard-drawer .workspace-switcher-link[data-active="true"] {
+    background: var(--dashboard-nav-active);
+    color: var(--dashboard-nav-active-foreground);
+    font-weight: 700;
+  }
+
+  .dashboard-app .dashboard-sidebar :is(a, button):focus-visible,
+  .dashboard-drawer :is(a, button):focus-visible {
+    outline: 2px solid var(--dashboard-ring);
+    outline-offset: 2px;
+  }
 }

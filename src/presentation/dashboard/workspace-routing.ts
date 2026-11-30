@@ -71,7 +71,6 @@ const visiblePages: Record<WorkspaceModule, Record<string, string>> = {
     restoran: "Restoran",
     supplier: "Supplier",
     laporan: "Laporan",
-    pengaturan: "Pengaturan",
   },
 };
 
@@ -98,8 +97,6 @@ const legacyPageAliases: Record<WorkspaceModule, Record<string, string>> = {
     suppliers: "supplier",
     reports: "laporan",
     "laporan-resto": "laporan",
-    "pengaturan-resto": "pengaturan",
-    settings: "pengaturan",
   },
 };
 
@@ -120,10 +117,10 @@ function pageFromSlug(
   module: WorkspaceModule,
   slug: string,
 ): { page: string; isCanonical: boolean } | null {
-  const canonicalPage = visiblePages[module][slug];
+  const canonicalPage = Object.hasOwn(visiblePages[module], slug) ? visiblePages[module][slug] : undefined;
   if (canonicalPage) return { page: canonicalPage, isCanonical: true };
 
-  const canonicalSlug = legacyPageAliases[module][slug];
+  const canonicalSlug = Object.hasOwn(legacyPageAliases[module], slug) ? legacyPageAliases[module][slug] : undefined;
   if (!canonicalSlug) return null;
   const page = visiblePages[module][canonicalSlug];
   return page ? { page, isCanonical: false } : null;
@@ -185,6 +182,8 @@ function routeForLocation(
   };
 }
 
+export const dashboardHomePath = "/dashboard/lapak";
+
 /** Stable App Router URL for dashboard navigation. */
 export function dashboardPathForTarget(
   module: Module,
@@ -192,7 +191,12 @@ export function dashboardPathForTarget(
   invoiceId?: string,
   batchId?: string,
 ) {
-  if (module === "overview" && !page) return "/dashboard";
+  if (!page && module === "overview") return dashboardHomePath;
+  if (
+    page &&
+    ["Pengaturan", "Pengaturan Resto", "Settings"].includes(page) &&
+    (module === "overview" || module === "resto")
+  ) return "/dashboard/pengaturan";
   if (module === "overview") {
     return `/dashboard/overview/${slugForPage(page ?? "")}`;
   }
@@ -216,25 +220,34 @@ export function dashboardPathForTarget(
  *
  * This is deliberately strict: a route can either be a known page or a
  * detail route for Batch/Invoice. The App Router uses `null` to render 404
- * instead of silently falling back to the overview page.
+ * instead of silently falling back to the workspace home.
  */
 export function resolveDashboardRoute(
   segments: readonly string[] | undefined,
 ): DashboardRoute | null {
   const parts = segments ? [...segments] : [];
-  if (parts.length === 0) {
-    return routeForLocation({ module: "overview", page: null }, true);
+  if (parts.length === 0 || (parts[0] === "overview" && parts.length === 1)) {
+    return routeForLocation({ module: "lapak", page: "Dashboard" }, false);
+  }
+
+  if (parts[0] === "pengaturan" && parts.length === 1) {
+    return routeForLocation({ module: "overview", page: "Pengaturan" }, true);
   }
 
   if (parts[0] === "overview") {
-    if (parts.length === 1) {
-      return routeForLocation({ module: "overview", page: null }, false);
-    }
+    // Saved links and global note search still use these standalone pages.
     if (parts.length !== 2) return null;
-    const page = overviewPages[parts[1]];
+    if (["pengaturan", "settings"].includes(parts[1])) {
+      return routeForLocation({ module: "overview", page: "Pengaturan" }, false);
+    }
+    const page = Object.hasOwn(overviewPages, parts[1]) ? overviewPages[parts[1]] : undefined;
     return page
       ? routeForLocation({ module: "overview", page }, true)
       : null;
+  }
+
+  if (parts[0] === "resto" && parts.length === 2 && ["pengaturan", "pengaturan-resto", "settings"].includes(parts[1])) {
+    return routeForLocation({ module: "overview", page: "Pengaturan" }, false);
   }
 
   if (parts[0] !== "lapak" && parts[0] !== "resto") return null;
@@ -280,6 +293,17 @@ export function resolveDashboardRoute(
     { module: routeModule, page: resolvedPage.page },
     resolvedPage.isCanonical,
   );
+}
+
+/** The installed App Router preserves URL escapes in optional catch-all IDs. Decode only that segment, once. */
+export function resolveDashboardRouteParams(segments: readonly string[] | undefined): DashboardRoute | null {
+  if (segments?.length !== 3) return resolveDashboardRoute(segments);
+  const [module, page, id] = segments;
+  try {
+    return resolveDashboardRoute([module, page, decodeURIComponent(id)]);
+  } catch {
+    return null;
+  }
 }
 
 /** Parses a dashboard pathname strictly; invalid paths return `null`. */

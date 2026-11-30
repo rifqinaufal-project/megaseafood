@@ -1,25 +1,25 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { createBusinessCommands } from "@/src/application/use-cases/business-commands";
-import { authStore, getAuthUsername, useAuth } from "@/src/presentation/auth/use-auth";
+import { authStore, getAuthUsername } from "@/src/presentation/auth/use-auth";
 import { browserApi } from "@/src/infrastructure/client/api";
 import { createRemoteBusinessStore } from "@/src/infrastructure/repositories/remote-business-store";
 
-const store = createRemoteBusinessStore(browserApi, {
-  onUnauthorized: () => authStore.expire(),
-});
-
+/** Mount once per authenticated dashboard session so accounts never share a snapshot. */
 export function useLocalBusiness() {
-  const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getServerSnapshot);
-  const { snapshot: auth } = useAuth();
-  const authenticated = auth.status === "authenticated";
+  const [store] = useState(() =>
+    createRemoteBusinessStore(browserApi, {
+      onUnauthorized: () => authStore.expire(),
+    }),
+  );
+  const snapshot = useSyncExternalStore(
+    store.subscribe,
+    store.getSnapshot,
+    store.getServerSnapshot,
+  );
 
   useEffect(() => {
-    if (!authenticated) {
-      store.reset();
-      return;
-    }
     void store.load();
     const syncWhenVisible = () => {
       if (document.visibilityState === "visible") void store.checkForUpdates();
@@ -31,8 +31,9 @@ export function useLocalBusiness() {
       window.clearInterval(interval);
       window.removeEventListener("focus", syncWhenVisible);
       document.removeEventListener("visibilitychange", syncWhenVisible);
+      store.reset();
     };
-  }, [authenticated]);
+  }, [store]);
 
   return {
     state: snapshot.state,
@@ -42,6 +43,10 @@ export function useLocalBusiness() {
     storageError: snapshot.storageError,
     hydrated: snapshot.status === "ready",
     retryStorage: store.reload,
-    actions: createBusinessCommands(store.update, () => store.getSnapshot().state, getAuthUsername),
+    actions: createBusinessCommands(
+      store.update,
+      () => store.getSnapshot().state,
+      getAuthUsername,
+    ),
   };
 }

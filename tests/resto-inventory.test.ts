@@ -113,6 +113,42 @@ test("stock and HPP adjustments require a reason and write the ledger", () => {
   assert.equal(getState().products[0].averageHpp, 70000);
 });
 
+test("production conversion consumes raw stock, adds output stock, and includes process costs in HPP", () => {
+  const { commands, getState } = fixture();
+  const result = commands.createProduction({
+    date: "2026-11-11",
+    name: "Cumi bersih menjadi cumi ring",
+    materials: [{ productId: "product-1", quantity: 2 }],
+    output: { productId: "product-3", quantity: 1 },
+    processCosts: [{ name: "Thinwall", category: "Packaging", amount: 5000 }],
+    notes: "Susut setelah dibersihkan",
+    saveRecipe: true,
+    recipeName: "Cumi ring",
+  });
+  assert.equal(result.ok, true, result.message);
+  const state = getState();
+  const raw = state.products.find((item) => item.id === "product-1")!;
+  const output = state.products.find((item) => item.id === "product-3")!;
+  assert.equal(raw.stockBalance, 6);
+  assert.equal(output.stockBalance, 7);
+  assert.equal(output.averageHpp, 71000);
+  assert.equal(state.productions[0].materialCost, 144000);
+  assert.equal(state.productions[0].totalCost, 149000);
+  assert.equal(state.productions[0].outputUnitCost, 149000);
+  assert.equal(state.productions[0].yieldRate, 50);
+  assert.equal(state.productionRecipes.length, 1);
+  assert.deepEqual(state.stockMovements.slice(-2).map((item) => item.type), ["PRODUCTION_CONSUME", "PRODUCTION_OUTPUT"]);
+  assert.equal(state.auditLogs.at(-1)?.action, "PRODUCTION_CREATED");
+});
+
+test("production rejects insufficient material stock and invalid output", () => {
+  const { commands, getState } = fixture();
+  const before = JSON.stringify(getState());
+  assert.equal(commands.createProduction({ date: "2026-11-11", name: "Gagal", materials: [{ productId: "product-1", quantity: 99 }], output: { productId: "product-3", quantity: 1 }, processCosts: [], notes: "" }).ok, false);
+  assert.equal(commands.createProduction({ date: "2026-11-11", name: "Gagal", materials: [{ productId: "product-1", quantity: 1 }], output: { productId: "product-1", quantity: 1 }, processCosts: [], notes: "" }).ok, false);
+  assert.equal(JSON.stringify(getState()), before);
+});
+
 test("invoice create, edit and delete keep the stock ledger consistent with balances", () => {
   const { commands, getState } = fixture();
   const input = { channel: "RESTAURANT" as const, restaurantId: "restaurant-1", customerName: "Dapoer Ikan", date: "2026-11-11", dueDate: "2026-11-25", items: [{ productId: "product-1", quantity: 2, marginQuantity: 0, sellingPrice: 86000 }], discount: 0 };
@@ -203,21 +239,31 @@ function renderResto(page: string, state = seedBusinessState(), initialFormOpen 
 
 test("Stok page offers adding a product, receiving stock and the four tabs", () => {
   const html = renderResto("Stok");
-  for (const text of ["Tambah produk", "Terima stok", "Produk &amp; Stok", "Mutasi Stok", "Selisih Timbangan", "Harga Jual", "Stok menipis", "Nilai persediaan", "Udang Vaname 31/40"]) assert.match(html, new RegExp(text));
+  for (const text of ["Tambah produk", "Terima stok", "Produksi / konversi", "Produk &amp; Stok", "Mutasi Stok", "Selisih Timbangan", "Harga Jual", "Stok menipis", "Nilai persediaan", "Udang Vaname 31/40"]) assert.match(html, new RegExp(text));
   assert.doesNotMatch(html, /Total data|Storage|Tersimpan lokal/);
+  assert.match(html, /resto-primary-action/);
+  assert.match(html, /aria-label="Aksi produk/);
+  assert.match(html, /resto-action-button/);
 });
 
 test("Stok quick-add opens the receive-stock dialog", () => {
-  assert.match(renderResto("Stok", seedBusinessState(), true), /Berat manual/);
+  const html = renderResto("Stok", seedBusinessState(), true);
+  assert.match(html, /Berat manual/);
+  assert.match(html, /dashboard-charcoal-overlay/);
+});
+
+test("Stok page exposes the production conversion quick action", () => {
+  const html = renderResto("Stok", seedBusinessState());
+  assert.match(html, /Produksi \/ konversi/);
 });
 
 test("Supplier and Restoran pages show real summaries and row actions", () => {
   const suppliers = renderResto("Supplier");
   assert.match(suppliers, /Utang berjalan/);
-  assert.match(suppliers, /Nonaktifkan supplier/);
+  assert.match(suppliers, /aria-label="Aksi supplier/);
   const restaurants = renderResto("Restoran");
   assert.match(restaurants, /Piutang berjalan/);
-  assert.match(restaurants, /Edit restoran/);
+  assert.match(restaurants, /aria-label="Aksi restoran/);
   assert.doesNotMatch(restaurants, /Total data|Storage/);
 });
 
@@ -225,7 +271,7 @@ test("Pengeluaran page lists edit and delete actions", () => {
   const state = seedBusinessState();
   state.operatingExpenses = [{ id: "exp-1", date: "2026-11-11", category: "Logistik", description: "Bensin", amount: 10000 }];
   const html = renderResto("Pengeluaran", state);
-  assert.match(html, /Edit pengeluaran/);
-  assert.match(html, /Hapus pengeluaran/);
+  assert.match(html, /aria-label="Aksi pengeluaran Logistik"/);
+  assert.match(html, /resto-action-button/);
   assert.match(html, /Bensin/);
 });

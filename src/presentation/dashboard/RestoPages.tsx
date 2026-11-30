@@ -14,15 +14,17 @@ import {
   ExpenseDialog,
   EXPENSE_CATEGORIES,
   ProductDialog,
+  ProductionDialog,
   ReceiveStockDialog,
   RestaurantDialog,
   SupplierDialog,
   SupplierPaymentDialog,
 } from "@/src/presentation/dashboard/resto-dialogs";
 import {
-  IconAction,
+  ActionButton,
   PageHead,
   Pager,
+  RestoPrimaryButton,
   SearchBox,
   SelectFilter,
   Stats,
@@ -55,10 +57,11 @@ const productName = (state: BusinessState, id: string) => {
 
 // ───────────────────────── Stok ─────────────────────────
 
-type StockTab = "products" | "movements" | "differences" | "prices";
+type StockTab = "products" | "movements" | "productions" | "differences" | "prices";
 type StockDialogState =
   | { kind: "product"; product?: Product }
   | { kind: "receive" }
+  | { kind: "production" }
   | { kind: "stock"; product: Product }
   | { kind: "cost"; product: Product }
   | { kind: "price"; initial?: { restaurantId: string; productId: string; price: number } };
@@ -109,6 +112,10 @@ export function StockPage({ state, commands, onNotify, initialFormOpen = false }
     () => state.customerPrices.filter((item) => matches(search, state.restaurants.find((entry) => entry.id === item.restaurantId)?.name, productName(state, item.productId))),
     [state, search],
   );
+  const productions = useMemo(
+    () => [...state.productions].reverse().filter((item) => matches(search, item.name, productName(state, item.outputProductId), item.notes, item.processCosts.map((cost) => cost.name).join(" "))),
+    [state, search],
+  );
 
   const changeTab = (next: StockTab) => {
     setTab(next);
@@ -128,6 +135,7 @@ export function StockPage({ state, commands, onNotify, initialFormOpen = false }
   const movementPage = rowsFor(movements);
   const differencePage = rowsFor(differences);
   const pricePage = rowsFor(prices);
+  const productionPage = rowsFor(productions);
 
   const showHistory = (product: Product) => {
     setTab("movements");
@@ -142,9 +150,12 @@ export function StockPage({ state, commands, onNotify, initialFormOpen = false }
         <button className="secondary-outline-button" type="button" onClick={() => setDialog({ kind: "product" })}>
           <Plus size={16} /> Tambah produk
         </button>
-        <button className="primary-button" type="button" onClick={() => setDialog({ kind: "receive" })}>
+        <RestoPrimaryButton type="button" onClick={() => setDialog({ kind: "receive" })}>
           <Download size={16} /> Terima stok
-        </button>
+        </RestoPrimaryButton>
+        <RestoPrimaryButton type="button" onClick={() => setDialog({ kind: "production" })}>
+          <Plus size={16} /> Produksi / konversi
+        </RestoPrimaryButton>
       </PageHead>
 
       <Stats
@@ -178,6 +189,7 @@ export function StockPage({ state, commands, onNotify, initialFormOpen = false }
           items={[
             { value: "products", label: "Produk & Stok" },
             { value: "movements", label: "Mutasi Stok" },
+            { value: "productions", label: "Produksi" },
             { value: "differences", label: "Selisih Timbangan" },
             { value: "prices", label: "Harga Jual" },
           ]}
@@ -195,7 +207,7 @@ export function StockPage({ state, commands, onNotify, initialFormOpen = false }
             )}
             {tab === "movements" && (
               <>
-                <SelectFilter label="Jenis mutasi" value={movementType} onChange={(value) => { setMovementType(value); setPageNumber(1); }} options={[{ value: "ALL", label: "Semua jenis" }, ...(["PURCHASE_IN", "SALE_OUT", "INVOICE_VOID_RETURN", "ADJUSTMENT_IN", "ADJUSTMENT_OUT", "RECEIPT_CANCEL_OUT", "COST_ADJUSTMENT"] as const).map((value) => ({ value, label: stockMovementLabel(value) }))]} />
+                <SelectFilter label="Jenis mutasi" value={movementType} onChange={(value) => { setMovementType(value); setPageNumber(1); }} options={[{ value: "ALL", label: "Semua jenis" }, ...(["PURCHASE_IN", "SALE_OUT", "INVOICE_VOID_RETURN", "ADJUSTMENT_IN", "ADJUSTMENT_OUT", "RECEIPT_CANCEL_OUT", "COST_ADJUSTMENT", "PRODUCTION_CONSUME", "PRODUCTION_OUTPUT"] as const).map((value) => ({ value, label: stockMovementLabel(value) }))]} />
                 {movementProduct && (
                   <button className="filter-chip" type="button" onClick={() => setMovementProduct("")}>
                     {productName(state, movementProduct)} <XCircle size={14} />
@@ -204,9 +216,9 @@ export function StockPage({ state, commands, onNotify, initialFormOpen = false }
               </>
             )}
             {tab === "prices" && (
-              <button className="primary-button compact" type="button" onClick={() => setDialog({ kind: "price" })}>
+              <RestoPrimaryButton className="compact" type="button" onClick={() => setDialog({ kind: "price" })}>
                 <Plus size={14} /> Harga khusus
-              </button>
+              </RestoPrimaryButton>
             )}
           </div>
         </div>
@@ -235,12 +247,19 @@ export function StockPage({ state, commands, onNotify, initialFormOpen = false }
                        {item.status === "INACTIVE" ? <StatusChip tone="nonaktif">Nonaktif</StatusChip> : item.trackStock === false ? <StatusChip tone="tercatat">Non-stok</StatusChip> : <StatusChip tone={stock === "Aman" ? "lunas" : stock === "Menipis" ? "tercatat" : "danger"}>{stock}</StatusChip>}
                     </Cell>
                     <Cell label="Aksi" className="row-actions">
-                       {item.trackStock !== false && <IconAction label="Riwayat mutasi" onClick={() => showHistory(item)}><History size={15} /></IconAction>}
-                       {item.trackStock !== false && <IconAction label="Sesuaikan stok" onClick={() => setDialog({ kind: "stock", product: item })}><SlidersHorizontal size={15} /></IconAction>}
-                      <IconAction label="Sesuaikan HPP" onClick={() => setDialog({ kind: "cost", product: item })}><BadgeDollarSign size={15} /></IconAction>
-                      <IconAction label="Edit produk" onClick={() => setDialog({ kind: "product", product: item })}><Pencil size={15} /></IconAction>
-                      <IconAction label={item.status === "ACTIVE" ? "Nonaktifkan produk" : "Aktifkan produk"} onClick={() => report(onNotify, commands.toggleProductStatus(item.id))}><Power size={15} /></IconAction>
-                      <IconAction label="Hapus produk" danger onClick={() => confirmDelete(`produk ${item.name}`) && report(onNotify, commands.deleteProduct(item.id))}><Trash2 size={15} /></IconAction>
+                      <ActionButton
+                        label={`Aksi produk ${productDisplayName(item)}`}
+                        items={[
+                          ...(item.trackStock !== false ? [
+                            { label: "Riwayat mutasi", icon: <History />, onSelect: () => showHistory(item) },
+                            { label: "Sesuaikan stok", icon: <SlidersHorizontal />, onSelect: () => setDialog({ kind: "stock", product: item }) },
+                          ] : []),
+                          { label: "Sesuaikan HPP", icon: <BadgeDollarSign />, onSelect: () => setDialog({ kind: "cost", product: item }) },
+                          { label: "Edit produk", icon: <Pencil />, onSelect: () => setDialog({ kind: "product", product: item }) },
+                          { label: item.status === "ACTIVE" ? "Nonaktifkan produk" : "Aktifkan produk", icon: <Power />, onSelect: () => report(onNotify, commands.toggleProductStatus(item.id)) },
+                          { label: "Hapus produk", icon: <Trash2 />, destructive: true, onSelect: () => { if (confirmDelete(`produk ${item.name}`)) report(onNotify, commands.deleteProduct(item.id)); } },
+                        ]}
+                      />
                     </Cell>
                   </tr>
                 );
@@ -252,7 +271,7 @@ export function StockPage({ state, commands, onNotify, initialFormOpen = false }
 
         {tab === "movements" && (
           <>
-            <Table columns={["Tanggal", "Produk", "Jenis", "Jumlah", "Saldo akhir", "HPP/unit", "Referensi", "Catatan"]} count={movements.length} empty="Belum ada mutasi stok. Mutasi tercatat otomatis saat stok diterima, dijual, atau disesuaikan.">
+            <Table columns={["Tanggal", "Produk", "Jenis", "Jumlah", "Saldo akhir", "HPP/unit", "Referensi", "Catatan"]} count={movements.length} empty="Belum ada mutasi stok. Mutasi tercatat otomatis saat stok diterima, dijual, disesuaikan, atau diproduksi.">
               {movementPage.rows.map((item) => {
                 const product = state.products.find((entry) => entry.id === item.productId);
                 return (
@@ -274,6 +293,25 @@ export function StockPage({ state, commands, onNotify, initialFormOpen = false }
               })}
             </Table>
             <Pager page={movementPage.current} total={movements.length} pageSize={25} onPage={setPageNumber} />
+          </>
+        )}
+
+        {tab === "productions" && (
+          <>
+            <Table columns={["Tanggal", "Proses", "Bahan", "Output", "Yield", "Total biaya", "HPP output"]} count={productions.length} empty="Belum ada proses produksi yang dicatat.">
+              {productionPage.rows.map((item) => (
+                <tr key={item.id}>
+                  <Cell label="Tanggal">{item.date}</Cell>
+                  <Cell label="Proses" className="resource-primary-cell"><strong>{item.name}</strong><small className="cell-sub">{item.notes || "Tanpa catatan"}</small></Cell>
+                  <Cell label="Bahan" className="cell-wrap">{item.materials.map((material) => `${productName(state, material.productId)} ${qty(material.quantity)}`).join(", ")}</Cell>
+                  <Cell label="Output" className="cell-wrap"><strong>{productName(state, item.outputProductId)}</strong><small className="cell-sub">{qty(item.outputQuantity)} {item.outputUnit}</small></Cell>
+                  <Cell label="Yield">{qty(item.yieldRate)}%</Cell>
+                  <Cell label="Total biaya">{money(item.totalCost)}</Cell>
+                  <Cell label="HPP output"><strong>{money(item.outputUnitCost)}</strong> / {item.outputUnit}</Cell>
+                </tr>
+              ))}
+            </Table>
+            <Pager page={productionPage.current} total={productions.length} pageSize={25} onPage={setPageNumber} />
           </>
         )}
 
@@ -322,8 +360,13 @@ export function StockPage({ state, commands, onNotify, initialFormOpen = false }
                     <Cell label="Margin"><span className={margin.nominal < 0 ? "stat-danger" : undefined}>{margin.percentage.toFixed(1)}%</span></Cell>
                     <Cell label="Diubah">{item.date}</Cell>
                     <Cell label="Aksi" className="row-actions">
-                      <IconAction label="Ubah harga khusus" onClick={() => setDialog({ kind: "price", initial: { restaurantId: item.restaurantId, productId: item.productId, price: item.sellingPrice } })}><Pencil size={15} /></IconAction>
-                      <IconAction label="Hapus harga khusus" danger onClick={() => confirmDelete("harga khusus ini") && report(onNotify, commands.deleteCustomerPrice(item.id))}><Trash2 size={15} /></IconAction>
+                      <ActionButton
+                        label={`Aksi harga khusus ${productName(state, item.productId)}`}
+                        items={[
+                          { label: "Ubah harga khusus", icon: <Pencil />, onSelect: () => setDialog({ kind: "price", initial: { restaurantId: item.restaurantId, productId: item.productId, price: item.sellingPrice } }) },
+                          { label: "Hapus harga khusus", icon: <Trash2 />, destructive: true, onSelect: () => { if (confirmDelete("harga khusus ini")) report(onNotify, commands.deleteCustomerPrice(item.id)); } },
+                        ]}
+                      />
                     </Cell>
                   </tr>
                 );
@@ -336,6 +379,7 @@ export function StockPage({ state, commands, onNotify, initialFormOpen = false }
 
       {dialog?.kind === "product" && <ProductDialog {...base} product={dialog.product} />}
       {dialog?.kind === "receive" && <ReceiveStockDialog {...base} state={state} />}
+      {dialog?.kind === "production" && <ProductionDialog {...base} state={state} />}
       {dialog?.kind === "stock" && <AdjustStockDialog {...base} product={dialog.product} />}
       {dialog?.kind === "cost" && <AdjustCostDialog {...base} product={dialog.product} />}
       {dialog?.kind === "price" && <CustomerPriceDialog {...base} state={state} initial={dialog.initial} />}
@@ -366,7 +410,7 @@ export function SuppliersPage({ state, commands, onNotify, initialFormOpen = fal
   return (
     <div className="workspace-page" data-page-key="Suppliers">
       <PageHead eyebrow="Resto & Online / Supplier" title="Supplier" description="Kelola supplier dan histori penerimaan stok.">
-        <button className="primary-button" type="button" onClick={() => setDialog({})}><Plus size={16} /> Tambah supplier</button>
+        <RestoPrimaryButton type="button" onClick={() => setDialog({})}><Plus size={16} /> Tambah supplier</RestoPrimaryButton>
       </PageHead>
       <Stats
         items={[
@@ -398,9 +442,14 @@ export function SuppliersPage({ state, commands, onNotify, initialFormOpen = fal
                 <Cell label="Sisa utang"><span className={data.debt > 0 ? "stat-warn" : undefined}>{money(data.debt)}</span></Cell>
                 <Cell label="Status"><StatusChip tone={item.status === "ACTIVE" ? "lunas" : "nonaktif"}>{item.status === "ACTIVE" ? "Aktif" : "Nonaktif"}</StatusChip></Cell>
                 <Cell label="Aksi" className="row-actions">
-                  <IconAction label="Edit supplier" onClick={() => setDialog({ supplier: item })}><Pencil size={15} /></IconAction>
-                  <IconAction label={item.status === "ACTIVE" ? "Nonaktifkan supplier" : "Aktifkan supplier"} onClick={() => report(onNotify, commands.toggleSupplierStatus(item.id))}><Power size={15} /></IconAction>
-                  <IconAction label="Hapus supplier" danger onClick={() => confirmDelete(`supplier ${item.name}`) && report(onNotify, commands.deleteSupplier(item.id))}><Trash2 size={15} /></IconAction>
+                  <ActionButton
+                    label={`Aksi supplier ${item.name}`}
+                    items={[
+                      { label: "Edit supplier", icon: <Pencil />, onSelect: () => setDialog({ supplier: item }) },
+                      { label: item.status === "ACTIVE" ? "Nonaktifkan supplier" : "Aktifkan supplier", icon: <Power />, onSelect: () => report(onNotify, commands.toggleSupplierStatus(item.id)) },
+                      { label: "Hapus supplier", icon: <Trash2 />, destructive: true, onSelect: () => { if (confirmDelete(`supplier ${item.name}`)) report(onNotify, commands.deleteSupplier(item.id)); } },
+                    ]}
+                  />
                 </Cell>
               </tr>
             );
@@ -428,7 +477,7 @@ export function RestaurantsPage({ state, commands, onNotify, initialFormOpen = f
   return (
     <div className="workspace-page" data-page-key="Restaurants">
       <PageHead eyebrow="Resto & Online / Restoran" title="Restoran" description="Kelola customer restoran, termin pembayaran, dan piutang.">
-        <button className="primary-button" type="button" onClick={() => setDialog({})}><Plus size={16} /> Tambah restoran</button>
+        <RestoPrimaryButton type="button" onClick={() => setDialog({})}><Plus size={16} /> Tambah restoran</RestoPrimaryButton>
       </PageHead>
       <Stats
         items={[
@@ -463,9 +512,14 @@ export function RestaurantsPage({ state, commands, onNotify, initialFormOpen = f
                 <Cell label="Harga khusus">{state.customerPrices.filter((entry) => entry.restaurantId === item.id).length}</Cell>
                 <Cell label="Status"><StatusChip tone={item.status === "ACTIVE" ? "lunas" : "nonaktif"}>{item.status === "ACTIVE" ? "Aktif" : "Nonaktif"}</StatusChip></Cell>
                 <Cell label="Aksi" className="row-actions">
-                  <IconAction label="Edit restoran" onClick={() => setDialog({ restaurant: item })}><Pencil size={15} /></IconAction>
-                  <IconAction label={item.status === "ACTIVE" ? "Nonaktifkan restoran" : "Aktifkan restoran"} onClick={() => report(onNotify, commands.toggleRestaurantStatus(item.id))}><Power size={15} /></IconAction>
-                  <IconAction label="Hapus restoran" danger onClick={() => confirmDelete(`restoran ${item.name}`) && report(onNotify, commands.deleteRestaurant(item.id))}><Trash2 size={15} /></IconAction>
+                  <ActionButton
+                    label={`Aksi restoran ${item.name}`}
+                    items={[
+                      { label: "Edit restoran", icon: <Pencil />, onSelect: () => setDialog({ restaurant: item }) },
+                      { label: item.status === "ACTIVE" ? "Nonaktifkan restoran" : "Aktifkan restoran", icon: <Power />, onSelect: () => report(onNotify, commands.toggleRestaurantStatus(item.id)) },
+                      { label: "Hapus restoran", icon: <Trash2 />, destructive: true, onSelect: () => { if (confirmDelete(`restoran ${item.name}`)) report(onNotify, commands.deleteRestaurant(item.id)); } },
+                    ]}
+                  />
                 </Cell>
               </tr>
             );
@@ -524,7 +578,7 @@ export function PayablesPage({ state, commands, onNotify, initialFormOpen = fals
   return (
     <div className="workspace-page" data-page-key="Payables">
       <PageHead eyebrow="Resto & Online / Utang" title="Utang supplier" description="Pantau tagihan dari penerimaan stok Resto & Online.">
-        <button className="primary-button" type="button" onClick={() => setDialog({ kind: "receive" })}><Plus size={16} /> Catat penerimaan stok</button>
+        <RestoPrimaryButton type="button" onClick={() => setDialog({ kind: "receive" })}><Plus size={16} /> Catat penerimaan stok</RestoPrimaryButton>
       </PageHead>
       <Stats
         items={[
@@ -566,10 +620,17 @@ export function PayablesPage({ state, commands, onNotify, initialFormOpen = fals
                     <Cell label="Jatuh tempo">{item.dueDate || "—"}</Cell>
                     <Cell label="Status"><StatusChip tone={payableLabels[current].tone}>{payableLabels[current].label}</StatusChip></Cell>
                     <Cell label="Aksi" className="row-actions">
-                      {item.status === "POSTED" && (current === "verify" || current === "open" || current === "overdue") && (
-                        <IconAction label={current === "verify" ? "Verifikasi pembayaran" : "Bayar supplier"} onClick={() => setDialog({ kind: "pay", receipt: item })}><Wallet size={15} /></IconAction>
-                      )}
-                      {item.status === "POSTED" && <IconAction label="Batalkan penerimaan" danger onClick={() => setDialog({ kind: "cancel", receipt: item })}><XCircle size={15} /></IconAction>}
+                      <ActionButton
+                        label={`Aksi penerimaan ${item.receiptNumber}`}
+                        items={[
+                          ...(item.status === "POSTED" && (current === "verify" || current === "open" || current === "overdue") ? [
+                            { label: current === "verify" ? "Verifikasi pembayaran" : "Bayar supplier", icon: <Wallet />, onSelect: () => setDialog({ kind: "pay", receipt: item }) },
+                          ] : []),
+                          ...(item.status === "POSTED" ? [
+                            { label: "Batalkan penerimaan", icon: <XCircle />, destructive: true, onSelect: () => setDialog({ kind: "cancel", receipt: item }) },
+                          ] : []),
+                        ]}
+                      />
                     </Cell>
                   </tr>
                 );
@@ -625,7 +686,7 @@ export function ExpensesPage({ state, commands, onNotify, initialFormOpen = fals
   return (
     <div className="workspace-page" data-page-key="Operating Expenses">
       <PageHead eyebrow="Resto & Online / Pengeluaran" title="Pengeluaran Resto & Online" description="Catat biaya operasional Resto & Online tanpa mencampur data Lapak.">
-        <button className="primary-button" type="button" onClick={() => setDialog({})}><Plus size={16} /> Tambah pengeluaran</button>
+        <RestoPrimaryButton type="button" onClick={() => setDialog({})}><Plus size={16} /> Tambah pengeluaran</RestoPrimaryButton>
       </PageHead>
       <Stats
         items={[
@@ -652,8 +713,13 @@ export function ExpensesPage({ state, commands, onNotify, initialFormOpen = fals
               <Cell label="Deskripsi" className="cell-wrap">{item.description}</Cell>
               <Cell label="Jumlah"><strong>{money(item.amount)}</strong></Cell>
               <Cell label="Aksi" className="row-actions">
-                <IconAction label="Edit pengeluaran" onClick={() => setDialog({ expense: item })}><Pencil size={15} /></IconAction>
-                <IconAction label="Hapus pengeluaran" danger onClick={() => confirmDelete("pengeluaran ini") && report(onNotify, commands.deleteOperatingExpense(item.id))}><Trash2 size={15} /></IconAction>
+                <ActionButton
+                  label={`Aksi pengeluaran ${item.category}`}
+                  items={[
+                    { label: "Edit pengeluaran", icon: <Pencil />, onSelect: () => setDialog({ expense: item }) },
+                    { label: "Hapus pengeluaran", icon: <Trash2 />, destructive: true, onSelect: () => { if (confirmDelete("pengeluaran ini")) report(onNotify, commands.deleteOperatingExpense(item.id)); } },
+                  ]}
+                />
               </Cell>
             </tr>
           ))}
