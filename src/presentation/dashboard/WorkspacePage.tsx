@@ -171,7 +171,7 @@ const pageMeta: Record<
   "Laporan Lapak": {
     title: "Laporan Lapak",
     description:
-      "Analisis komisi, pengadaan, penjualan, biaya, dan profit Lapak.",
+      "Analisis komisi, Buku Tagihan, pengadaan, biaya, dan profit Lapak.",
     action: "Export laporan",
   },
   "Stock, Price & Cost": {

@@ -17,24 +17,25 @@ export type BatchProfit = {
   profit: number;
 };
 
+/** Current Buku Tagihan balance: credits billed minus debits received. */
+export function lapakLedgerBalance(rows: BusinessState["lapakSales"]): number {
+  return rows.reduce((balance, row) => balance + (row.kind === "KREDIT" ? row.amount : -row.amount), 0);
+}
+
 /**
  * Pendapatan dan biaya per hari untuk `days` hari terakhir, berakhir pada `anchor`, terbaru dulu.
- * Pendapatan sama dengan dashboard: komisi ditambah kredit penjualan. Biaya berasal dari pengeluaran.
+ * Pendapatan Lapak berasal dari komisi; Buku Tagihan adalah piutang dan tidak masuk profit.
  */
 export function dailyLapakTotals(
-  business: Pick<BusinessState, "commissions" | "lapakSales" | "lapakExpenses">,
+  business: Pick<BusinessState, "commissions" | "lapakExpenses">,
   anchor: string,
   days = 7,
 ): DailyLapakTotal[] {
   return Array.from({ length: days }, (_, index) => {
     const date = shiftDays(anchor, -index);
-    const income =
-      business.commissions
-        .filter((item) => item.date === date)
-        .reduce((sum, item) => sum + item.amount, 0) +
-      business.lapakSales
-        .filter((item) => item.date === date && item.kind === "KREDIT")
-        .reduce((sum, item) => sum + item.amount, 0);
+    const income = business.commissions
+      .filter((item) => item.date === date)
+      .reduce((sum, item) => sum + item.amount, 0);
     const cost = business.lapakExpenses
       .filter((item) => item.date === date)
       .reduce((sum, item) => sum + item.amount, 0);

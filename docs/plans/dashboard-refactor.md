@@ -380,3 +380,12 @@ Urutan tahap adalah batas review, bukan satu diff besar. Setiap tahap dapat diba
 - Combobox produk, input invoice, tab aktif, menu action, pager, dan state hover/focus diselaraskan ke token surface Resto tanpa mengubah flow bisnis atau validasi.
 - File utama: `src/presentation/dashboard/resto.css`, plus komponen halaman yang sudah memakai primitive bersama di `resto-ui.tsx`.
 - Verifikasi: `npm run lint`, `npx tsc --noEmit`, `npm test` (**147/147**), build Webpack, dan `git diff --check` lulus.
+
+### Koreksi audit pendapatan Lapak dan Buku Tagihan — 2026-11-30
+
+- Audit menemukan bahwa KREDIT Buku Tagihan sebelumnya ikut dijumlahkan sebagai pendapatan Lapak pada KPI dan total harian. Ini tidak sesuai makna bisnis: KREDIT adalah piutang/tagihan pelanggan, sedangkan DEBIT adalah pembayaran yang masuk ke kas.
+- Definisi baru Dashboard Lapak: **Pendapatan Komisi** hanya berasal dari Komisi; **Profit kotor** = Komisi − Pengeluaran Lapak; transaksi Buku Tagihan tidak ikut revenue, profit, batch ranking, atau total harian.
+- Buku Tagihan sekarang menjadi KPI terpisah dengan **saldo piutang seluruh periode** (`total KREDIT − total DEBIT`) dan tombol **Buka Buku Tagihan**. Debit tetap dihitung sebagai kas masuk pada Overview, bukan pendapatan/profit.
+- Copy dashboard dan regresi test diperbarui supaya memakai istilah Komisi, bukan Pendapatan, ketika merujuk pada metrik Lapak. Grid KPI diberi override khusus Dashboard Lapak agar lima card tersusun seimbang dan tidak meninggalkan satu card sendirian di baris kedua.
+- File utama: `src/domain/lapak-dashboard.ts`, `src/domain/overview.ts`, `src/presentation/dashboard/LapakDashboard.tsx`, `src/presentation/dashboard/BatchListPage.tsx`, `src/presentation/dashboard/WorkspacePage.tsx`, `src/presentation/dashboard/lapak.css`, `tests/business-integrity.test.ts`, dan `tests/overview.test.ts`.
+- Verifikasi: `npm run lint`, `npx tsc --noEmit`, `npm test` (**148/148**), `npm run build -- --webpack`, dan `git diff --check` lulus.

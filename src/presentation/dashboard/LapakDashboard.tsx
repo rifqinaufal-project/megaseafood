@@ -1,9 +1,9 @@
 "use client";
 
-import { ArrowDownLeft, ArrowUpRight, ChevronRight, Plus, TrendingUp, Truck } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, ChevronRight, Plus, TrendingUp, Truck, WalletCards } from "lucide-react";
 import { Button } from "@/src/components/ui/button";
 import { formatRupiah, today, type BusinessState } from "@/src/domain/business-state";
-import { dailyLapakTotals, type DailyLapakTotal, topProfitBatches } from "@/src/domain/lapak-dashboard";
+import { dailyLapakTotals, lapakLedgerBalance, type DailyLapakTotal, topProfitBatches } from "@/src/domain/lapak-dashboard";
 import { LAPAK_PERIODS, dayMonthLabel, inRange, periodRange, type DateRange, type LapakPeriod } from "@/src/domain/lapak-periods";
 import type { NavigateTarget } from "./shell/dashboard-navigation-context";
 
@@ -35,9 +35,9 @@ export function LapakDashboard({
   const inPeriod = (date: string) => inRange(date, range);
   const commissions = business.commissions.filter((item) => inPeriod(item.date));
   const sourcings = business.sourcings.filter((item) => inPeriod(item.date));
-  const sales = business.lapakSales.filter((item) => inPeriod(item.date));
   const expenses = business.lapakExpenses.filter((item) => inPeriod(item.date));
-  const income = commissions.reduce((sum, item) => sum + item.amount, 0) + sales.reduce((sum, item) => sum + (item.kind === "KREDIT" ? item.amount : 0), 0);
+  const income = commissions.reduce((sum, item) => sum + item.amount, 0);
+  const billBalance = lapakLedgerBalance(business.lapakSales);
   const expenseTotal = expenses.reduce((sum, item) => sum + item.amount, 0);
   const sourcingTotal = sourcings.reduce((sum, item) => sum + item.total, 0);
   const grossProfit = income - expenseTotal;
@@ -50,10 +50,11 @@ export function LapakDashboard({
   const openBatch = (id: string) => onNavigate("lapak", "Batch", false, undefined, id);
 
   const stats = [
-    { label: "Pendapatan", value: income, detail: `${commissions.length + sales.length} transaksi`, icon: ArrowDownLeft },
-    { label: "Total biaya", value: expenseTotal, detail: `${expenses.length} pengeluaran`, icon: ArrowUpRight },
-    { label: "Profit kotor", value: grossProfit, detail: `${batchIds.length} batch terlibat`, icon: TrendingUp },
-    { label: "Pengadaan", value: sourcingTotal, detail: `${sourcings.length} catatan`, icon: Truck, action: () => onNavigate("lapak", "Pengadaan") },
+    { label: "Pendapatan Komisi", value: income, detail: `${commissions.length} catatan komisi`, icon: ArrowDownLeft, action: undefined, actionLabel: undefined },
+    { label: "Total biaya", value: expenseTotal, detail: `${expenses.length} pengeluaran`, icon: ArrowUpRight, action: undefined, actionLabel: undefined },
+    { label: "Profit kotor", value: grossProfit, detail: `${batchIds.length} batch terlibat`, icon: TrendingUp, action: undefined, actionLabel: undefined },
+    { label: "Buku Tagihan", value: billBalance, detail: "Saldo seluruh periode", icon: WalletCards, action: () => onNavigate("lapak", "Tagihan"), actionLabel: "Buka Buku Tagihan" },
+    { label: "Pengadaan", value: sourcingTotal, detail: `${sourcings.length} catatan`, icon: Truck, action: () => onNavigate("lapak", "Pengadaan"), actionLabel: "Lihat pengadaan" },
   ];
 
   return (
@@ -80,7 +81,7 @@ export function LapakDashboard({
       </header>
 
       <section className="lapak-minimal-kpis lapak-bento-metrics" aria-label="Ringkasan keuangan Lapak">
-        {stats.map(({ label, value, detail, icon: Icon, action }) => (
+        {stats.map(({ label, value, detail, icon: Icon, action, actionLabel }) => (
           <article className="lapak-tile lapak-kpi" key={label}>
             <div className="lapak-kpi-head">
               <span className="lapak-tile-icon"><Icon size={17} aria-hidden="true" /></span>
@@ -89,7 +90,7 @@ export function LapakDashboard({
             <strong className="lapak-kpi-value">{money(value)}</strong>
             <div className="lapak-kpi-footer">
               <span className="lapak-kpi-detail">{detail}</span>
-              {action && <button className="lapak-kpi-action" type="button" onClick={action}>Lihat pengadaan <ArrowUpRight size={13} aria-hidden="true" /></button>}
+              {action && actionLabel && <button className="lapak-kpi-action" type="button" onClick={action}>{actionLabel} <ArrowUpRight size={13} aria-hidden="true" /></button>}
             </div>
           </article>
         ))}
@@ -98,10 +99,10 @@ export function LapakDashboard({
       <div className="lapak-minimal-grid">
         <section className="lapak-tile lapak-minimal-profit-card lapak-trend">
           <header className="lapak-minimal-section-heading">
-            <div><span className="lapak-section-kicker">Performa</span><h2>Profit kotor</h2><p>Ringkasan tujuh hari terakhir</p></div>
+            <div><span className="lapak-section-kicker">Performa</span><h2>Profit kotor</h2><p>Komisi dikurangi biaya dalam tujuh hari terakhir</p></div>
             <strong className={sevenDayProfit < 0 ? "lapak-loss" : "lapak-gain"}>{money(sevenDayProfit)}</strong>
           </header>
-          <div className="lapak-minimal-profit-meta"><span>Pendapatan dikurangi biaya</span><span>{dailyTotals.filter((day) => day.income || day.cost).length} hari tercatat</span></div>
+          <div className="lapak-minimal-profit-meta"><span>Komisi dikurangi biaya</span><span>{dailyTotals.filter((day) => day.income || day.cost).length} hari tercatat</span></div>
           <ProfitBars days={dailyTotals.toReversed()} />
         </section>
 
@@ -122,7 +123,7 @@ export function LapakDashboard({
       </div>
 
       <section className="lapak-tile lapak-minimal-batches-card lapak-batch-overview">
-        <header className="lapak-minimal-section-heading"><div><span className="lapak-section-kicker">Batch</span><h2>Batch yang perlu diperhatikan</h2><p>Batch dengan pendapatan atau biaya pada periode terpilih</p></div><button className="lapak-text-action" type="button" onClick={() => onNavigate("lapak", "Batch")}>Lihat semua <ChevronRight size={15} /></button></header>
+        <header className="lapak-minimal-section-heading"><div><span className="lapak-section-kicker">Batch</span><h2>Batch yang perlu diperhatikan</h2><p>Batch dengan komisi atau biaya pada periode terpilih</p></div><button className="lapak-text-action" type="button" onClick={() => onNavigate("lapak", "Batch")}>Lihat semua <ChevronRight size={15} /></button></header>
         {topBatches.length ? (
           <div className="lapak-minimal-batch-list">
             {topBatches.slice(0, 5).map(({ batch, profit }, index) => (
@@ -134,15 +135,15 @@ export function LapakDashboard({
               </button>
             ))}
           </div>
-        ) : <p className="lapak-tile-empty">Belum ada batch dengan pendapatan atau biaya pada periode ini.</p>}
+        ) : <p className="lapak-tile-empty">Belum ada batch dengan komisi atau biaya pada periode ini.</p>}
         <span className="sr-only">{trackedBatches.length} batch terlibat.</span>
       </section>
 
       <section className="lapak-tile lapak-minimal-daily-card lapak-daily-overview">
-        <header className="lapak-minimal-section-heading"><div><span className="lapak-section-kicker">Rincian</span><h2>Total harian</h2><p>Pendapatan, biaya, dan profit per tanggal</p></div></header>
+        <header className="lapak-minimal-section-heading"><div><span className="lapak-section-kicker">Rincian</span><h2>Total harian</h2><p>Komisi, biaya, dan profit per tanggal</p></div></header>
         {dailyTotals.some((day) => day.income || day.cost) ? (
           <div className="lapak-daily-scroll" tabIndex={0} role="region" aria-label="Tabel total harian">
-            <table><thead><tr>{["Tanggal", "Pendapatan", "Biaya", "Profit"].map((label) => <th key={label} scope="col">{label}</th>)}</tr></thead><tbody>{dailyTotals.map((day) => <tr key={day.date}><th scope="row">{dayMonthLabel(day.date)}</th><td>{money(day.income)}</td><td>{money(day.cost)}</td><td className={day.profit < 0 ? "lapak-loss" : day.profit > 0 ? "lapak-gain" : undefined}>{money(day.profit)}</td></tr>)}</tbody></table>
+            <table><thead><tr>{["Tanggal", "Komisi", "Biaya", "Profit"].map((label) => <th key={label} scope="col">{label}</th>)}</tr></thead><tbody>{dailyTotals.map((day) => <tr key={day.date}><th scope="row">{dayMonthLabel(day.date)}</th><td>{money(day.income)}</td><td>{money(day.cost)}</td><td className={day.profit < 0 ? "lapak-loss" : day.profit > 0 ? "lapak-gain" : undefined}>{money(day.profit)}</td></tr>)}</tbody></table>
           </div>
         ) : <p className="lapak-tile-empty">Belum ada transaksi dalam 7 hari ini.</p>}
       </section>
@@ -167,7 +168,7 @@ function ProfitBars({ days }: { days: DailyLapakTotal[] }) {
         <li key={date} tabIndex={0} aria-describedby={`lapak-tooltip-${date}`} aria-label={`${dayMonthLabel(date)}: ${money(profit)}`}>
           <span className="sr-only">{dayMonthLabel(date)}: {money(profit)}</span>
           <div className="lapak-profit-bar-row"><strong className={`lapak-profit-bar-value ${profit < 0 ? "lapak-loss" : profit > 0 ? "lapak-gain" : ""}`}>{money(profit)}</strong><div className="lapak-bar-track" aria-hidden="true"><span className={`lapak-bar-fill ${profit < 0 ? "is-negative" : ""}`} style={{ height: `${profit === 0 ? 4 : Math.max(8, (Math.abs(profit) / max) * 100)}%` }} /></div><span className="lapak-profit-date">{dayMonthLabel(date)}</span></div>
-          <div id={`lapak-tooltip-${date}`} className="lapak-chart-tooltip" role="tooltip"><strong>{dayMonthLabel(date)}</strong><span><small>Pendapatan</small>{money(income)}</span><span><small>Biaya</small>{money(cost)}</span><span className={profit < 0 ? "lapak-loss" : "lapak-gain"}><small>Profit</small>{money(profit)}</span></div>
+          <div id={`lapak-tooltip-${date}`} className="lapak-chart-tooltip" role="tooltip"><strong>{dayMonthLabel(date)}</strong><span><small>Komisi</small>{money(income)}</span><span><small>Biaya</small>{money(cost)}</span><span className={profit < 0 ? "lapak-loss" : "lapak-gain"}><small>Profit</small>{money(profit)}</span></div>
         </li>
       ))}
     </ul>

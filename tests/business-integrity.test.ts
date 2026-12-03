@@ -834,7 +834,7 @@ test("dashboard daily totals cover the last seven days, newest first", () => {
     amount: 300000,
     note: "",
   });
-  // Kredit penjualan ikut pendapatan; debit adalah pembayaran dan tidak dihitung.
+  // Buku Tagihan adalah piutang; kredit dan debit tidak masuk pendapatan Lapak.
   commands.addLapakSale({
     date: "2026-11-26",
     customerName: "Bu Ani",
@@ -859,7 +859,7 @@ test("dashboard daily totals cover the last seven days, newest first", () => {
   const totals = dailyLapakTotals(getState(), "2026-11-26");
   assert.equal(totals.length, 7);
   assert.equal(totals[0].date, "2026-11-26");
-  assert.equal(totals[0].income, 400000);
+  assert.equal(totals[0].income, 300000);
   assert.equal(totals[0].cost, 0);
   assert.equal(totals[1].date, "2026-11-25");
   assert.equal(totals[1].profit, -120000);
@@ -949,21 +949,21 @@ test("Lapak dashboard keeps its four periods and presents a clear overview hiera
   assert.match(html, /aria-pressed="true">Mingguan</);
   assert.doesNotMatch(html, /Ubah periode:|>Hari ini</);
 
-  for (const label of ["Pendapatan", "Total biaya", "Profit kotor", "Pengadaan"]) {
+  for (const label of ["Pendapatan Komisi", "Total biaya", "Profit kotor", "Buku Tagihan", "Pengadaan"]) {
     assert.match(html, new RegExp(`class="lapak-kpi-label">${label}<`));
   }
   assert.match(html, /aria-label="Ringkasan keuangan Lapak"/);
-  assert.equal((html.match(/class="lapak-tile lapak-kpi"/g) ?? []).length, 4);
+  assert.equal((html.match(/class="lapak-tile lapak-kpi"/g) ?? []).length, 5);
   assert.equal((html.match(/Buat batch/g) ?? []).length, 1, "Create action appears once in the header");
   assert.ok(html.indexOf("Buat batch") < html.indexOf("lapak-bento-metrics"));
 
   assert.match(html, /Profit kotor/);
-  assert.match(html, /Ringkasan tujuh hari terakhir/);
+  assert.match(html, /Komisi dikurangi biaya dalam tujuh hari terakhir/);
   assert.match(html, /Aktivitas terbaru/);
   assert.match(html, /Batch yang perlu diperhatikan/);
   assert.match(html, /Total harian/);
   assert.match(html, /role="tooltip"/);
-  for (const label of ["Pendapatan", "Biaya", "Profit"]) {
+  for (const label of ["Komisi", "Biaya", "Profit"]) {
     assert.match(html, new RegExp(`<small>${label}<\/small>`));
   }
   assert.equal((html.match(/role="tooltip"/g) ?? []).length, 7, "Each day exposes one detail tooltip");
@@ -973,7 +973,7 @@ test("Lapak dashboard keeps its four periods and presents a clear overview hiera
   assert.match(html, /aria-label="Profit harian selama 7 hari"/);
 
   assert.match(html, /Belum ada aktivitas pada periode ini\./);
-  assert.match(html, /Belum ada batch dengan pendapatan atau biaya/);
+  assert.match(html, /Belum ada batch dengan komisi atau biaya/);
 });
 
 test("Lapak dashboard KPI values and batch insights follow the selected day", () => {
@@ -1001,14 +1001,15 @@ test("Lapak dashboard KPI values and batch insights follow the selected day", ()
     onNavigate: () => true,
   }));
 
-  for (const amount of [400000, 100000, 300000, 200000]) {
+  for (const amount of [350000, 100000, 250000, 50000, 200000]) {
     assert.ok(html.includes(`Rp ${formatRupiah(amount)}`), `Dashboard should show ${amount} Rupiah`);
   }
   assert.match(html, /BAT-DASH-001/);
   assert.match(html, /Cumi segar/);
+  assert.match(html, /Buka Buku Tagihan/);
   assert.match(html, /Lihat pengadaan/);
   assert.doesNotMatch(html, /Belum ada transaksi dalam 7 hari ini/);
-  assert.doesNotMatch(html, /Belum ada batch dengan pendapatan atau biaya/);
+  assert.doesNotMatch(html, /Belum ada batch dengan komisi atau biaya/);
   assert.doesNotMatch(html, /Belum ada transaksi batch pada periode ini/);
 });
 
@@ -1501,7 +1502,7 @@ test("batch list shows each batch's name and income/cost totals without CRUD met
   assert.match(html, /Rp 4\.200\.000/);
   assert.match(html, /Rp 420\.000/);
   assert.doesNotMatch(html, /Rp 3\.876\.000/);
-  assert.match(html, /Pendapatan/);
+  assert.match(html, /Komisi/);
   assert.match(html, /Biaya/);
   assert.doesNotMatch(html, /Mode data|CRUD|terhubung ke batch/);
 });

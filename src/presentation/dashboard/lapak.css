@@ -1457,7 +1457,7 @@
 .lapak-minimal-header h1 { text-wrap: balance; }
 .lapak-minimal-header-actions { display: flex; align-items: flex-end; gap: 10px; }
 .lapak-minimal-header-actions .lapak-period-control { min-width: min(100%, 22rem); }
-.lapak-minimal-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.lapak-minimal-kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
 .lapak-minimal-kpis .lapak-tile { padding: 16px; border: 1px solid color-mix(in srgb, var(--line) 65%, transparent); box-shadow: none; }
 .lapak-minimal-kpis .lapak-tile-icon { width: 30px; height: 30px; margin-bottom: 10px; border-radius: 8px; }
 .lapak-minimal-kpis .lapak-kpi-value { font-size: clamp(1.15rem, 2vw, 1.65rem); }
@@ -1561,3 +1561,18 @@
 
 /* Keep the visible columns above the legacy horizontal-bar width reset. */
 .lapak-minimal-profit-card.lapak-trend .lapak-profit-bar-row .lapak-bar-track > .lapak-bar-fill { width: min(100%, 32px) !important; }
+
+/* Keep the five Lapak KPI cards balanced at every responsive breakpoint. */
+.lapak-dashboard-overview .lapak-minimal-kpis.lapak-bento-metrics {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+@media (max-width: 1099px) {
+  .lapak-dashboard-overview .lapak-minimal-kpis.lapak-bento-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .lapak-dashboard-overview .lapak-minimal-kpis.lapak-bento-metrics {
+    grid-template-columns: 1fr;
+  }
+}

@@ -52,12 +52,12 @@ export default function BatchListPage({ state, onCreate, onOpen, onDelete }: {
 
   return (
     <div className="workspace-page batch-register">
-      <WorkspaceHeader eyebrow="Lapak / Batch" title="Batch Lapak" description="Lihat pendapatan dan biaya untuk setiap batch." actions={
+      <WorkspaceHeader eyebrow="Lapak / Batch" title="Batch Lapak" description="Lihat komisi dan biaya untuk setiap batch." actions={
         <button className="primary-button" type="button" onClick={onCreate}><Plus size={16} /> Buat batch</button>
       } />
       <SummaryStats className="batch-register-stats" stats={[
         { label: "Total batch", value: visible.length, detail: term || count ? "Sesuai filter" : "Semua batch" },
-        { label: "Pendapatan", value: money(summary.revenue) },
+        { label: "Komisi", value: money(summary.revenue) },
         { label: "Total biaya", value: money(summary.cost) },
         { label: "Profit", value: money(profit), className: profit < 0 ? "batch-stat-loss" : "batch-stat-profit" },
       ]} />
@@ -68,12 +68,12 @@ export default function BatchListPage({ state, onCreate, onOpen, onDelete }: {
         </LapakTableToolbar>
         {months.length ? (
           <LapakDataTable label="Daftar batch Lapak" scrollLabel="Tabel batch" className="batch-register-table" wrapClassName="batch-register-scroll" columns={[
-            { label: "Batch" }, { label: "Tanggal" }, { label: "Pendapatan" },
+            { label: "Batch" }, { label: "Tanggal" }, { label: "Komisi" },
             { label: "Biaya" }, { label: "Profit" }, { label: "Aksi" },
           ]}>
               {months.map((month) => (
                 <tbody key={month.key} aria-label={`Batch ${month.label}`}>
-                  <tr className="batch-month-divider"><th scope="rowgroup" colSpan={6}><span>{month.label}</span> <small>{month.items.length} batch</small><span className="batch-month-revenue">Pendapatan <b>{money(month.total)}</b></span></th></tr>
+                  <tr className="batch-month-divider"><th scope="rowgroup" colSpan={6}><span>{month.label}</span> <small>{month.items.length} batch</small><span className="batch-month-revenue">Komisi <b>{money(month.total)}</b></span></th></tr>
                   {[...month.items].sort(sortRows).map((batch) => (
                     <tr className="batch-register-row" key={batch.id} onClick={(event) => {
                       if ((event.target as Element).closest("button, a")) return;

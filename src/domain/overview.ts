@@ -8,8 +8,7 @@ const CHART_MONTHS = 6;
 const RECENT_LIMIT = 6;
 
 const sum = <T,>(items: T[], pick: (item: T) => number) => items.reduce((total, item) => total + pick(item), 0);
-/** Kredit raises the bill, debit is money received, so restan is their difference. */
-const ledgerCredit = (rows: BusinessState["lapakSales"]) => sum(rows.filter((row) => row.kind === "KREDIT"), (row) => row.amount);
+/** Debit is money received; credit remains a receivable until it is paid. */
 const ledgerDebit = (rows: BusinessState["lapakSales"]) => sum(rows.filter((row) => row.kind === "DEBIT"), (row) => row.amount);
 
 function inRange(range: OverviewRange, date: string, asOf: string) {
@@ -22,13 +21,12 @@ function inRange(range: OverviewRange, date: string, asOf: string) {
 // Pengadaan is tracked as its own pot of money: it never counts as profit cost here.
 function lapakFigures(state: BusinessState, keep: (date: string) => boolean) {
   const commissions = state.commissions.filter((item) => keep(item.date));
-  const sales = state.lapakSales.filter((item) => keep(item.date));
   const expenses = state.lapakExpenses.filter((item) => keep(item.date));
-  const revenue = sum(commissions, (item) => item.amount) + ledgerCredit(sales);
+  const revenue = sum(commissions, (item) => item.amount);
   const cost = sum(expenses, (item) => item.amount);
   // Sales are no longer attached to a batch; only commissions and expenses belong to one.
   const batchIds = new Set([...commissions, ...expenses].map((item) => item.batchId));
-  return { revenue, cost, profit: revenue - cost, batches: batchIds.size, records: commissions.length + sales.length + expenses.length };
+  return { revenue, cost, profit: revenue - cost, batches: batchIds.size, records: commissions.length + expenses.length };
 }
 
 function sourcingFigures(state: BusinessState, keep: (date: string) => boolean) {
@@ -133,8 +131,8 @@ export function buildOverview(state: BusinessState, range: OverviewRange, asOf =
 
   return {
     stats: [
-      { label: "Profit gabungan", value: money(lapak.profit + resto.profit), change: `${lapak.records + resto.orders} transaksi`, detail: "komisi + penjualan − biaya", tone: "primary", iconKey: "wallet" },
-      { label: "Profit Lapak", value: money(lapak.profit), change: `${lapak.batches} batch`, detail: "komisi + penjualan − pengeluaran", tone: "soft", iconKey: "lapak" },
+      { label: "Profit gabungan", value: money(lapak.profit + resto.profit), change: `${lapak.records + resto.orders} transaksi`, detail: "komisi − biaya", tone: "primary", iconKey: "wallet" },
+      { label: "Profit Lapak", value: money(lapak.profit), change: `${lapak.batches} batch`, detail: "komisi − pengeluaran", tone: "soft", iconKey: "lapak" },
       { label: "Profit Resto & Online", value: money(resto.profit), change: `${resto.orders} pesanan`, detail: "setelah HPP dan biaya", tone: "soft", iconKey: "resto" },
       { label: "Pengadaan & Bengkelan", value: money(sourcing.total), change: `${sourcing.count} catatan`, detail: `terpisah dari profit · sisa ${money(sourcing.total - sourcing.paid)}`, tone: "soft", iconKey: "lapak" },
     ],
@@ -151,7 +149,7 @@ export function buildOverview(state: BusinessState, range: OverviewRange, asOf =
     cashNote: "Kas masuk dikurangi kas keluar, akumulasi seluruh waktu",
     wallets: [
       { name: "Kas masuk Resto & Online", description: "Pembayaran invoice diterima", amount: money(restoIn), tone: "navy" },
-      { name: "Kas masuk Lapak", description: "Komisi dan penjualan", amount: money(cashIn - restoIn), tone: "blue" },
+      { name: "Kas masuk Lapak", description: "Komisi dan pembayaran Buku Tagihan", amount: money(cashIn - restoIn), tone: "blue" },
       { name: "Kas keluar", description: "Pembelian, biaya, dan pengeluaran", amount: money(cashOut), tone: "mist" },
     ],
   };
