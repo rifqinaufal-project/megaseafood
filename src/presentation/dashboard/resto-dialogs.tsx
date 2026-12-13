@@ -3,7 +3,7 @@
 import { useId, useState, type FormEvent } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import type { BusinessCommands } from "@/src/application/use-cases/business-commands";
-import { today, type BusinessState, type OperatingExpense, type Product, type Receipt, type Restaurant, type Supplier } from "@/src/domain/business-state";
+import { today, type BusinessState, type OperatingExpense, type Product, type Receipt, type Restaurant, type Supplier, type SalesChannel } from "@/src/domain/business-state";
 import { receiptOutstanding } from "@/src/domain/business-integrity";
 import { recentSuggestions } from "@/src/domain/suggestions";
 import { CUSTOM_PRODUCT_OPTION, PRODUCT_CATEGORIES, PRODUCT_UNITS, productDisplayName, receiptSubtotal } from "@/src/domain/inventory";
@@ -114,8 +114,8 @@ type DraftItem = { key: number; productId: string; manual: string; digital: stri
 let draftKey = 0;
 const blankItem = (): DraftItem => ({ key: ++draftKey, productId: "", manual: "", digital: "", cost: "" });
 
-export function ReceiveStockDialog({ commands, onNotify, onClose, state }: DialogProps & { state: BusinessState }) {
-  const suppliers = state.suppliers.filter((item) => item.status === "ACTIVE");
+export function ReceiveStockDialog({ commands, onNotify, onClose, state, channel = "RESTAURANT" }: DialogProps & { state: BusinessState; channel?: SalesChannel }) {
+  const suppliers = state.suppliers.filter((item) => item.status === "ACTIVE" && (item.salesChannel ?? "RESTAURANT") === channel);
   const products = state.products.filter((item) => item.status === "ACTIVE" && item.trackStock !== false);
   const [supplierId, setSupplierId] = useState("");
   const [date, setDate] = useState(today());
@@ -136,7 +136,7 @@ export function ReceiveStockDialog({ commands, onNotify, onClose, state }: Dialo
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    const result = commands.receiveStock({ supplierId, date, dueDate, supplierReference: reference, notes, items: parsed, paidAmount });
+    const result = commands.receiveStock({ supplierId, date, dueDate, supplierReference: reference, notes, items: parsed, paidAmount, salesChannel: channel });
     if (report(onNotify, result)) onClose();
   };
 
@@ -437,12 +437,12 @@ export function CustomerPriceDialog({ commands, onNotify, onClose, state, initia
   );
 }
 
-export function SupplierDialog({ commands, onNotify, onClose, supplier }: DialogProps & { supplier?: Supplier }) {
+export function SupplierDialog({ commands, onNotify, onClose, supplier, channel = "RESTAURANT" }: DialogProps & { supplier?: Supplier; channel?: SalesChannel }) {
   const [form, setForm] = useState({ name: supplier?.name ?? "", contactName: supplier?.contactName ?? "", phone: supplier?.phone ?? "", email: supplier?.email ?? "", address: supplier?.address ?? "" });
   const set = (key: keyof typeof form, value: string) => setForm((current) => ({ ...current, [key]: value }));
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    const result = supplier ? commands.updateSupplier(supplier.id, form) : commands.addSupplier(form);
+    const result = supplier ? commands.updateSupplier(supplier.id, { ...form, salesChannel: channel }) : commands.addSupplier({ ...form, salesChannel: channel });
     if (report(onNotify, result)) onClose();
   };
   return (
@@ -490,7 +490,7 @@ export function RestaurantDialog({ commands, onNotify, onClose, restaurant }: Di
 
 export const EXPENSE_CATEGORIES = ["Logistik", "Operasional", "Gaji", "Sewa", "Listrik & Air", "Kemasan", "Es & Pendingin", "Lainnya"];
 
-export function ExpenseDialog({ commands, onNotify, onClose, expense, expenses }: DialogProps & { expense?: OperatingExpense; expenses: OperatingExpense[] }) {
+export function ExpenseDialog({ commands, onNotify, onClose, expense, expenses, channel = "RESTAURANT" }: DialogProps & { expense?: OperatingExpense; expenses: OperatingExpense[]; channel?: SalesChannel }) {
   const categoryListId = useId();
   const descriptionListId = useId();
   const [date, setDate] = useState(expense?.date ?? today());
@@ -499,7 +499,7 @@ export function ExpenseDialog({ commands, onNotify, onClose, expense, expenses }
   const [amount, setAmount] = useState(expense ? String(expense.amount) : "");
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    const input = { date, category, description, amount: parseMoney(amount) };
+    const input = { date, category, description, amount: parseMoney(amount), salesChannel: channel };
     const result = expense ? commands.updateOperatingExpense(expense.id, input) : commands.addOperatingExpense(input);
     if (report(onNotify, result)) onClose();
   };

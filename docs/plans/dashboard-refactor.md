@@ -132,6 +132,44 @@ Urutan tahap adalah batas review, bukan satu diff besar. Setiap tahap dapat diba
 
 ## Status & handoff
 
+### Pesanan Online dan status operasional — 2026-12-13
+
+- Menu dan layar utama Online menggunakan istilah Pesanan; Resto tetap Invoice. Route dan nomor invoice lama dipertahankan.
+- Status opsional Baru, Dikemas, Dikirim, Selesai, Dibatalkan terpisah dari pembayaran. Dapat diisi saat membuat/mengedit, diubah pada detail, dan difilter di daftar; data lama tetap tanpa status. Perubahan status tidak memengaruhi stok, laporan, piutang atau refund, termasuk Dibatalkan.
+- Verifikasi: 156 tes, lint, typecheck, build Webpack dan `git diff --check` lulus; tes mencakup penyimpanan, data lama, validasi, revision conflict, isolasi channel, dan render. QA interaktif desktop/mobile dengan sesi terautentikasi masih diperlukan.
+
+### Audit filter periode dashboard — 2026-12-13
+
+- Dashboard Lapak: grafik, total harian, profit dan mutasi Buku Tagihan mengikuti periode yang dipilih; mutasi periode diberi label selisih, bukan restan aktual. Buku Tagihan tetap mempertahankan saldo berjalan historisnya.
+- Dashboard dan laporan Resto/Online: periode 1/7/30 hari kini dihitung dari hari ini, bukan tanggal transaksi terakhir; Semua mencakup seluruh tanggal. Modal laporan memakai HPP invoice periode, tanpa mencampur nilai stok saat ini. Kartu stok diberi penanda snapshot saat ini; piutang/utang menunjukkan sisa saat ini atas dokumen di periode terpilih.
+- Laporan penerimaan/utang memfilter channel penerimaan, dengan data lama tanpa channel tetap Resto. Rincian profit invoice diselaraskan dengan biaya langsung.
+- Verifikasi: `npm test` (154 tes), `npm run lint`, `npx tsc --noEmit`, build Webpack dan `git diff --check`. QA interaksi dengan sesi terautentikasi masih diperlukan, termasuk dataset lama, periode kosong, dan desktop/mobile.
+
+### Pemisahan workspace Resto | Online — 2026-12-13
+
+- Workspace utama sekarang **Lapak | Resto | Online**. Resto dan Online sama-sama menampilkan Dashboard, Stok, Invoice, Pembayaran, Pengeluaran, Supplier, Utang, dan Laporan; Resto juga memiliki Restoran. Komponen operasional dapat dipakai ulang, tetapi route kanonis tetap mempertahankan workspace asal (`/dashboard/resto/*` atau `/dashboard/online/*`). Deep link invoice mendukung kedua workspace.
+- Invoice memiliki `inventoryMode` eksplisit. Editor Resto baru menyimpan `NON_STOCK`: tidak ada validasi, saldo, atau mutasi stok, dan HPP berasal dari `manualCost`. Editor Online menyimpan `STOCK` dan mempertahankan validasi/mutasi persediaan. Invoice lawas tanpa mode diperlakukan sebagai `STOCK`, sehingga perubahan pemisahan tidak membalikkan dampak stok historis.
+- Dashboard, daftar invoice/pembayaran, laporan, pengeluaran, pencarian global, navigation, dan aksi cepat menggunakan channel yang sesuai. Pengeluaran baru membawa `salesChannel`; entri historis tanpa channel tetap berada di Resto agar tidak dibagi secara spekulatif. Kartu stok dan utang supplier hanya ada di Online.
+- File utama: `src/domain/{business-state,invoice,resto-reports,global-search,dashboard}.ts`, `src/application/use-cases/business-commands.ts`, `src/presentation/dashboard/{InvoiceWorkspace,WorkspacePage,RestoPages,RestoReports,workspace-routing,workspace-navigation}.tsx`, serta shell/navigation/dialog terkait. Tes navigasi, invoice, laporan, dan inventaris disesuaikan.
+- Verifikasi: `npm test` (**148/148**), `npm run lint`, `npx tsc --noEmit`, `npm run build -- --webpack`, dan `git diff --check` lulus. Tidak ada kandidat feedback Next.js dari perubahan ini.
+- Langkah berikut: QA manual dengan sesi terautentikasi pada desktop/mobile—terutama switcher tiga workspace, navigasi halaman Stok/Supplier/Utang tanpa berpindah workspace, invoice lintas channel dengan produk stok/non-stok, serta pembacaan histori setelah migrasi.
+
+### Katalog produk dan ledger stok bersama — 2026-12-13
+
+- Produk kembali menjadi satu katalog `products` untuk Resto dan Online. `trackStock` dan `manualCost` tetap menentukan perilaku produk; invoice baru memilih produk dari katalog bersama, dan produk berstok mengubah ledger stok bersama di kedua workspace.
+- Resto dan Online sekarang memiliki menu Stok, Supplier, Utang, Invoice, Pembayaran, Pengeluaran, dan Laporan. Supplier, penerimaan, utang supplier, dan pengeluaran diberi `salesChannel`; data lama tanpa channel dimigrasikan sebagai Resto agar histori tidak terbagi secara spekulatif.
+- Katalog sementara `restoProducts` dihapus dari state/UI. Migrasi menggabungkan produk sementara ke katalog bersama, memetakan ID invoice yang bertabrakan ke produk bersama berdasarkan nama/kategori/ukuran, lalu menghapus container lama. Screenshot `CleanShot 2026-11-09 at 11.36.44@2x.png` dipertahankan.
+- File utama: `business-state.ts`, `invoice.ts`, `business-commands.ts`, `local-business-store.ts`, `InvoiceWorkspace.tsx`, `RestoPages.tsx`, `resto-dialogs.tsx`, `WorkspacePage.tsx`, navigasi/routing, dan tes inventaris/invoice/navigation.
+- Verifikasi: `npm test` (**151/151**), `npm run lint`, `npx tsc --noEmit`, `npm run build -- --webpack`, dan `git diff --check` lulus. Tidak ada kandidat feedback Next.js dari perubahan ini.
+- Langkah berikut: QA manual dengan sesi terautentikasi pada desktop/mobile, terutama visibilitas menu tiga workspace, invoice lintas channel dengan produk stok/non-stok, isolasi supplier/utang, dan pembacaan histori setelah migrasi.
+
+### Navigasi halaman reusable mempertahankan workspace — 2026-12-13
+
+- Menghapus fallback routing yang sebelumnya mengubah `/dashboard/resto/{stok,supplier,utang}` menjadi route Online. Komponen halaman tetap reusable dan menerima `channel`, tetapi URL serta workspace aktif dipertahankan.
+- Hasil pencarian Produk dan Mutasi Stok kini mengikuti workspace Resto/Online yang sedang aktif; hasil invoice, supplier, penerimaan, pembayaran, dan pengeluaran tetap mengikuti ownership datanya.
+- Tes navigasi dan global search ditambah untuk mencegah regresi perpindahan workspace yang tidak diminta.
+- Verifikasi: `npm test` (**152/152**), `npm run lint`, `npx tsc --noEmit`, `npm run build -- --webpack`, dan `git diff --check` lulus.
+
 | Item | Status |
 | --- | --- |
 | Audit kode dan baseline | Selesai: `npm test` **137/137 lulus** dan `npm run lint` bersih pada worktree sebelum implementasi. Build dan review browser belum dijalankan dalam audit ini. |

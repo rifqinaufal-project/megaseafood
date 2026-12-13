@@ -90,6 +90,52 @@ function editable(invoice: Invoice): InvoiceInput {
 const approximately = (actual: number, expected: number) =>
   assert.ok(Math.abs(actual - expected) < 1e-6, `${actual} != ${expected}`);
 
+test("optional online order status survives reload and never changes financial or stock data", () => {
+  const f = fixture();
+  const invoice = f.create();
+  assert.equal(invoice.orderStatus, undefined);
+  assert.equal(normalizeBusinessState(JSON.parse(f.raw())).invoices.at(-1)?.orderStatus, undefined);
+  const before = f.getState();
+  assert.equal(f.commands.updateOrderStatus(invoice.id, "CANCELLED", invoice.revision).ok, true);
+  const after = f.getState();
+  const current = after.invoices.find((item) => item.id === invoice.id)!;
+  assert.equal(current.orderStatus, "CANCELLED");
+  assert.equal(current.status, invoice.status);
+  assert.equal(current.outstandingAmount, invoice.outstandingAmount);
+  assert.deepEqual(after.products, before.products);
+  assert.deepEqual(after.stockMovements, before.stockMovements);
+  assert.deepEqual(after.payments, before.payments);
+  assert.equal(normalizeBusinessState(JSON.parse(f.raw())).invoices.at(-1)?.orderStatus, "CANCELLED");
+  assert.equal(f.commands.updateOrderStatus(invoice.id, "SHIPPED", invoice.revision).ok, false);
+  assert.equal(f.commands.updateInvoice(invoice.id, { ...editable(current), customerName: "Nama baru" }).ok, true);
+  assert.equal(f.getState().invoices.find((item) => item.id === invoice.id)?.orderStatus, "CANCELLED");
+  assert.equal(f.commands.updateOrderStatus(invoice.id, undefined).ok, true);
+  assert.equal(f.getState().invoices.find((item) => item.id === invoice.id)?.orderStatus, undefined);
+  assert.equal(f.commands.updateOrderStatus("invoice-127", "NEW").ok, false);
+  const invalid = JSON.parse(f.raw());
+  invalid.invoices.at(-1).orderStatus = "INVALID";
+  assert.throws(() => normalizeBusinessState(invalid), /Status pesanan/);
+});
+
+test("online order screens distinguish order status from payment status", () => {
+  const f = fixture();
+  const invoice = f.create({ ...input, orderStatus: "PACKING" });
+  const render = (props: Partial<Parameters<typeof WorkspacePage>[0]>) => renderToStaticMarkup(createElement(WorkspacePage, {
+    module: "online", page: "Invoices", business: f.getState(), commands: f.commands, onNotify: () => {}, ...props,
+  }));
+  const list = render({});
+  assert.match(list, /Buat Pesanan/);
+  assert.match(list, /Filter status pesanan/);
+  assert.match(list, /Status Pembayaran/);
+  assert.match(list, /Dikemas/);
+  const form = render({ initialFormOpen: true });
+  assert.match(form, /Pesanan baru/);
+  assert.match(form, /Status pesanan \(opsional\)/);
+  const detail = render({ initialInvoiceId: invoice.id });
+  assert.match(detail, /Detail pesanan/);
+  assert.match(detail, /tidak mengembalikan stok/);
+});
+
 test("multi-product preview is pure and matches the single atomic save", () => {
   const f = fixture();
   const before = f.getState();
@@ -146,6 +192,22 @@ test("non-stock invoices use manual HPP without stock validation, movements, or 
   assert.equal(f.commands.deleteInvoice(invoice.id).ok, true);
   assert.equal(f.getState().products.find((product) => product.id === "product-2")!.stockBalance, 4);
   assert.equal(f.getState().stockMovements.length, 0);
+});
+
+test("Resto invoices use the shared product catalog and stock ledger", () => {
+  const f = fixture();
+  const sharedProduct = f.getState().products[0];
+  const beforeStock = sharedProduct.stockBalance;
+  const invoice = f.create({
+    ...input,
+    channel: "RESTAURANT",
+    inventoryMode: "STOCK",
+    restaurantId: "restaurant-1",
+    items: [{ productId: sharedProduct.id, quantity: 1, marginQuantity: 0, sellingPrice: sharedProduct.defaultSellingPrice }],
+  });
+  assert.equal(invoice.items[0].productId, sharedProduct.id);
+  assert.equal(invoice.items[0].hpp, sharedProduct.averageHpp);
+  assert.equal(f.getState().products.find((item) => item.id === sharedProduct.id)?.stockBalance, beforeStock - 1);
 });
 
 test("mixed invoices isolate stock effects and retain historical HPP on edits", () => {

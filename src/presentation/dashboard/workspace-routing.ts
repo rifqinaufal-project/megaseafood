@@ -39,6 +39,16 @@ const restoPages: Record<string, string> = {
   Laporan: "Laporan Resto",
   Pengaturan: "Pengaturan Resto",
 };
+const onlinePages: Record<string, string> = {
+  Stok: "Stock, Price & Cost",
+  Invoice: "Invoices",
+  Pesanan: "Invoices",
+  Pembayaran: "Payments",
+  Utang: "Payables",
+  Pengeluaran: "Operating Expenses",
+  Supplier: "Suppliers",
+  Laporan: "Laporan Online",
+};
 
 export function resolveWorkspacePage(module: Module, page: string): string {
   if (module === "lapak") return lapakPages[page] ?? page;
@@ -46,6 +56,8 @@ export function resolveWorkspacePage(module: Module, page: string): string {
     return (
       restoPages[page] ?? (page === "Expenses" ? "Operating Expenses" : page)
     );
+  if (module === "online")
+    return onlinePages[page] ?? (page === "Expenses" ? "Operating Expenses" : page);
   return page;
 }
 
@@ -69,6 +81,16 @@ const visiblePages: Record<WorkspaceModule, Record<string, string>> = {
     utang: "Utang",
     pengeluaran: "Pengeluaran",
     restoran: "Restoran",
+    supplier: "Supplier",
+    laporan: "Laporan",
+  },
+  online: {
+    dashboard: "Dashboard",
+    stok: "Stok",
+    invoice: "Invoice",
+    pembayaran: "Pembayaran",
+    utang: "Utang",
+    pengeluaran: "Pengeluaran",
     supplier: "Supplier",
     laporan: "Laporan",
   },
@@ -97,6 +119,18 @@ const legacyPageAliases: Record<WorkspaceModule, Record<string, string>> = {
     suppliers: "supplier",
     reports: "laporan",
     "laporan-resto": "laporan",
+  },
+  online: {
+    "stock-price-dan-cost": "stok",
+    invoices: "invoice",
+    orders: "invoice",
+    payments: "pembayaran",
+    payables: "utang",
+    expenses: "pengeluaran",
+    "operating-expenses": "pengeluaran",
+    suppliers: "supplier",
+    reports: "laporan",
+    "laporan-online": "laporan",
   },
 };
 
@@ -132,7 +166,7 @@ function canonicalPageForTarget(module: WorkspaceModule, page: string) {
   );
   if (visiblePage) return visiblePage;
 
-  const implementationPages = module === "lapak" ? lapakPages : restoPages;
+  const implementationPages = module === "lapak" ? lapakPages : module === "resto" ? restoPages : onlinePages;
   const implementationPage = Object.entries(implementationPages).find(
     ([, implementation]) => implementation === page,
   )?.[0];
@@ -150,7 +184,8 @@ function canonicalPageForTarget(module: WorkspaceModule, page: string) {
           "Laporan Lapak": "Laporan",
           "Sourcing & Bengkelan": "Pengadaan",
         }
-      : {
+      : module === "resto"
+        ? {
           "Stock, Price & Cost": "Stok",
           Invoices: "Invoice",
           Payments: "Pembayaran",
@@ -161,7 +196,20 @@ function canonicalPageForTarget(module: WorkspaceModule, page: string) {
           Suppliers: "Supplier",
           Reports: "Laporan",
           "Laporan Resto": "Laporan",
-          "Pengaturan Resto": "Pengaturan",
+        "Pengaturan Resto": "Pengaturan",
+          "Online Orders": "Invoice",
+        }
+        : {
+          "Stock, Price & Cost": "Stok",
+          Invoices: "Invoice",
+          "Online Orders": "Invoice",
+          Payments: "Pembayaran",
+          Payables: "Utang",
+          Expenses: "Pengeluaran",
+          "Operating Expenses": "Pengeluaran",
+          Suppliers: "Supplier",
+          Reports: "Laporan",
+          "Laporan Online": "Laporan",
         };
   return targetAliases[page] ?? page;
 }
@@ -191,6 +239,7 @@ export function dashboardPathForTarget(
   invoiceId?: string,
   batchId?: string,
 ) {
+  if (module === "online" && page === "Pesanan") page = "Invoice";
   if (!page && module === "overview") return dashboardHomePath;
   if (
     page &&
@@ -250,7 +299,7 @@ export function resolveDashboardRoute(
     return routeForLocation({ module: "overview", page: "Pengaturan" }, false);
   }
 
-  if (parts[0] !== "lapak" && parts[0] !== "resto") return null;
+  if (parts[0] !== "lapak" && parts[0] !== "resto" && parts[0] !== "online") return null;
   const routeModule = parts[0];
 
   if (parts.length === 1) {
@@ -270,7 +319,7 @@ export function resolveDashboardRoute(
     const isBatchDetail =
       routeModule === "lapak" && resolvedPage.page === "Batch";
     const isInvoiceDetail =
-      routeModule === "resto" && resolvedPage.page === "Invoice";
+      (routeModule === "resto" || routeModule === "online") && resolvedPage.page === "Invoice";
     if (!isBatchDetail && !isInvoiceDetail) return null;
     if (!parts[2]) return null;
     return routeForLocation(
@@ -280,7 +329,7 @@ export function resolveDashboardRoute(
         ...(routeModule === "lapak" && resolvedPage.page === "Batch"
           ? { batchId: parts[2] }
           : {}),
-        ...(routeModule === "resto" && resolvedPage.page === "Invoice"
+        ...((routeModule === "resto" || routeModule === "online") && resolvedPage.page === "Invoice"
           ? { invoiceId: parts[2] }
           : {}),
       },

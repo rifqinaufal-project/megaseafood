@@ -32,8 +32,8 @@ export default function LegacyDashboardPage({
       />
     );
   }
-  if (location.module === "resto" && location.page === "Dashboard") {
-    return <RestoDashboardPage business={business} onNavigate={navigateTo} />;
+  if ((location.module === "resto" || location.module === "online") && location.page === "Dashboard") {
+    return <RestoDashboardPage business={business} channel={location.module === "online" ? "ONLINE" : "RESTAURANT"} onNavigate={navigateTo} />;
   }
   if (location.module === "overview" && location.page === "Pengaturan") {
     return (

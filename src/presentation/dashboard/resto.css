@@ -728,6 +728,11 @@
     transition: background-color .16s ease, transform .16s ease;
   }
 
+  /* Online reuses the same dashboard cards but does not use the Resto canvas wrapper. */
+  .dashboard-app .resto-dashboard .resto-dashboard-stat {
+    text-align: left;
+  }
+
   .dashboard-app .dashboard-resto-canvas .resto-dashboard .resto-dashboard-stat:hover {
     background: var(--tile-raised);
   }

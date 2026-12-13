@@ -1,4 +1,4 @@
-import { makeId, today, type BusinessState, type CompanyProfile, type ProductionCost, type ProductionRecipe, type ReceiptItem, type StockMovement, type StockMovementType, type UserRole } from "@/src/domain/business-state";
+import { makeId, today, ORDER_STATUSES, type BusinessState, type CompanyProfile, type ProductionCost, type ProductionRecipe, type ReceiptItem, type StockMovement, type StockMovementType, type UserRole } from "@/src/domain/business-state";
 import { USER_ROLES, appendAuditLog } from "@/src/domain/settings";
 import { calculateReceiptWeightedAverageCost, receiptSubtotal, skuFromName, validateReceiptItems, validateStockAdjustment } from "@/src/domain/inventory";
 import { isBusinessDate, reserveDocumentNumber, reserveSourcingNumber, retainDocumentSequences } from "@/src/domain/business-integrity";
@@ -23,6 +23,7 @@ export type ReceiveStockInput = {
   manualWeight?: number;
   digitalWeight?: number;
   unitPurchasePrice?: number;
+  salesChannel?: "RESTAURANT" | "ONLINE";
 };
 export type ProductInput = { sku?: string; name: string; category: string; size?: string; unit: string; sellingPrice: number; trackStock?: boolean; manualCost?: number; minimumStock?: number; initialCost?: number };
 export type ProductionInput = {
@@ -36,7 +37,7 @@ export type ProductionInput = {
   recipeName?: string;
 };
 export type ProductionRecipeInput = Omit<ProductionInput, "date" | "output" | "saveRecipe" | "recipeName"> & { outputProductId?: string; outputProductTemplate?: { name: string; category: string; size?: string; unit: string; sellingPrice?: number } };
-export type SupplierInput = { name: string; contactName: string; phone: string; email?: string; address?: string };
+export type SupplierInput = { name: string; contactName: string; phone: string; email?: string; address?: string; salesChannel?: "RESTAURANT" | "ONLINE" };
 export type RestaurantInput = { name: string; contactName: string; phone: string; email?: string; address?: string; notes?: string; paymentTermDays: number };
 export type UserInput = { name: string; email: string; role: UserRole };
 export type SupplierPaymentInput = { receiptId: string; date: string; amount: number; method: string; reference: string };
@@ -250,12 +251,13 @@ export type BusinessCommands = {
   verifyReceiptPayment: (id: string, paidAmount: number) => CommandResult;
   createInvoice: (input: InvoiceInput) => CommandResult;
   updateInvoice: (id: string, input: InvoiceInput) => CommandResult;
+  updateOrderStatus: (id: string, status: import("@/src/domain/business-state").OrderStatus | undefined, expectedRevision?: number) => CommandResult;
   deleteInvoice: (id: string, options?: DeleteInvoiceOptions) => CommandResult;
   addPayment: (input: PaymentInput) => CommandResult;
   updatePayment: (id: string, input: PaymentInput) => CommandResult;
   deletePayment: (id: string, expectedRevision?: number) => CommandResult;
-  addOperatingExpense: (input: { date: string; category: string; description: string; amount: number }) => CommandResult;
-  updateOperatingExpense: (id: string, input: { date: string; category: string; description: string; amount: number }) => CommandResult;
+  addOperatingExpense: (input: { date: string; category: string; description: string; amount: number; salesChannel?: "RESTAURANT" | "ONLINE" }) => CommandResult;
+  updateOperatingExpense: (id: string, input: { date: string; category: string; description: string; amount: number; salesChannel?: "RESTAURANT" | "ONLINE" }) => CommandResult;
   deleteOperatingExpense: (id: string) => CommandResult;
   addNote: (input: { title: string; content: string }) => CommandResult;
   updateCompany: (input: CompanyProfile) => CommandResult;
@@ -512,13 +514,14 @@ export function createBusinessCommands(persistState: (updater: BusinessUpdater) 
       const manualCost = input.manualCost ?? 0;
       if (!name || !category || !input.unit.trim()) return { ok: false, message: "Nama, kategori, dan satuan wajib diisi" };
       if (!Number.isFinite(input.sellingPrice) || input.sellingPrice < 0 || minimumStock < 0 || !Number.isFinite(initialCost) || initialCost < 0 || !Number.isFinite(manualCost) || manualCost < 0) return { ok: false, message: "Harga jual, HPP, dan stok minimum tidak boleh negatif" };
-      const state = getState();
-      const sku = input.sku?.trim() || skuFromName(name, category, state.products.map((product) => product.sku));
-      if (state.products.some((product) => product.sku.toLowerCase() === sku.toLowerCase())) return { ok: false, message: "SKU sudah digunakan" };
-      if (state.products.some((product) => product.name.toLowerCase() === name.toLowerCase() && product.size.toLowerCase() === size.toLowerCase() && product.category.toLowerCase() === category.toLowerCase())) return { ok: false, message: "Produk dengan nama, kategori, dan ukuran yang sama sudah ada" };
-      const id = makeId("product");
-       setState((current) => ({ ...current, products: [...current.products, { id, sku, name, category, size, unit: input.unit.trim(), defaultSellingPrice: input.sellingPrice, trackStock, manualCost, averageHpp: trackStock ? initialCost : 0, latestPurchaseCost: trackStock ? initialCost : 0, stockBalance: 0, minimumStock: trackStock ? minimumStock : 0, status: "ACTIVE" }] }));
-      return { ok: true, id, message: "Produk berhasil ditambahkan" };
+       const state = getState();
+       const sku = input.sku?.trim() || skuFromName(name, category, state.products.map((product) => product.sku));
+       if (state.products.some((product) => product.sku.toLowerCase() === sku.toLowerCase())) return { ok: false, message: "SKU sudah digunakan" };
+       if (state.products.some((product) => product.name.toLowerCase() === name.toLowerCase() && product.size.toLowerCase() === size.toLowerCase() && product.category.toLowerCase() === category.toLowerCase())) return { ok: false, message: "Produk dengan nama, kategori, dan ukuran yang sama sudah ada" };
+       const id = makeId("product");
+        const product = { id, sku, name, category, size, unit: input.unit.trim(), defaultSellingPrice: input.sellingPrice, trackStock, manualCost, averageHpp: trackStock ? initialCost : 0, latestPurchaseCost: trackStock ? initialCost : 0, stockBalance: 0, minimumStock: trackStock ? minimumStock : 0, status: "ACTIVE" as const };
+        setState((current) => ({ ...current, products: [...current.products, product] }));
+       return { ok: true, id, message: "Produk berhasil ditambahkan" };
     },
     updateProduct: (id, input) => {
       const state = getState();
@@ -527,19 +530,19 @@ export function createBusinessCommands(persistState: (updater: BusinessUpdater) 
       const name = input.name.trim();
       const category = input.category.trim();
       const size = (input.size ?? "").trim();
-      const trackStock = input.trackStock ?? current.trackStock;
+       const trackStock = input.trackStock ?? current.trackStock;
       const manualCost = input.manualCost ?? current.manualCost ?? 0;
       if (!name || !category || !input.unit.trim()) return { ok: false, message: "Nama, kategori, dan satuan wajib diisi" };
       if (!Number.isFinite(input.sellingPrice) || input.sellingPrice < 0 || (input.minimumStock ?? 0) < 0 || !Number.isFinite(manualCost) || manualCost < 0) return { ok: false, message: "Harga jual, HPP manual, dan stok minimum tidak boleh negatif" };
       if (trackStock && current.trackStock === false && current.averageHpp <= 0 && manualCost <= 0) return { ok: false, message: "Produk harus memiliki HPP awal sebelum pengelolaan stok diaktifkan." };
-      if (state.products.some((product) => product.id !== id && product.name.toLowerCase() === name.toLowerCase() && product.size.toLowerCase() === size.toLowerCase() && product.category.toLowerCase() === category.toLowerCase())) return { ok: false, message: "Produk dengan nama, kategori, dan ukuran yang sama sudah ada" };
-       setState((draft) => ({ ...draft, products: draft.products.map((product) => product.id === id ? { ...product, name, category, size, unit: input.unit.trim(), defaultSellingPrice: input.sellingPrice, trackStock, manualCost, averageHpp: trackStock && product.trackStock === false && product.averageHpp <= 0 ? manualCost : product.averageHpp, minimumStock: trackStock ? input.minimumStock ?? product.minimumStock : 0 } : product) }));
-      return { ok: true, message: "Produk berhasil diperbarui" };
+       if (state.products.some((product) => product.id !== id && product.name.toLowerCase() === name.toLowerCase() && product.size.toLowerCase() === size.toLowerCase() && product.category.toLowerCase() === category.toLowerCase())) return { ok: false, message: "Produk dengan nama, kategori, dan ukuran yang sama sudah ada" };
+        setState((draft) => ({ ...draft, products: draft.products.map((product) => product.id === id ? { ...product, name, category, size, unit: input.unit.trim(), defaultSellingPrice: input.sellingPrice, trackStock, manualCost, averageHpp: trackStock && product.trackStock === false && product.averageHpp <= 0 ? manualCost : product.averageHpp, minimumStock: trackStock ? input.minimumStock ?? product.minimumStock : 0 } : product) }));
+       return { ok: true, message: "Produk berhasil diperbarui" };
     },
     toggleProductStatus: (id) => {
       const product = getState().products.find((item) => item.id === id);
       if (!product) return { ok: false, message: "Produk tidak ditemukan" };
-      setState((state) => ({ ...state, products: state.products.map((item) => item.id === id ? { ...item, status: item.status === "ACTIVE" ? "INACTIVE" : "ACTIVE" } : item) }));
+      setState((next) => ({ ...next, products: next.products.map((item) => item.id === id ? { ...item, status: item.status === "ACTIVE" ? "INACTIVE" : "ACTIVE" } : item) }));
       return { ok: true, message: product.status === "ACTIVE" ? "Produk dinonaktifkan" : "Produk diaktifkan" };
     },
     deleteProduct: (id) => {
@@ -701,13 +704,13 @@ export function createBusinessCommands(persistState: (updater: BusinessUpdater) 
     addSupplier: (input) => {
       if (!input.name.trim()) return { ok: false, message: "Nama supplier wajib diisi" };
       const id = makeId("supplier");
-      setState((state) => ({ ...state, suppliers: [...state.suppliers, { id, name: input.name.trim(), contactName: input.contactName.trim(), phone: input.phone.trim(), email: (input.email ?? "").trim(), address: (input.address ?? "").trim(), status: "ACTIVE" }] }));
+       setState((state) => ({ ...state, suppliers: [...state.suppliers, { id, name: input.name.trim(), contactName: input.contactName.trim(), phone: input.phone.trim(), email: (input.email ?? "").trim(), address: (input.address ?? "").trim(), status: "ACTIVE", salesChannel: input.salesChannel ?? "RESTAURANT" }] }));
       return { ok: true, id, message: "Supplier berhasil ditambahkan" };
     },
     updateSupplier: (id, input) => {
       if (!getState().suppliers.some((item) => item.id === id)) return { ok: false, message: "Supplier tidak ditemukan" };
       if (!input.name.trim()) return { ok: false, message: "Nama supplier wajib diisi" };
-      setState((state) => ({ ...state, suppliers: state.suppliers.map((item) => item.id === id ? { ...item, name: input.name.trim(), contactName: input.contactName.trim(), phone: input.phone.trim(), email: (input.email ?? "").trim(), address: (input.address ?? "").trim() } : item) }));
+       setState((state) => ({ ...state, suppliers: state.suppliers.map((item) => item.id === id ? { ...item, name: input.name.trim(), contactName: input.contactName.trim(), phone: input.phone.trim(), email: (input.email ?? "").trim(), address: (input.address ?? "").trim() } : item) }));
       return { ok: true, message: "Supplier berhasil diperbarui" };
     },
     toggleSupplierStatus: (id) => {
@@ -756,7 +759,9 @@ export function createBusinessCommands(persistState: (updater: BusinessUpdater) 
       if (!Number.isFinite(input.paidAmount) || input.paidAmount < 0 || input.paidAmount > subtotal) return { ok: false, message: "Pembayaran supplier harus antara 0 dan total penerimaan" };
       if (input.dueDate && input.dueDate < input.date) return { ok: false, message: "Jatuh tempo tidak boleh sebelum tanggal penerimaan" };
       const state = getState();
-      if (!state.suppliers.some((supplier) => supplier.id === input.supplierId)) return { ok: false, message: "Supplier belum dipilih" };
+       const salesChannel = input.salesChannel ?? "RESTAURANT";
+       const supplier = state.suppliers.find((item) => item.id === input.supplierId && (item.salesChannel ?? "RESTAURANT") === salesChannel);
+       if (!supplier) return { ok: false, message: "Supplier belum dipilih" };
       if (items.some((item) => !state.products.some((product) => product.id === item.productId))) return { ok: false, message: "Produk belum dipilih" };
       if (items.some((item) => state.products.find((product) => product.id === item.productId)?.trackStock === false)) return { ok: false, message: "Produk ini tidak menggunakan pengelolaan stok dan tidak dapat menerima stok." };
       const id = makeId("receipt");
@@ -776,7 +781,7 @@ export function createBusinessCommands(persistState: (updater: BusinessUpdater) 
           numberSequences: reserved.numberSequences,
           products,
           stockMovements: [...current.stockMovements, ...movements],
-          receipts: [...current.receipts, { id, receiptNumber: reserved.number, supplierId: input.supplierId, date: input.date, items, subtotal, status: "POSTED", supplierReference: (input.supplierReference ?? "").trim(), dueDate: input.dueDate ?? "", notes: (input.notes ?? "").trim(), paidAmount: input.paidAmount }],
+           receipts: [...current.receipts, { id, receiptNumber: reserved.number, supplierId: input.supplierId, date: input.date, items, subtotal, status: "POSTED", supplierReference: (input.supplierReference ?? "").trim(), dueDate: input.dueDate ?? "", notes: (input.notes ?? "").trim(), paidAmount: input.paidAmount, salesChannel }],
         };
       });
       return { ok: true, id, message: "Stock berhasil diterima dan HPP diperbarui" };
@@ -829,26 +834,41 @@ export function createBusinessCommands(persistState: (updater: BusinessUpdater) 
     },
     createInvoice: (input) => {
       const currentState = getState();
-      const calculated = calculateInvoice(currentState, input);
+      const effectiveInput = input.inventoryMode
+        ? input
+        : { ...input, inventoryMode: "STOCK" as const };
+      if (input.orderStatus !== undefined && (input.channel !== "ONLINE" || !ORDER_STATUSES.includes(input.orderStatus))) return { ok: false, message: "Status pesanan tidak valid" };
+      const calculated = calculateInvoice(currentState, effectiveInput);
       if (!calculated.ok) return { ok: false, message: Object.values(calculated.errors)[0] };
       const id = makeId("invoice");
       setState((state) => {
         const reserved = reserveDocumentNumber(state, `INV/${input.date.slice(0, 7).replace("-", "/")}/`, 4);
-        const invoice: BusinessState["invoices"][number] = { id, revision: 1, invoiceNumber: reserved.number, salesChannel: input.channel, restaurantId: input.channel === "RESTAURANT" ? input.restaurantId : undefined, customerName: input.customerName.trim(), date: input.date, dueDate: input.dueDate, status: calculated.status, items: calculated.items, directCosts: calculated.directCosts, subtotal: calculated.subtotal, discount: input.discount, total: calculated.total, paidAmount: 0, outstandingAmount: calculated.total };
-        return audit({ ...state, numberSequences: reserved.numberSequences, products: calculated.products, stockMovements: [...state.stockMovements, ...invoiceMovements(state.products, calculated.products, input.date, reserved.number)], invoices: [...state.invoices, invoice] }, "INVOICE_CREATED", "Invoice", reserved.number);
+        // Omitted mode is retained as the legacy API behavior. The separated
+        // workspace passes NON_STOCK explicitly for new Resto invoices.
+        const invoice: BusinessState["invoices"][number] = { id, revision: 1, invoiceNumber: reserved.number, salesChannel: input.channel, inventoryMode: effectiveInput.inventoryMode, restaurantId: input.channel === "RESTAURANT" ? input.restaurantId : undefined, customerName: input.customerName.trim(), date: input.date, dueDate: input.dueDate, status: calculated.status, orderStatus: input.channel === "ONLINE" ? input.orderStatus : undefined, items: calculated.items, directCosts: calculated.directCosts, subtotal: calculated.subtotal, discount: input.discount, total: calculated.total, paidAmount: 0, outstandingAmount: calculated.total };
+         return audit({ ...state, numberSequences: reserved.numberSequences, products: calculated.products, stockMovements: [...state.stockMovements, ...invoiceMovements(state.products, calculated.products, input.date, reserved.number)], invoices: [...state.invoices, invoice] }, "INVOICE_CREATED", "Invoice", reserved.number);
       });
-      return { ok: true, id, message: "Invoice dibuat dan stok diperbarui" };
+      return { ok: true, id, message: effectiveInput.inventoryMode === "STOCK" ? "Invoice dibuat dan stok diperbarui" : "Invoice Resto dibuat tanpa perubahan stok" };
     },
     updateInvoice: (id, input) => {
       const state = getState();
       const previous = state.invoices.find((item) => item.id === id);
       if (!previous) return { ok: false, message: "Invoice tidak ditemukan" };
+      if (input.orderStatus !== undefined && (input.channel !== "ONLINE" || !ORDER_STATUSES.includes(input.orderStatus))) return { ok: false, message: "Status pesanan tidak valid" };
       if (input.expectedRevision !== undefined && input.expectedRevision !== (previous.revision ?? 0)) return { ok: false, message: "Invoice berubah sejak form dibuka. Buka ulang agar koreksi tidak menimpa data terbaru." };
       if (state.payments.some((payment) => payment.invoiceId === id && payment.date < input.date)) return { ok: false, message: "Tanggal invoice tidak boleh setelah pembayaran yang sudah dicatat" };
       const calculated = calculateInvoice(state, input, previous);
       if (!calculated.ok) return { ok: false, message: Object.values(calculated.errors)[0] };
-      setState((current) => audit({ ...current, products: calculated.products, stockMovements: [...current.stockMovements, ...invoiceMovements(current.products, calculated.products, input.date, previous.invoiceNumber)], invoices: current.invoices.map((item) => item.id !== id ? item : { ...item, revision: (item.revision ?? 0) + 1, salesChannel: input.channel, restaurantId: input.channel === "RESTAURANT" ? input.restaurantId : undefined, customerName: input.customerName.trim(), date: input.date, dueDate: input.dueDate, items: item.items.length === 0 ? item.items : calculated.items, directCosts: calculated.directCosts, subtotal: calculated.subtotal, discount: input.discount, total: calculated.total, paidAmount: calculated.paidAmount, outstandingAmount: calculated.outstandingAmount, status: calculated.status }) }, "INVOICE_UPDATED", "Invoice", previous.invoiceNumber));
-      return { ok: true, id, message: "Invoice diperbarui; stok dan piutang sudah disesuaikan" };
+        setState((current) => audit({ ...current, products: calculated.products, stockMovements: [...current.stockMovements, ...invoiceMovements(current.products, calculated.products, input.date, previous.invoiceNumber)], invoices: current.invoices.map((item) => item.id !== id ? item : { ...item, revision: (item.revision ?? 0) + 1, salesChannel: input.channel, inventoryMode: item.inventoryMode ?? "STOCK", restaurantId: input.channel === "RESTAURANT" ? input.restaurantId : undefined, orderStatus: input.channel === "ONLINE" ? (Object.hasOwn(input, "orderStatus") ? input.orderStatus : item.orderStatus) : undefined, customerName: input.customerName.trim(), date: input.date, dueDate: input.dueDate, items: item.items.length === 0 ? item.items : calculated.items, directCosts: calculated.directCosts, subtotal: calculated.subtotal, discount: input.discount, total: calculated.total, paidAmount: calculated.paidAmount, outstandingAmount: calculated.outstandingAmount, status: calculated.status }) }, "INVOICE_UPDATED", "Invoice", previous.invoiceNumber));
+      return { ok: true, id, message: input.inventoryMode === "NON_STOCK" || previous.inventoryMode === "NON_STOCK" ? "Invoice Resto diperbarui tanpa perubahan stok" : "Invoice diperbarui; stok dan piutang sudah disesuaikan" };
+    },
+    updateOrderStatus: (id, status, expectedRevision) => {
+      const invoice = getState().invoices.find((item) => item.id === id);
+      if (!invoice || invoice.salesChannel !== "ONLINE") return { ok: false, message: "Pesanan tidak ditemukan" };
+      if (expectedRevision !== undefined && expectedRevision !== (invoice.revision ?? 0)) return { ok: false, message: "Pesanan berubah. Buka ulang sebelum mengubah status." };
+      if (status !== undefined && !ORDER_STATUSES.includes(status)) return { ok: false, message: "Status pesanan tidak valid" };
+      setState((state) => audit({ ...state, invoices: state.invoices.map((item) => item.id === id ? { ...item, orderStatus: status, revision: (item.revision ?? 0) + 1 } : item) }, "ORDER_STATUS_UPDATED", "Pesanan", invoice.invoiceNumber));
+      return { ok: true, id, message: "Status pesanan diperbarui" };
     },
     deleteInvoice: (id, options = {}) => {
       const state = getState();
@@ -857,7 +877,7 @@ export function createBusinessCommands(persistState: (updater: BusinessUpdater) 
       if (options.expectedRevision !== undefined && options.expectedRevision !== (invoice.revision ?? 0)) return { ok: false, message: "Invoice berubah. Periksa ulang dampak penghapusan." };
       if ((invoice.paidAmount > 0 || state.payments.some((item) => item.invoiceId === id)) && !options.deletePayments) return { ok: false, message: "Invoice memiliki pembayaran. Persetujuan penghapusan pembayaran wajib diberikan." };
       if (!invoice.items.length && !options.acknowledgeMissingItems) return { ok: false, message: "Rincian produk invoice lama tidak tersedia. Konfirmasi bahwa stok tidak dapat dikembalikan otomatis." };
-      if (invoice.items.some((item) => !state.products.some((product) => product.id === item.productId))) return { ok: false, message: "Produk invoice tidak ditemukan; stok belum bisa dipulihkan dengan aman." };
+       if (invoice.items.some((item) => !state.products.some((product) => product.id === item.productId))) return { ok: false, message: "Produk invoice tidak ditemukan; stok belum bisa dipulihkan dengan aman." };
       setState((state) => {
         const restored = restoreInvoiceStock(state, invoice);
         return audit({ ...state, products: restored, stockMovements: [...state.stockMovements, ...invoiceMovements(state.products, restored, today(), invoice.invoiceNumber)], invoices: state.invoices.filter((item) => item.id !== id), payments: state.payments.filter((item) => item.invoiceId !== id) }, "INVOICE_DELETED", "Invoice", invoice.invoiceNumber);
@@ -869,13 +889,13 @@ export function createBusinessCommands(persistState: (updater: BusinessUpdater) 
     deletePayment: (id, expectedRevision) => changePayment(id, null, expectedRevision),
     addOperatingExpense: (input) => {
       if (!input.category.trim() || !input.description.trim() || input.amount <= 0) return { ok: false, message: "Kategori, deskripsi, dan jumlah wajib diisi" };
-      setState((state) => ({ ...state, operatingExpenses: [...state.operatingExpenses, { id: makeId("erp-expense"), ...input, category: input.category.trim(), description: input.description.trim() }] }));
+      setState((state) => ({ ...state, operatingExpenses: [...state.operatingExpenses, { id: makeId("erp-expense"), ...input, salesChannel: input.salesChannel ?? "RESTAURANT", category: input.category.trim(), description: input.description.trim() }] }));
       return { ok: true, message: "Pengeluaran Resto & Online berhasil dicatat" };
     },
     updateOperatingExpense: (id, input) => {
       if (!getState().operatingExpenses.some((item) => item.id === id)) return { ok: false, message: "Pengeluaran tidak ditemukan" };
       if (!input.category.trim() || !input.description.trim() || input.amount <= 0) return { ok: false, message: "Kategori, deskripsi, dan jumlah wajib diisi" };
-      setState((state) => ({ ...state, operatingExpenses: state.operatingExpenses.map((item) => item.id === id ? { ...item, ...input, category: input.category.trim(), description: input.description.trim() } : item) }));
+      setState((state) => ({ ...state, operatingExpenses: state.operatingExpenses.map((item) => item.id === id ? { ...item, ...input, salesChannel: input.salesChannel ?? item.salesChannel ?? "RESTAURANT", category: input.category.trim(), description: input.description.trim() } : item) }));
       return { ok: true, message: "Pengeluaran berhasil diperbarui" };
     },
     deleteOperatingExpense: (id) => {

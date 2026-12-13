@@ -17,9 +17,10 @@ test("workspace navigation has one clear menu per module", () => {
   assert.deepEqual(moduleLabels, {
     overview: "Umum",
     lapak: "Lapak",
-    resto: "Resto & Online",
+    resto: "Resto",
+    online: "Online",
   });
-  assert.deepEqual(Object.keys(workspaceNavLabels), ["lapak", "resto"]);
+  assert.deepEqual(Object.keys(workspaceNavLabels), ["lapak", "resto", "online"]);
   assert.deepEqual(workspaceNavLabels.lapak, [
     "Dashboard",
     "Batch",
@@ -37,6 +38,16 @@ test("workspace navigation has one clear menu per module", () => {
     "Utang",
     "Pengeluaran",
     "Restoran",
+    "Supplier",
+    "Laporan",
+  ]);
+  assert.deepEqual(workspaceNavLabels.online, [
+    "Dashboard",
+    "Stok",
+    "Pesanan",
+    "Pembayaran",
+    "Utang",
+    "Pengeluaran",
     "Supplier",
     "Laporan",
   ]);
@@ -68,6 +79,16 @@ test("visible workspace labels resolve to their existing page implementations", 
       Restoran: "Restaurants",
       Supplier: "Suppliers",
       Laporan: "Laporan Resto",
+    },
+    online: {
+      Stok: "Stock, Price & Cost",
+      Invoice: "Invoices",
+      Pesanan: "Invoices",
+      Pembayaran: "Payments",
+      Utang: "Payables",
+      Pengeluaran: "Operating Expenses",
+      Supplier: "Suppliers",
+      Laporan: "Laporan Online",
     },
   };
 
@@ -159,6 +180,17 @@ test("dashboard routes round-trip visible workspace navigation", () => {
     dashboardPathForTarget("resto", "Invoice", "inv-1"),
     "/dashboard/resto/invoice/inv-1",
   );
+  assert.equal(dashboardPathForTarget("online", "Pesanan", "inv-1"), "/dashboard/online/invoice/inv-1");
+  for (const page of ["Stok", "Supplier", "Utang", "Pengeluaran"]) {
+    assert.equal(
+      dashboardPathForTarget("resto", page),
+      `/dashboard/resto/${page === "Stok" ? "stok" : page === "Supplier" ? "supplier" : page === "Utang" ? "utang" : "pengeluaran"}`,
+    );
+    assert.equal(
+      dashboardPathForTarget("online", page),
+      `/dashboard/online/${page === "Stok" ? "stok" : page === "Supplier" ? "supplier" : page === "Utang" ? "utang" : "pengeluaran"}`,
+    );
+  }
   assert.equal(dashboardPathForTarget("overview", "Pengaturan"), "/dashboard/pengaturan");
   assert.equal(dashboardPathForTarget("resto", "Pengaturan"), "/dashboard/pengaturan");
   assert.equal(
@@ -209,6 +241,15 @@ test("legacy dashboard slugs resolve to canonical redirects", () => {
   }
   assert.equal(resolveDashboardRoute(undefined)?.canonicalPath, "/dashboard/lapak");
   assert.equal(resolveDashboardRoute(undefined)?.isCanonical, false);
+});
+
+test("Resto shared operational pages stay in Resto instead of redirecting to Online", () => {
+  for (const page of ["stok", "supplier", "utang", "pengeluaran"]) {
+    const route = resolveDashboardRoute(["resto", page]);
+    assert.equal(route?.location.module, "resto");
+    assert.equal(route?.isCanonical, true);
+    assert.equal(route?.canonicalPath, `/dashboard/resto/${page}`);
+  }
 });
 
 test("unknown dashboard slugs and extra segments are invalid", () => {

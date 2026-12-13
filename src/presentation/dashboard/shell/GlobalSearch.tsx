@@ -13,6 +13,7 @@ import {
 } from "@/src/components/ui/dialog";
 import { Input } from "@/src/components/ui/input";
 import type { BusinessState } from "@/src/domain/business-state";
+import type { Module } from "@/src/domain/dashboard";
 import { searchBusiness } from "@/src/domain/global-search";
 import { moduleLabels } from "../workspace-navigation";
 import type { NavigateTarget } from "./dashboard-navigation-context";
@@ -22,10 +23,12 @@ export function GlobalSearch({
   business,
   navigateTo,
   drawerOpen,
+  activeModule,
 }: {
   business: BusinessState;
   navigateTo: NavigateTarget;
   drawerOpen: boolean;
+  activeModule?: Module;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -33,8 +36,8 @@ export function GlobalSearch({
   const input = useRef<HTMLInputElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
   const results = useMemo(
-    () => (open ? searchBusiness(business, query) : []),
-    [open, business, query],
+    () => (open ? searchBusiness(business, query, 18, activeModule) : []),
+    [open, business, query, activeModule],
   );
 
   useEffect(() => {

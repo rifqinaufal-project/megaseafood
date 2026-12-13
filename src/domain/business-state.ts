@@ -3,6 +3,7 @@ import type { DanaPlastikEntry } from "@/src/domain/dana-plastik";
 
 export type RecordStatus = "ACTIVE" | "INACTIVE";
 export type SalesChannel = "RESTAURANT" | "ONLINE";
+export type InvoiceInventoryMode = "STOCK" | "NON_STOCK";
 
 export interface Batch {
   id: string;
@@ -142,6 +143,8 @@ export interface Supplier {
   email: string;
   address: string;
   status: RecordStatus;
+  /** Workspace owner for supplier and payable data; legacy rows default to Resto. */
+  salesChannel?: SalesChannel;
 }
 
 export interface Restaurant {
@@ -207,6 +210,8 @@ export interface Receipt {
   supplierReference: string;
   dueDate: string;
   notes: string;
+  /** Workspace owner for supplier receipts; product stock remains shared. */
+  salesChannel?: SalesChannel;
   cancelReason?: string;
   // Absent on legacy receipts: payment status is unknown, not automatically unpaid.
   paidAmount?: number;
@@ -253,16 +258,23 @@ export interface InvoiceDirectCost {
   amount: number;
 }
 
+export const ORDER_STATUSES = ["NEW", "PACKING", "SHIPPED", "COMPLETED", "CANCELLED"] as const;
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+
 export interface Invoice {
   id: string;
   revision?: number;
   invoiceNumber: string;
   salesChannel: SalesChannel;
+  /** Explicitly records whether this invoice participates in inventory. Missing means legacy stock behavior. */
+  inventoryMode?: InvoiceInventoryMode;
   restaurantId?: string;
   customerName: string;
   date: string;
   dueDate: string;
   status: "ISSUED" | "PARTIALLY_PAID" | "PAID";
+  /** Optional Online fulfillment marker, independent of payment and inventory. */
+  orderStatus?: OrderStatus;
   items: InvoiceItem[];
   /** Biaya internal per transaksi; absen pada invoice yang dibuat sebelum fitur ini ada. */
   directCosts?: InvoiceDirectCost[];
@@ -289,6 +301,8 @@ export interface OperatingExpense {
   category: string;
   description: string;
   amount: number;
+  /** Workspace ownership for separated Resto/Online expenses; legacy rows default to Resto. */
+  salesChannel?: SalesChannel;
 }
 
 export interface PrivateNote {

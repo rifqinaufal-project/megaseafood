@@ -99,9 +99,9 @@ const receiptInput = {
   paidAmount: 25000,
 };
 const invoiceInput = {
-  channel: "RESTAURANT" as const,
-  restaurantId: "restaurant-1",
-  customerName: "Dapoer Ikan",
+  channel: "ONLINE" as const,
+  restaurantId: "",
+  customerName: "Pelanggan Online",
   date: "2026-06-12",
   dueDate: "2026-06-26",
   items: [
@@ -958,7 +958,7 @@ test("Lapak dashboard keeps its four periods and presents a clear overview hiera
   assert.ok(html.indexOf("Buat batch") < html.indexOf("lapak-bento-metrics"));
 
   assert.match(html, /Profit kotor/);
-  assert.match(html, /Komisi dikurangi biaya dalam tujuh hari terakhir/);
+  assert.match(html, /Komisi dikurangi biaya/);
   assert.match(html, /Aktivitas terbaru/);
   assert.match(html, /Batch yang perlu diperhatikan/);
   assert.match(html, /Total harian/);
@@ -970,7 +970,7 @@ test("Lapak dashboard keeps its four periods and presents a clear overview hiera
   assert.equal((html.match(/class="lapak-profit-bar-row"/g) ?? []).length, 7, "Each day has a visible horizontal bar and value");
   assert.match(html, /class="lapak-profit-bar-value/);
   assert.match(html, /tabindex="0" aria-describedby="lapak-tooltip-\d{4}-\d{2}-\d{2}"/);
-  assert.match(html, /aria-label="Profit harian selama 7 hari"/);
+  assert.match(html, /aria-label="Profit harian mingguan"/);
 
   assert.match(html, /Belum ada aktivitas pada periode ini\./);
   assert.match(html, /Belum ada batch dengan komisi atau biaya/);
@@ -1011,6 +1011,34 @@ test("Lapak dashboard KPI values and batch insights follow the selected day", ()
   assert.doesNotMatch(html, /Belum ada transaksi dalam 7 hari ini/);
   assert.doesNotMatch(html, /Belum ada batch dengan komisi atau biaya/);
   assert.doesNotMatch(html, /Belum ada transaksi batch pada periode ini/);
+});
+
+test("Lapak dashboard daily totals and ledger movements follow selected ranges", () => {
+  const date = today();
+  const oldDate = shiftDays(date, -60);
+  const s = emptyBusinessState();
+  s.commissions = [
+    { id: "today", batchId: "b", date, partner: "A", amount: 100, note: "" },
+    { id: "old", batchId: "b", date: oldDate, partner: "A", amount: 500, note: "" },
+  ];
+  s.lapakSales = [
+    { id: "today", date, customerName: "A", kind: "DEBIT", amount: 20, note: "", createdAt: "" },
+    { id: "old", date: oldDate, customerName: "A", kind: "KREDIT", amount: 700, note: "", createdAt: "" },
+  ];
+  const daily = dailyLapakTotals(s, date, 7, { from: date, to: date });
+  assert.equal(daily.length, 1);
+  assert.equal(daily[0].profit, 100);
+  assert.equal(dailyLapakTotals(s, date, 7, null).reduce((sum, item) => sum + item.profit, 0), 600);
+  const render = (period: "Harian" | "Semua") => renderToStaticMarkup(createElement(LapakDashboard, {
+    business: s, period, onPeriodChange: () => {}, onNavigate: () => true,
+  }));
+  const day = render("Harian");
+  const all = render("Semua");
+  assert.match(day, /Selisih kredit dan debit periode ini/);
+  assert.ok(day.includes(`Rp ${formatRupiah(-20)}`));
+  assert.ok(!day.includes(`Rp ${formatRupiah(680)}`));
+  assert.ok(all.includes(`Rp ${formatRupiah(680)}`));
+  assert.ok(all.includes(`Rp ${formatRupiah(600)}`));
 });
 
 test("lapak list pages offer period controls while batch detail stays focused", () => {

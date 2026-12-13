@@ -1,5 +1,5 @@
 import { BusinessPersistenceError, type BusinessUpdater } from "@/src/application/ports/business-store";
-import { defaultCompanyProfile, defaultOwnerUser, seedBusinessState, type BusinessState } from "@/src/domain/business-state";
+import { defaultCompanyProfile, defaultOwnerUser, seedBusinessState, ORDER_STATUSES, type BusinessState } from "@/src/domain/business-state";
 import { DIRECT_COST_CATEGORIES, USER_ROLES } from "@/src/domain/settings";
 import { isBusinessDate, retainDocumentSequences } from "@/src/domain/business-integrity";
 import { validateDanaPlastikEntry } from "@/src/domain/dana-plastik";
@@ -18,9 +18,9 @@ const fields = {
   productions: ["date", "name", "outputUnit", "notes", "createdAt"],
   productionRecipes: ["name", "notes", "createdAt"],
   products: ["sku", "name", "category", "size", "unit", "status"],
-  suppliers: ["name", "contactName", "phone", "email", "address", "status"],
+  suppliers: ["name", "contactName", "phone", "email", "address", "status", "salesChannel"],
   restaurants: ["name", "contactName", "phone", "email", "address", "notes", "status"],
-  receipts: ["receiptNumber", "supplierId", "date", "supplierReference", "dueDate", "notes", "status"],
+  receipts: ["receiptNumber", "supplierId", "date", "supplierReference", "dueDate", "notes", "status", "salesChannel"],
   supplierPayments: ["receiptId", "date", "method", "reference"],
   stockMovements: ["date", "productId", "type", "reference", "notes"],
   customerPrices: ["restaurantId", "productId", "date"],
@@ -87,6 +87,42 @@ function migrateLegacyState(value: Record<string, unknown>): Record<string, unkn
     manualCost: 0,
     latestPurchaseCost: typeof entry.averageHpp === "number" ? entry.averageHpp : 0,
   }));
+  // Rejoin products created by the temporary split catalog before removing its
+  // container, so invoices saved during that experiment keep their product IDs.
+  if (Array.isArray(value.restoProducts) && Array.isArray(migrated.products)) {
+    const products = migrated.products.filter(isRecord);
+    const productIdMap = new Map<string, string>();
+    const matchProduct = (entry: Record<string, unknown>) => products.find((product) =>
+      typeof product.name === "string"
+      && typeof product.category === "string"
+      && typeof product.size === "string"
+      && product.name.toLowerCase() === String(entry.name ?? "").toLowerCase()
+      && product.category.toLowerCase() === String(entry.category ?? "").toLowerCase()
+      && product.size.toLowerCase() === String(entry.size ?? "").toLowerCase(),
+    );
+    const splitProducts = value.restoProducts.filter(isRecord).filter((entry) => {
+      if (typeof entry.id !== "string") return false;
+      const match = matchProduct(entry);
+      if (match?.id && match.id !== entry.id) productIdMap.set(entry.id, String(match.id));
+      return !match && !products.some((product) => product.id === entry.id);
+    }).map((entry) => ({ ...entry, trackStock: false, averageHpp: 0, latestPurchaseCost: 0, stockBalance: 0, minimumStock: 0 }));
+    migrated.products = [
+      ...migrated.products,
+      ...splitProducts,
+    ];
+    if (productIdMap.size && Array.isArray(migrated.invoices)) {
+      migrated.invoices = migrated.invoices.map((invoice) => isRecord(invoice) && Array.isArray(invoice.items)
+        ? {
+          ...invoice,
+          items: invoice.items.map((item) => isRecord(item) && typeof item.productId === "string"
+            ? { ...item, productId: productIdMap.get(item.productId) ?? item.productId }
+            : item),
+        }
+        : invoice);
+    }
+  }
+  delete migrated.restoProducts;
+  migrate("suppliers", (entry) => missing(entry, { email: "", address: "", salesChannel: "RESTAURANT" }));
   migrate("invoices", (entry) => {
     if (!Array.isArray(entry.items)) return null;
     let changed = false;
@@ -104,13 +140,12 @@ function migrateLegacyState(value: Record<string, unknown>): Record<string, unkn
     });
     return changed ? { ...entry, items } : null;
   });
-  migrate("suppliers", (entry) => missing(entry, { email: "", address: "" }));
   migrate("restaurants", (entry) => missing(entry, { email: "", address: "", notes: "" }));
   migrate("receipts", (entry) => {
-    if (Array.isArray(entry.items)) return missing(entry, { supplierReference: "", dueDate: "", notes: "" });
+    if (Array.isArray(entry.items)) return missing(entry, { supplierReference: "", dueDate: "", notes: "", salesChannel: "RESTAURANT" });
     const { productId, manualWeight, digitalWeight, unitPurchasePrice, ...rest } = entry;
     const items = typeof productId === "string" ? [{ productId, manualQuantity: manualWeight, digitalQuantity: digitalWeight, unitCost: unitPurchasePrice }] : entry.items;
-    return { ...rest, items, supplierReference: entry.supplierReference ?? "", dueDate: entry.dueDate ?? "", notes: entry.notes ?? "" };
+    return { ...rest, items, supplierReference: entry.supplierReference ?? "", dueDate: entry.dueDate ?? "", notes: entry.notes ?? "", salesChannel: entry.salesChannel ?? "RESTAURANT" };
   });
   const rawLapakSales = value.lapakSales;
   if (!Array.isArray(rawLapakSales)) {
@@ -258,6 +293,18 @@ export function normalizeBusinessState(input: unknown): BusinessState {
         if (typeof entry.trackStock !== "boolean") throw new Error("Mode stok produk tidak valid");
         if (typeof entry.manualCost !== "number" || !Number.isFinite(entry.manualCost) || entry.manualCost < 0) throw new Error("HPP manual produk tidak valid");
       }
+      if (key === "invoices") {
+        if (![
+          "RESTAURANT",
+          "ONLINE",
+        ].includes(entry.salesChannel as string)) throw new Error("Channel invoice tidak valid");
+        if (entry.inventoryMode !== undefined && !["STOCK", "NON_STOCK"].includes(entry.inventoryMode as string)) throw new Error("Mode inventory invoice tidak valid");
+        if (entry.orderStatus !== undefined && (entry.salesChannel !== "ONLINE" || !ORDER_STATUSES.includes(entry.orderStatus as never))) throw new Error("Status pesanan tidak valid");
+      }
+      if (key === "operatingExpenses" && entry.salesChannel !== undefined && !["RESTAURANT", "ONLINE"].includes(entry.salesChannel as string))
+        throw new Error("Channel pengeluaran tidak valid");
+      if ((key === "suppliers" || key === "receipts") && !["RESTAURANT", "ONLINE"].includes(entry.salesChannel as string))
+        throw new Error(`Channel ${key} tidak valid`);
       if (key === "sourcings") {
         if (!Number.isSafeInteger(entry.sequence) || (entry.sequence as number) <= 0) throw new Error("Nomor pengadaan tidak valid");
         if (!["SUPPLIER", "BENGKELAN"].includes(entry.sourceType as string)) throw new Error("Sumber pengadaan tidak valid");

@@ -39,6 +39,7 @@ import {
   type BusinessState,
   type DirectCostCategory,
   type Invoice,
+  type InvoiceInventoryMode,
   type Payment,
   type SalesChannel,
 } from "@/src/domain/business-state";
@@ -84,6 +85,8 @@ type Props = {
     batchId?: string,
   ) => void;
   page: "Invoices" | "Payments";
+  /** Workspace channel; it prevents Resto and Online invoices from mixing in one screen. */
+  channel?: SalesChannel;
   initialFormOpen?: boolean;
   initialInvoiceId?: string;
 };
@@ -218,6 +221,7 @@ function Field({
 }
 
 type EffectiveStatus = EffectiveInvoiceStatus;
+const orderStatusLabels = { NEW: "Baru", PACKING: "Dikemas", SHIPPED: "Dikirim", COMPLETED: "Selesai", CANCELLED: "Dibatalkan" } as const;
 const effectiveStatus = (invoice: Invoice): EffectiveStatus =>
   effectiveInvoiceStatus(invoice, today());
 const statusTone: Record<EffectiveStatus, string> = {
@@ -301,6 +305,7 @@ export function InvoiceEditor({
   initialInvoice,
   onCancel,
   onSaved,
+  channel = "RESTAURANT",
 }: Omit<Props, "page"> & {
   initialInvoice?: Invoice;
   onCancel: () => void;
@@ -308,11 +313,15 @@ export function InvoiceEditor({
 }) {
   const [original] = useState(initialInvoice);
   const [draft, setDraft] = useState(() => ({
-    channel: original?.salesChannel ?? ("RESTAURANT" as SalesChannel),
+    channel: original?.salesChannel ?? channel,
+    // A legacy invoice has no mode but historically affected stock. Only a
+    // newly created Resto invoice defaults to non-stock behavior.
+    inventoryMode: original?.inventoryMode ?? "STOCK",
     restaurantId: original?.restaurantId ?? "",
     customerName: original?.customerName ?? "",
     date: original?.date ?? today(),
     dueDate: original?.dueDate ?? today(),
+    orderStatus: original?.orderStatus ?? "",
     discount: String(original?.discount ?? 0),
     lines: original
       ? original.items.map((line, index) => ({
@@ -337,6 +346,7 @@ export function InvoiceEditor({
   const [saveError, setSaveError] = useState("");
   const dirty = JSON.stringify(draft) !== initialDraft;
   useUnsavedChanges(dirty);
+  const productCatalog = business.products;
   const legacy = !!original && original.items.length === 0;
   const current =
     original && business.invoices.find((invoice) => invoice.id === original.id);
@@ -345,10 +355,12 @@ export function InvoiceEditor({
     (!current || (current.revision ?? 0) !== (original.revision ?? 0));
   const input: InvoiceInput = {
     channel: draft.channel,
+    inventoryMode: draft.inventoryMode as InvoiceInventoryMode,
     restaurantId: draft.restaurantId,
     customerName: draft.customerName,
     date: draft.date,
     dueDate: draft.dueDate,
+    orderStatus: draft.orderStatus ? draft.orderStatus as Invoice["orderStatus"] : undefined,
     discount: number(draft.discount),
     expectedRevision: original?.revision ?? 0,
     items: draft.lines.map((line) => ({
@@ -384,7 +396,7 @@ export function InvoiceEditor({
     business.customerPrices.find(
       (item) => item.restaurantId === restaurantId && item.productId === productId,
     )?.sellingPrice ??
-    business.products.find((product) => product.id === productId)
+    productCatalog.find((product) => product.id === productId)
       ?.defaultSellingPrice;
   const setLine = (index: number, key: keyof DraftLine, value: string) => {
     setSaveError("");
@@ -454,7 +466,7 @@ export function InvoiceEditor({
         .filter((line) => number(line.marginQuantity) > 0)
         .map(
           (line) =>
-            business.products.find((item) => item.id === line.productId)?.unit,
+            productCatalog.find((item) => item.id === line.productId)?.unit,
         )
         .filter(Boolean),
     ),
@@ -504,12 +516,12 @@ export function InvoiceEditor({
     <div className="workspace-page invoice-workspace">
       <button className="back-link" type="button" onClick={cancel}>
         <ArrowLeft size={15} />{" "}
-        {original ? "Kembali ke detail invoice" : "Semua invoice"}
+        {channel === "ONLINE" ? (original ? "Kembali ke detail pesanan" : "Semua pesanan") : (original ? "Kembali ke detail invoice" : "Semua invoice")}
       </button>
       <PageHead
-        eyebrow="Resto & Online / Invoice"
-        title={original ? "Edit invoice" : "Invoice baru"}
-        description={original?.invoiceNumber ?? "Pilih restoran, tambahkan item produk, lalu periksa ringkasan internal sebelum menyimpan."}
+        eyebrow={channel === "ONLINE" ? "Online / Pesanan" : "Resto / Invoice"}
+        title={channel === "ONLINE" ? (original ? "Edit pesanan" : "Pesanan baru") : (original ? "Edit invoice" : "Invoice baru")}
+        description={original?.invoiceNumber ?? (channel === "ONLINE" ? "Isi pelanggan, tambahkan produk, lalu periksa ringkasan sebelum menyimpan." : "Pilih restoran, tambahkan item produk, lalu periksa ringkasan internal sebelum menyimpan.")}
       />
       <form
         noValidate
@@ -542,24 +554,10 @@ export function InvoiceEditor({
             <SectionHead
               icon={<UserRound size={16} />}
               title="Informasi Pelanggan"
-              description="Tentukan restoran dan periode pembayaran invoice."
+              description={channel === "ONLINE" ? "Tentukan pelanggan dan periode pembayaran pesanan." : "Tentukan restoran dan periode pembayaran invoice."}
             />
             <div className="form-grid">
-              <Field
-                label="Channel penjualan"
-                value={draft.channel}
-                fullWidth
-                required
-                onChange={(value) =>
-                  setDraft((previous) => ({
-                    ...previous,
-                    channel: value as SalesChannel,
-                    restaurantId: "",
-                    customerName: "",
-                    dueDate: previous.date,
-                  }))
-                }
-              >
+              <Field label="Channel penjualan" value={draft.channel} fullWidth disabled onChange={() => {}}>
                 <option value="RESTAURANT">Restoran</option>
                 <option value="ONLINE">Online</option>
               </Field>
@@ -631,7 +629,7 @@ export function InvoiceEditor({
                 error={error("customerName")}
               />
               <Field
-                label="Tanggal invoice"
+                label={channel === "ONLINE" ? "Tanggal pesanan" : "Tanggal invoice"}
                 type="date"
                 value={draft.date}
                 required
@@ -651,6 +649,10 @@ export function InvoiceEditor({
                   }))
                 }
               />
+              {channel === "ONLINE" && <Field label="Status pesanan (opsional)" value={draft.orderStatus} onChange={(value) => setDraft((previous) => ({ ...previous, orderStatus: value }))} hint="Penanda operasional saja; tidak mengubah stok, pembayaran, atau laporan.">
+                <option value="">Belum ditentukan</option>
+                {Object.entries(orderStatusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </Field>}
               <Field
                 label="Jatuh tempo"
                 type="date"
@@ -658,7 +660,7 @@ export function InvoiceEditor({
                 required
                 error={error("dueDate")}
                 onChange={(value) => set("dueDate", value)}
-                hint="Mengikuti termin restoran; boleh dikoreksi."
+                hint={channel === "ONLINE" ? "Pilih tanggal jatuh tempo pembayaran." : "Mengikuti termin restoran; boleh dikoreksi."}
               />
             </div>
           </section>
@@ -668,7 +670,7 @@ export function InvoiceEditor({
               icon={<PackageOpen size={16} />}
               title="Item Produk"
               badge={draft.lines.length ? `${draft.lines.length} item` : undefined}
-              description="HPP otomatis memakai rata-rata harga stok. Harga jual dapat disesuaikan khusus untuk invoice ini."
+              description="Produk berstok memakai HPP rata-rata dan mengurangi stok bersama; produk non-stok memakai HPP manual tanpa mutasi persediaan."
               action={
                 !legacy && (
                   <button
@@ -721,7 +723,7 @@ export function InvoiceEditor({
                   </thead>
                   <tbody>
                     {draft.lines.map((line, index) => {
-                      const product = business.products.find(
+                      const product = productCatalog.find(
                         (item) => item.id === line.productId,
                       );
                       const item = calculated.items[index];
@@ -747,7 +749,7 @@ export function InvoiceEditor({
                               invalid={!!productError}
                               value={line.productId}
                               onChange={(value) => setLine(index, "productId", value)}
-                              options={business.products
+                              options={productCatalog
                                 .filter(
                                   (entry) =>
                                     entry.status === "ACTIVE" ||
@@ -1171,10 +1173,10 @@ export function InvoiceEditor({
                 )
                   .filter(Boolean)
                   .map((id) => {
-                    const product = business.products.find(
+                    const product = productCatalog.find(
                       (item) => item.id === id,
                     );
-                    const next = calculated.products.find(
+                     const next = calculated.products.find(
                       (item) => item.id === id,
                     );
                     return (
@@ -1209,7 +1211,9 @@ function PaymentForm({
   payment,
   onCancel,
   onSaved,
+  channel = "RESTAURANT",
 }: Pick<Props, "business" | "commands" | "onNotify"> & {
+  channel?: SalesChannel;
   invoiceId?: string;
   payment?: Payment;
   onCancel: () => void;
@@ -1283,7 +1287,7 @@ function PaymentForm({
             >
               <option value="">Pilih invoice</option>
               {business.invoices
-                .filter((item) => item.outstandingAmount > 0)
+                .filter((item) => item.salesChannel === channel && item.outstandingAmount > 0)
                 .map((item) => (
                   <option key={item.id} value={item.id}>
                     {item.invoiceNumber} · {item.customerName} ·{" "}
@@ -1398,8 +1402,7 @@ function DeleteInvoice({
               <li key={id}>
                 Kembalikan {quantity(qty)}{" "}
                 {business.products.find((item) => item.id === id)?.unit}{" "}
-                {invoice.items.find((item) => item.productId === id)
-                  ?.productName ??
+                {invoice.items.find((item) => item.productId === id)?.productName ??
                   business.products.find((item) => item.id === id)?.name}{" "}
                 ke stok.
               </li>
@@ -1472,6 +1475,7 @@ export function InvoiceDetail({
   onDelete,
   onEditPayment,
   onDeletePayment,
+  onOrderStatusChange,
 }: {
   invoice: Invoice;
   business: BusinessState;
@@ -1482,6 +1486,7 @@ export function InvoiceDetail({
   onDelete: () => void;
   onEditPayment: (payment: Payment) => void;
   onDeletePayment: (payment: Payment) => void;
+  onOrderStatusChange?: (status: Invoice["orderStatus"]) => void;
 }) {
   const payments = business.payments
     .filter((payment) => payment.invoiceId === invoice.id)
@@ -1505,14 +1510,14 @@ export function InvoiceDetail({
       <div className="invoice-screen-only">
         <nav className="mb-3 flex flex-wrap items-center gap-2 text-sm text-muted-foreground" aria-label="Lokasi halaman">
           <button className="text-link" type="button" onClick={onBack}>
-            <ArrowLeft size={15} /> Daftar invoice
+            <ArrowLeft size={15} /> {invoice.salesChannel === "ONLINE" ? "Daftar pesanan" : "Daftar invoice"}
           </button>
           <span aria-hidden="true">/</span>
           <span aria-current="page">{invoice.invoiceNumber}</span>
         </nav>
         <div className="workspace-page-head">
           <div>
-            <p className="eyebrow">Resto &amp; Online / Detail invoice</p>
+            <p className="eyebrow">{invoice.salesChannel === "ONLINE" ? "Online / Detail pesanan" : "Resto / Detail invoice"}</p>
             <h1 className="invoice-detail-title">
               {invoice.invoiceNumber}
               <Status invoice={invoice} />
@@ -1739,6 +1744,14 @@ export function InvoiceDetail({
       </section>
       </div>
       <aside className="invoice-detail-side invoice-screen-only">
+        {invoice.salesChannel === "ONLINE" && onOrderStatusChange && (
+          <section className="panel">
+            <Field label="Status pesanan (opsional)" value={invoice.orderStatus ?? ""} onChange={(value) => onOrderStatusChange((value || undefined) as Invoice["orderStatus"])} hint="Status hanya penanda. Dibatalkan tidak mengembalikan stok, mengubah laporan, atau memproses refund.">
+              <option value="">Belum ditentukan</option>
+              {Object.entries(orderStatusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </Field>
+          </section>
+        )}
         <section className="panel">
           <div className="side-heading">
             <i className={isPaid ? "side-icon is-paid" : "side-icon"}>
@@ -1853,6 +1866,7 @@ export default function InvoiceWorkspace({
   page,
   initialFormOpen = false,
   initialInvoiceId,
+  channel = "RESTAURANT",
 }: Props) {
   const [view, setView] = useState<"list" | "create" | "detail" | "edit">(
     initialInvoiceId
@@ -1876,29 +1890,30 @@ export default function InvoiceWorkspace({
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("ALL");
+  const [orderStatus, setOrderStatus] = useState("ALL");
   const [pageNumber, setPageNumber] = useState(1);
   const invoiceId = initialInvoiceId ?? uncontrolledInvoiceId;
-  const invoice = business.invoices.find((item) => item.id === invoiceId);
+  const invoice = business.invoices.find((item) => item.id === invoiceId && item.salesChannel === channel);
   const showInvoice = (id: string) => {
     setUncontrolledInvoiceId(id);
     setView("detail");
     setPaymentForm(null);
     setDeleteOpen(false);
-    onNavigate?.("resto", "Invoice", false, id);
+    onNavigate?.(channel === "ONLINE" ? "online" : "resto", "Invoice", false, id);
   };
   const navigate = (action: () => void) => {
     if (confirmDiscardChanges()) action();
   };
   const openInvoice = (id: string) => {
     if (onNavigate) {
-      onNavigate("resto", "Invoice", false, id);
+      onNavigate(channel === "ONLINE" ? "online" : "resto", "Invoice", false, id);
       return;
     }
     navigate(() => showInvoice(id));
   };
   const backToInvoiceList = () => {
     if (onNavigate) {
-      onNavigate("resto", "Invoice");
+      onNavigate(channel === "ONLINE" ? "online" : "resto", "Invoice");
       return;
     }
     setUncontrolledInvoiceId(undefined);
@@ -1925,14 +1940,15 @@ export default function InvoiceWorkspace({
   };
   if (view === "create" || (view === "edit" && invoice))
     return (
-      <InvoiceEditor
+       <InvoiceEditor
         key={view === "edit" ? invoice!.id : "new"}
         business={business}
         commands={commands}
         onNotify={onNotify}
         initialInvoice={view === "edit" ? invoice : undefined}
         onCancel={() => setView(view === "edit" ? "detail" : "list")}
-        onSaved={showInvoice}
+         onSaved={showInvoice}
+         channel={channel}
       />
     );
   if (view === "detail" || view === "edit")
@@ -1963,10 +1979,14 @@ export default function InvoiceWorkspace({
               }
               onEditPayment={(payment) => requestPayment({ payment })}
               onDeletePayment={removePayment}
+              onOrderStatusChange={channel === "ONLINE" ? (next) => {
+                const result = commands.updateOrderStatus(invoice.id, next, invoice.revision ?? 0);
+                onNotify(result.message, result.ok ? "success" : "error");
+              } : undefined}
             />
             {paymentForm && (
               <PaymentForm
-                {...{ business, commands, onNotify }}
+                 {...{ business, commands, onNotify, channel }}
                 {...paymentForm}
                 key={paymentForm.key}
                 onCancel={() => setPaymentForm(null)}
@@ -1981,7 +2001,7 @@ export default function InvoiceWorkspace({
                   setDeleteOpen(false);
                   setUncontrolledInvoiceId(undefined);
                   if (onNavigate) {
-                    onNavigate("resto", "Invoice");
+                     onNavigate(channel === "ONLINE" ? "online" : "resto", "Invoice");
                   } else {
                     setView("list");
                   }
@@ -2006,7 +2026,7 @@ export default function InvoiceWorkspace({
       </div>
     );
   const query = search.trim().toLowerCase();
-  const allInvoices = business.invoices;
+  const allInvoices = business.invoices.filter((item) => item.salesChannel === channel);
   const counts = {
     ALL: allInvoices.length,
     ISSUED: 0,
@@ -2032,15 +2052,16 @@ export default function InvoiceWorkspace({
         `${item.invoiceNumber} ${item.customerName}`
           .toLowerCase()
           .includes(query) &&
-        (status === "ALL" || effectiveStatus(item) === status),
+        (status === "ALL" || effectiveStatus(item) === status) &&
+        (channel !== "ONLINE" || orderStatus === "ALL" || (item.orderStatus ?? "UNSET") === orderStatus),
     )
     .sort((a, b) => b.date.localeCompare(a.date));
   const payments = [...business.payments]
     .filter((item) => {
       const invoice = business.invoices.find(
-        (invoice) => invoice.id === item.invoiceId,
+        (invoice) => invoice.id === item.invoiceId && invoice.salesChannel === channel,
       );
-      return `${invoice?.invoiceNumber} ${invoice?.customerName} ${item.reference} ${item.date} ${item.method}`
+       return invoice?.salesChannel === channel && `${invoice?.invoiceNumber} ${invoice?.customerName} ${item.reference} ${item.date} ${item.method}`
         .toLowerCase()
         .includes(query);
     })
@@ -2055,7 +2076,7 @@ export default function InvoiceWorkspace({
   const goInvoice = (id: string, next: "detail" | "edit" | "delete") => {
     if (next === "detail" && onNavigate) {
       setUncontrolledInvoiceId(id);
-      onNavigate("resto", "Invoice", false, id);
+       onNavigate(channel === "ONLINE" ? "online" : "resto", "Invoice", false, id);
       return;
     }
     navigate(() => {
@@ -2087,9 +2108,9 @@ export default function InvoiceWorkspace({
   return (
     <div className="workspace-page invoice-workspace">
       <PageHead
-        eyebrow="Resto & Online"
-        title={isInvoices ? "Invoice" : "Pembayaran"}
-        description={isInvoices ? "Kelola invoice dan pembayaran restoran" : "Riwayat pembayaran invoice"}
+        eyebrow={channel === "ONLINE" ? "Online" : "Resto"}
+        title={isInvoices ? (channel === "ONLINE" ? "Pesanan Online" : "Invoice") : "Pembayaran"}
+         description={isInvoices ? (channel === "ONLINE" ? "Kelola pesanan online dan stok bersama" : "Kelola invoice restoran dan stok bersama") : channel === "ONLINE" ? "Riwayat pembayaran pesanan" : "Riwayat pembayaran invoice"}
       >
         {isInvoices && (
           <>
@@ -2097,7 +2118,7 @@ export default function InvoiceWorkspace({
               <Download size={15} /> Export
             </button>
             <RestoPrimaryButton type="button" onClick={() => navigate(() => setView("create"))}>
-              <Plus size={16} /> Buat Invoice
+               <Plus size={16} /> {channel === "ONLINE" ? "Buat Pesanan" : "Buat Invoice"}
             </RestoPrimaryButton>
           </>
         )}
@@ -2113,7 +2134,7 @@ export default function InvoiceWorkspace({
               <ReceiptText size={18} />
               <div>
                 <strong>{counts.ALL}</strong>
-                <small>Invoice</small>
+               <small>{channel === "ONLINE" ? "Pesanan" : "Invoice"}</small>
               </div>
             </div>
           </div>
@@ -2132,17 +2153,17 @@ export default function InvoiceWorkspace({
           <div className="invoice-overview-stats">
             <div>
               <div><i className="dot-paid" /><span>Lunas</span></div>
-              <small>{counts.PAID} invoice</small>
+              <small>{counts.PAID} {channel === "ONLINE" ? "pesanan" : "invoice"}</small>
               <strong>{money(amounts.PAID)}</strong>
             </div>
             <div>
               <div><i className="dot-open" /><span>Belum Lunas</span></div>
-              <small>{openCount} invoice</small>
+              <small>{openCount} {channel === "ONLINE" ? "pesanan" : "invoice"}</small>
               <strong>{money(amounts.OPEN)}</strong>
             </div>
             <div className={counts.OVERDUE > 0 ? "is-overdue" : "is-empty"}>
               <div><i className="dot-overdue" /><span>Jatuh Tempo</span></div>
-              <small>{counts.OVERDUE} invoice</small>
+              <small>{counts.OVERDUE} {channel === "ONLINE" ? "pesanan" : "invoice"}</small>
               <strong>{counts.OVERDUE > 0 ? money(amounts.OVERDUE) : "—"}</strong>
             </div>
           </div>
@@ -2172,7 +2193,7 @@ export default function InvoiceWorkspace({
       )}
       {paymentForm && (
         <PaymentForm
-          {...{ business, commands, onNotify }}
+           {...{ business, commands, onNotify, channel }}
           {...paymentForm}
           key={paymentForm.key}
           onCancel={() => setPaymentForm(null)}
@@ -2189,8 +2210,9 @@ export default function InvoiceWorkspace({
                   setSearch(value);
                   setPageNumber(1);
                 }}
-                placeholder="Cari nomor invoice atau restoran..."
+                 placeholder={channel === "ONLINE" ? "Cari nomor pesanan atau pelanggan..." : "Cari nomor invoice atau restoran..."}
               />
+              {channel === "ONLINE" && <label>Status pesanan <select aria-label="Filter status pesanan" value={orderStatus} onChange={(event) => { setOrderStatus(event.target.value); setPageNumber(1); }}><option value="ALL">Semua status pesanan</option><option value="UNSET">Belum ditentukan</option>{Object.entries(orderStatusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>}
             </div>
             <Tabs
               value={status}
@@ -2207,13 +2229,13 @@ export default function InvoiceWorkspace({
               ]}
             />
             <Table
-              columns={["Nomor Invoice", "Restoran", "Tanggal", "Jatuh Tempo", "Total", "Margin", "Dibayar", "Sisa", "Status", "Aksi"]}
+              columns={[channel === "ONLINE" ? "Nomor Pesanan" : "Nomor Invoice", channel === "ONLINE" ? "Pelanggan" : "Restoran", "Tanggal", "Jatuh Tempo", "Total", "Margin", "Dibayar", "Sisa", "Status Pembayaran", ...(channel === "ONLINE" ? ["Status Pesanan"] : []), "Aksi"]}
               count={invoices.length}
               className="invoice-table"
               empty={
-                query || status !== "ALL"
-                  ? "Tidak ada invoice yang cocok. Coba ubah filter atau kata kunci pencarian."
-                  : "Belum ada invoice. Gunakan Buat Invoice untuk mulai."
+                query || status !== "ALL" || orderStatus !== "ALL"
+                  ? "Tidak ada transaksi yang cocok. Coba ubah filter atau kata kunci pencarian."
+                  : channel === "ONLINE" ? "Belum ada pesanan. Gunakan Buat Pesanan untuk mulai." : "Belum ada invoice. Gunakan Buat Invoice untuk mulai."
               }
             >
               {invoicePage.rows.map((invoice) => {
@@ -2228,15 +2250,15 @@ export default function InvoiceWorkspace({
                       openInvoice(invoice.id);
                     }}
                   >
-                    <Cell label="Nomor Invoice" className="resource-primary-cell">
+                    <Cell label={channel === "ONLINE" ? "Nomor Pesanan" : "Nomor Invoice"} className="resource-primary-cell">
                       <button className="text-link" type="button">
                         {invoice.invoiceNumber}
                       </button>
                     </Cell>
-                    <Cell label="Restoran" className="cell-wrap">
+                    <Cell label={channel === "ONLINE" ? "Pelanggan" : "Restoran"} className="cell-wrap">
                       <strong>{invoice.customerName}</strong>
                       <small className="cell-sub">
-                        {invoice.salesChannel === "RESTAURANT" ? "Restoran" : "Online"}
+                         {invoice.salesChannel === "RESTAURANT" ? "Restoran" : "Online"}
                       </small>
                     </Cell>
                     <Cell label="Tanggal" className="nowrap">{invoice.date}</Cell>
@@ -2262,18 +2284,19 @@ export default function InvoiceWorkspace({
                       )}
                     </Cell>
                     <Cell label="Status" className="nowrap"><Status invoice={invoice} /></Cell>
+                    {channel === "ONLINE" && <Cell label="Status Pesanan" className="nowrap">{invoice.orderStatus ? orderStatusLabels[invoice.orderStatus] : "Belum ditentukan"}</Cell>}
                     <Cell label="Aksi" className="row-actions">
                       <ActionButton
-                        label={`Aksi invoice ${invoice.invoiceNumber}`}
+                        label={`Aksi ${channel === "ONLINE" ? "pesanan" : "invoice"} ${invoice.invoiceNumber}`}
                         items={[
                           { label: "Lihat Invoice Digital", icon: <ReceiptText />, onSelect: () => void openInvoiceLink(invoice, onNotify) },
                           { label: "Kirim WhatsApp", icon: <MessageCircle />, onSelect: () => sendInvoiceWhatsapp(invoice, business, onNotify) },
                           { label: "Unduh PDF", icon: <Download />, onSelect: () => saveInvoicePdf(invoice, business, onNotify) },
-                          { label: "Edit invoice", icon: <Pencil />, onSelect: () => goInvoice(invoice.id, "edit") },
+                          { label: channel === "ONLINE" ? "Edit pesanan" : "Edit invoice", icon: <Pencil />, onSelect: () => goInvoice(invoice.id, "edit") },
                           ...(invoice.outstandingAmount > 0 ? [
                             { label: "Catat pembayaran", icon: <CreditCard />, onSelect: () => requestPayment({ invoiceId: invoice.id }) },
                           ] : []),
-                          { label: "Hapus invoice", icon: <Trash2 />, destructive: true, onSelect: () => goInvoice(invoice.id, "delete") },
+                          { label: channel === "ONLINE" ? "Hapus pesanan" : "Hapus invoice", icon: <Trash2 />, destructive: true, onSelect: () => goInvoice(invoice.id, "delete") },
                         ]}
                       />
                     </Cell>

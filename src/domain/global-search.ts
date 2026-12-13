@@ -14,7 +14,7 @@ export type GlobalSearchResult = {
 const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("id-ID");
 
 /** Pencarian lintas data bisnis. Hanya teks dan referensi yang dibutuhkan UI yang dikembalikan. */
-export function searchBusiness(state: BusinessState, query: string, limit = 18): GlobalSearchResult[] {
+export function searchBusiness(state: BusinessState, query: string, limit = 18, activeModule?: Module): GlobalSearchResult[] {
   const term = normalize(query.trim());
   if (!term) return [];
   const results: GlobalSearchResult[] = [];
@@ -24,12 +24,14 @@ export function searchBusiness(state: BusinessState, query: string, limit = 18):
 
   for (const invoice of state.invoices) add({
     kind: "Invoice", title: invoice.invoiceNumber, detail: `${invoice.customerName} · ${invoice.date} · Rp ${formatRupiah(invoice.total)}`,
-    module: "resto", page: "Invoice", invoiceId: invoice.id,
+    module: invoice.salesChannel === "ONLINE" ? "online" : "resto", page: "Invoice", invoiceId: invoice.id,
   }, [invoice.invoiceNumber, invoice.customerName, invoice.date, ...invoice.items.map((item) => item.productName)]);
 
   for (const product of state.products) add({
     kind: "Produk", title: product.name, detail: product.trackStock === false ? `${product.sku} · ${product.category} · Non-stok` : `${product.sku} · ${product.category} · Stok ${product.stockBalance} ${product.unit}`,
-    module: "resto", page: "Stok",
+    // Products are shared; preserve the current Resto/Online workspace when
+    // opening a product result instead of forcing the user to another menu.
+    module: activeModule === "resto" || activeModule === "online" ? activeModule : "online", page: "Stok",
   }, [product.name, product.sku, product.category, product.size]);
 
   for (const restaurant of state.restaurants) add({
@@ -39,7 +41,7 @@ export function searchBusiness(state: BusinessState, query: string, limit = 18):
 
   for (const supplier of state.suppliers) add({
     kind: "Supplier", title: supplier.name, detail: [supplier.contactName, supplier.phone].filter(Boolean).join(" · "),
-    module: "resto", page: "Supplier",
+    module: supplier.salesChannel === "ONLINE" ? "online" : "resto", page: "Supplier",
   }, [supplier.name, supplier.contactName, supplier.phone, supplier.email]);
 
   for (const batch of state.batches) add({
@@ -72,7 +74,7 @@ export function searchBusiness(state: BusinessState, query: string, limit = 18):
 
   for (const expense of state.operatingExpenses) add({
     kind: "Pengeluaran Resto", title: expense.description, detail: `${expense.category} · ${expense.date} · Rp ${formatRupiah(expense.amount)}`,
-    module: "resto", page: "Pengeluaran",
+    module: expense.salesChannel === "ONLINE" ? "online" : "resto", page: "Pengeluaran",
   }, [expense.description, expense.category, expense.date, expense.id]);
 
   for (const receipt of state.receipts) {
@@ -80,7 +82,7 @@ export function searchBusiness(state: BusinessState, query: string, limit = 18):
     const productNames = receipt.items.map((item) => state.products.find((product) => product.id === item.productId)?.name).filter(Boolean).join(", ");
     add({
       kind: "Penerimaan Stok", title: receipt.receiptNumber, detail: `${supplier} · ${receipt.date} · ${productNames}`,
-      module: "resto", page: "Stok",
+      module: receipt.salesChannel === "ONLINE" ? "online" : "resto", page: "Stok",
     }, [receipt.receiptNumber, receipt.supplierReference, receipt.date, receipt.notes, supplier, productNames]);
   }
 
@@ -88,7 +90,7 @@ export function searchBusiness(state: BusinessState, query: string, limit = 18):
     const invoice = state.invoices.find((item) => item.id === payment.invoiceId);
     add({
       kind: "Pembayaran Invoice", title: invoice?.invoiceNumber || payment.reference || "Pembayaran", detail: `${invoice?.customerName ?? "Invoice"} · ${payment.date} · Rp ${formatRupiah(payment.amount)} · ${payment.method}`,
-      module: "resto", page: "Pembayaran",
+      module: invoice?.salesChannel === "ONLINE" ? "online" : "resto", page: "Pembayaran",
     }, [payment.reference, payment.method, payment.date, invoice?.invoiceNumber, invoice?.customerName]);
   }
 
@@ -96,7 +98,7 @@ export function searchBusiness(state: BusinessState, query: string, limit = 18):
     const receipt = state.receipts.find((item) => item.id === payment.receiptId);
     add({
       kind: "Pembayaran Supplier", title: payment.reference || receipt?.receiptNumber || "Pembayaran supplier", detail: `${payment.date} · Rp ${formatRupiah(payment.amount)} · ${payment.method}`,
-      module: "resto", page: "Utang",
+      module: receipt?.salesChannel === "ONLINE" ? "online" : "resto", page: "Utang",
     }, [payment.reference, payment.method, payment.date, receipt?.receiptNumber]);
   }
 
@@ -104,7 +106,7 @@ export function searchBusiness(state: BusinessState, query: string, limit = 18):
     const product = state.products.find((item) => item.id === movement.productId)?.name ?? "Produk";
     add({
       kind: "Pergerakan Stok", title: product, detail: `${movement.date} · ${movement.reference} · ${movement.notes}`,
-      module: "resto", page: "Stok",
+      module: activeModule === "resto" || activeModule === "online" ? activeModule : "online", page: "Stok",
     }, [product, movement.reference, movement.notes, movement.date, movement.id]);
   }
 

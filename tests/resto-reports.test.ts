@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createBusinessCommands } from "../src/application/use-cases/business-commands";
-import { seedBusinessState, type BusinessState, type Invoice, type Receipt } from "../src/domain/business-state";
+import { seedBusinessState, today, type BusinessState, type Invoice, type Receipt } from "../src/domain/business-state";
 import { effectiveInvoiceStatus } from "../src/domain/invoice";
 import {
   buildRestoReport,
@@ -58,9 +58,9 @@ function state(): BusinessState {
   };
 }
 
-test("report anchor follows the latest transaction and never exceeds today", () => {
+test("report anchor uses today even when the latest transaction is older", () => {
   const s = state();
-  assert.equal(reportAnchor(s, "2026-11-17"), "2026-11-10");
+  assert.equal(reportAnchor(s, "2026-11-17"), "2026-11-17");
   assert.equal(reportAnchor(s, "2026-11-05"), "2026-11-05");
   const range = periodRange("7d", "2026-11-10");
   assert.equal(range.start, "2026-11-04");
@@ -69,14 +69,14 @@ test("report anchor follows the latest transaction and never exceeds today", () 
 
 test("buildRestoReport filters by period and derives profit, receivables and overdue", () => {
   const s = state();
-  const week = buildRestoReport(s, "7d", "2026-11-17");
+  const week = buildRestoReport(s, "7d", "2026-11-10");
   assert.equal(week.metrics.orders, 2);
   assert.equal(week.metrics.revenue, 3000);
   assert.equal(week.metrics.hpp, 1800);
   assert.equal(week.metrics.operatingExpenses, 100);
   assert.equal(week.metrics.netProfit, 1100);
   assert.equal(week.metrics.receivables, 1500);
-  assert.equal(week.metrics.overdueCount, 1);
+  assert.equal(week.metrics.overdueCount, 0);
   assert.equal(week.metrics.paidAmount, 1500);
   assert.equal(week.daily.length, 2);
   assert.deepEqual(week.expenseByCategory, [{ category: "Logistik", amount: 100 }]);
@@ -86,6 +86,24 @@ test("buildRestoReport filters by period and derives profit, receivables and ove
   const empty = buildRestoReport({ ...s, invoices: [], operatingExpenses: [] }, "30d", "2026-11-17");
   assert.equal(empty.metrics.netMargin, 0);
   assert.equal(empty.daily.length, 0);
+});
+
+test("report periods use current dates, isolate receipt channels and retain all history", () => {
+  const s = state();
+  const receipt = (id: string, date: string, salesChannel?: "ONLINE" | "RESTAURANT"): Receipt => ({
+    id, receiptNumber: id, supplierId: "s", date, items: [], subtotal: 100,
+    status: "POSTED", supplierReference: "", dueDate: date, notes: "", paidAmount: 0, salesChannel,
+  });
+  s.receipts = [receipt("legacy", "2026-11-17"), receipt("online", "2026-11-17", "ONLINE"), receipt("old", "2026-10-01", "RESTAURANT")];
+  const resto = buildRestoReport(s, "1d", "2026-11-17", "RESTAURANT");
+  const online = buildRestoReport(s, "1d", "2026-11-17", "ONLINE");
+  assert.equal(resto.metrics.revenue, 0);
+  assert.equal(buildRestoReport(s, "7d", "2026-11-17", "RESTAURANT").metrics.revenue, 0);
+  assert.equal(buildRestoReport(s, "30d", "2026-11-17", "RESTAURANT").metrics.revenue, 3000);
+  assert.deepEqual(resto.receipts.map((item) => item.id), ["legacy"]);
+  assert.deepEqual(online.receipts.map((item) => item.id), ["online"]);
+  assert.equal(supplierPayableSummary(resto.receipts, "2026-11-17").total, 100);
+  assert.deepEqual(buildRestoReport(s, "all", "2026-11-17", "RESTAURANT").receipts.map((item) => item.id), ["legacy", "old"]);
 });
 
 test("inventory valuation excludes non-stock products while sales HPP remains reportable", () => {
@@ -139,9 +157,11 @@ test("supplier payables ignore legacy receipts without payment data", () => {
 
 test("Resto dashboard uses the minimal overview layout", () => {
   const s = seedBusinessState();
+  s.invoices[0] = { ...s.invoices[0], date: today() };
   const dash = renderToStaticMarkup(createElement(RestoDashboardPage, { business: s, onNavigate: () => {} }));
-  for (const text of ["Dashboard Resto", "Order", "Pendapatan", "Laba bersih", "Piutang", "Stok yang perlu dipantau", "Margin bersih", "Penjualan harian", "Profit harian", "Invoice terbuka", "Yang perlu ditindaklanjuti", "Buat invoice", "Harian", "Mingguan", "Bulanan", "Semua", "30 hari"])
+  for (const text of ["Dashboard Resto", "Order", "Pendapatan", "Laba bersih", "Piutang", "Margin bersih", "Penjualan harian", "Profit harian", "Invoice terbuka", "Yang perlu ditindaklanjuti", "Buat invoice", "Harian", "Mingguan", "Bulanan", "Semua", "30 hari"])
     assert.match(dash, new RegExp(text));
+  assert.doesNotMatch(dash, /Stok yang perlu dipantau/);
   assert.match(dash, /class="[^"]*resto-primary-action/);
   assert.match(dash, /class="lapak-overview resto-dashboard resto-dashboard-overview resto-minimal-dashboard"/);
   assert.match(dash, /class="resto-minimal-top-grid"/);

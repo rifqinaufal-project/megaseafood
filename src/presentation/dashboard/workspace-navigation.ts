@@ -3,7 +3,8 @@ import type { Module } from "@/src/domain/dashboard";
 export const moduleLabels: Record<Module, string> = {
   overview: "Umum",
   lapak: "Lapak",
-  resto: "Resto & Online",
+  resto: "Resto",
+  online: "Online",
 };
 
 export const workspaceNavLabels = {
@@ -24,6 +25,16 @@ export const workspaceNavLabels = {
     "Utang",
     "Pengeluaran",
     "Restoran",
+    "Supplier",
+    "Laporan",
+  ],
+  online: [
+    "Dashboard",
+    "Stok",
+    "Pesanan",
+    "Pembayaran",
+    "Utang",
+    "Pengeluaran",
     "Supplier",
     "Laporan",
   ],

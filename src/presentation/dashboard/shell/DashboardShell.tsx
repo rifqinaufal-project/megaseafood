@@ -77,11 +77,11 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
   const activeModule = location?.module;
   const [compact, setCompact] = useState(false);
   const activeWorkspaceModule =
-    activeModule === "lapak" || activeModule === "resto"
+    activeModule === "lapak" || activeModule === "resto" || activeModule === "online"
       ? activeModule
       : undefined;
-  const [lastWorkspaceModule, setLastWorkspaceModule] = useState<"lapak" | "resto">(
-    activeModule === "resto" ? "resto" : "lapak",
+  const [lastWorkspaceModule, setLastWorkspaceModule] = useState<"lapak" | "resto" | "online">(
+    activeModule === "resto" || activeModule === "online" ? activeModule : "lapak",
   );
   const [drawerOpen, setDrawerOpen] = useState(false);
   const theme = useSyncExternalStore(themeSubscribe, themeSnapshot, themeServerSnapshot);
@@ -139,7 +139,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
       });
     }
     const nextLocation = dashboardLocationFromPath(destination);
-    if (nextLocation?.module === "lapak" || nextLocation?.module === "resto") {
+    if (nextLocation?.module === "lapak" || nextLocation?.module === "resto" || nextLocation?.module === "online") {
       setLastWorkspaceModule(nextLocation.module);
     }
     setIntent(null);
@@ -294,6 +294,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
                 business={state}
                 navigateTo={navigateTo}
                 drawerOpen={drawerOpen}
+                activeModule={activeWorkspaceModule}
               />
               <div className="ml-auto flex shrink-0 items-center gap-1 lg:gap-2">
                 <ThemeToggle lightMode={lightMode} onChange={setLightMode} />

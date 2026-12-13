@@ -582,6 +582,7 @@ function ModalForm({
         name: form.name || "",
         contactName: form.contactName || "",
         phone: form.phone || "",
+        salesChannel: String(module) === "online" ? "ONLINE" : "RESTAURANT",
       });
     if (page === "Restaurants")
       result = commands.addRestaurant({
@@ -599,6 +600,7 @@ function ModalForm({
         digitalWeight: asNumber(form.digitalWeight || "0"),
         unitPurchasePrice: asMoney(form.unitPurchasePrice || ""),
         paidAmount: asMoney(form.paidAmount || ""),
+        salesChannel: String(module) === "online" ? "ONLINE" : "RESTAURANT",
       });
     if (page === "Operating Expenses")
       result = commands.addOperatingExpense({
@@ -606,6 +608,7 @@ function ModalForm({
         category: form.category || "",
         description: form.description || "",
         amount: asMoney(form.amount || ""),
+        salesChannel: String(module) === "online" ? "ONLINE" : "RESTAURANT",
       });
     if (page === "Notes")
       result = commands.addNote({
@@ -2647,7 +2650,9 @@ export default function WorkspacePage({
     module === "lapak"
       ? "Lapak"
       : module === "resto"
-        ? "Resto & Online"
+        ? "Resto"
+        : module === "online"
+          ? "Online"
         : "Umum";
   const table = useMemo(() => {
     const rows = getRows(effectivePage, business);
@@ -2723,17 +2728,23 @@ export default function WorkspacePage({
       }
     }
   };
-  const restoProps = { state: business, commands, onNotify, initialFormOpen };
-  if (module === "resto") {
+  const linkedInvoiceChannel = initialInvoiceId
+    ? business.invoices.find((item) => item.id === initialInvoiceId)?.salesChannel
+    : undefined;
+  const salesChannel = module === "online" || linkedInvoiceChannel === "ONLINE"
+    ? "ONLINE" as const
+    : "RESTAURANT" as const;
+  const restoProps = { state: business, commands, onNotify, initialFormOpen, channel: salesChannel };
+  if (module === "resto" || module === "online") {
     if (effectivePage === "Stock, Price & Cost")
       return <StockPage {...restoProps} />;
     if (effectivePage === "Suppliers") return <SuppliersPage {...restoProps} />;
-    if (effectivePage === "Restaurants")
+    if (module === "resto" && effectivePage === "Restaurants")
       return <RestaurantsPage {...restoProps} />;
     if (effectivePage === "Payables") return <PayablesPage {...restoProps} />;
     if (effectivePage === "Operating Expenses")
       return <ExpensesPage {...restoProps} />;
-    if (effectivePage === "Pengaturan Resto")
+    if (module === "resto" && effectivePage === "Pengaturan Resto")
       return (
         <RestoSettingsPage
           business={business}
@@ -2742,10 +2753,11 @@ export default function WorkspacePage({
           onNotify={onNotify}
         />
       );
-    if (effectivePage === "Laporan Resto" || effectivePage === "Reports")
+    if (effectivePage === "Laporan Resto" || effectivePage === "Laporan Online" || effectivePage === "Reports")
       return (
         <RestoReportsPage
           business={business}
+          channel={salesChannel}
           onNotify={onNotify}
           onNavigate={onNavigate ?? (() => {})}
         />
@@ -2761,6 +2773,7 @@ export default function WorkspacePage({
         page={effectivePage}
         initialFormOpen={initialFormOpen}
         initialInvoiceId={initialInvoiceId}
+        channel={salesChannel}
       />
     );
   if (

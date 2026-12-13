@@ -1,4 +1,4 @@
-export type Module = "overview" | "lapak" | "resto";
+export type Module = "overview" | "lapak" | "resto" | "online";
 
 export type StatTone = "primary" | "soft" | "warning";
 

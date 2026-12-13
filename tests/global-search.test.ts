@@ -14,5 +14,7 @@ test("global search finds products, customers, and invoice numbers case-insensit
   const invoice = searchBusiness(state, "inv-2026-001").find((result) => result.kind === "Invoice");
   assert.equal(invoice?.invoiceId, "i-1");
   assert.equal(invoice?.page, "Invoice");
+  assert.equal(searchBusiness(state, "udang", 18, "resto")[0]?.module, "resto");
+  assert.equal(searchBusiness(state, "udang", 18, "online")[0]?.module, "online");
   assert.deepEqual(searchBusiness(state, "   "), []);
 });

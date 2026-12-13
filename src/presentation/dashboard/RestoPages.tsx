@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { AlertTriangle, BadgeDollarSign, Download, History, Pencil, Plus, Power, SlidersHorizontal, Trash2, Wallet, XCircle } from "lucide-react";
 import type { BusinessCommands } from "@/src/application/use-cases/business-commands";
-import { today, type BusinessState, type OperatingExpense, type Product, type Receipt, type Restaurant, type Supplier } from "@/src/domain/business-state";
+import { today, type BusinessState, type OperatingExpense, type Product, type Receipt, type Restaurant, type Supplier, type SalesChannel } from "@/src/domain/business-state";
 import { receiptOutstanding } from "@/src/domain/business-integrity";
 import { calculateMargin, getStockStatus, productDisplayName, stockMovementLabel, weightDifferenceRows } from "@/src/domain/inventory";
 import {
@@ -46,6 +46,7 @@ type PageProps = {
   commands: BusinessCommands;
   onNotify: Notify;
   initialFormOpen?: boolean;
+  channel?: SalesChannel;
 };
 
 const confirmDelete = (label: string) => window.confirm(`Hapus ${label}? Tindakan ini tidak bisa dibatalkan.`);
@@ -66,7 +67,7 @@ type StockDialogState =
   | { kind: "cost"; product: Product }
   | { kind: "price"; initial?: { restaurantId: string; productId: string; price: number } };
 
-export function StockPage({ state, commands, onNotify, initialFormOpen = false }: PageProps) {
+export function StockPage({ state, commands, onNotify, initialFormOpen = false, channel = "RESTAURANT" }: PageProps) {
   const [tab, setTab] = useState<StockTab>("products");
   const [dialog, setDialog] = useState<StockDialogState | null>(initialFormOpen ? { kind: "receive" } : null);
   const [search, setSearch] = useState("");
@@ -107,7 +108,8 @@ export function StockPage({ state, commands, onNotify, initialFormOpen = false }
          .filter((item) => (movementType === "ALL" || item.type === movementType) && (!movementProduct || item.productId === movementProduct) && matches(search, productName(state, item.productId), item.reference, item.notes)),
     [state, search, movementType, movementProduct],
   );
-  const differences = useMemo(() => weightDifferenceRows(state.receipts).filter((row) => state.products.find((product) => product.id === row.productId)?.trackStock !== false).filter((row) => matches(search, row.receiptNumber, productName(state, row.productId), state.suppliers.find((item) => item.id === row.supplierId)?.name)), [state, search]);
+  const scopedReceipts = state.receipts.filter((item) => (item.salesChannel ?? "RESTAURANT") === channel);
+  const differences = useMemo(() => weightDifferenceRows(scopedReceipts).filter((row) => state.products.find((product) => product.id === row.productId)?.trackStock !== false).filter((row) => matches(search, row.receiptNumber, productName(state, row.productId), state.suppliers.find((item) => item.id === row.supplierId)?.name)), [scopedReceipts, state, search]);
   const prices = useMemo(
     () => state.customerPrices.filter((item) => matches(search, state.restaurants.find((entry) => entry.id === item.restaurantId)?.name, productName(state, item.productId))),
     [state, search],
@@ -378,7 +380,7 @@ export function StockPage({ state, commands, onNotify, initialFormOpen = false }
       </section>
 
       {dialog?.kind === "product" && <ProductDialog {...base} product={dialog.product} />}
-      {dialog?.kind === "receive" && <ReceiveStockDialog {...base} state={state} />}
+       {dialog?.kind === "receive" && <ReceiveStockDialog {...base} state={state} channel={channel} />}
       {dialog?.kind === "production" && <ProductionDialog {...base} state={state} />}
       {dialog?.kind === "stock" && <AdjustStockDialog {...base} product={dialog.product} />}
       {dialog?.kind === "cost" && <AdjustCostDialog {...base} product={dialog.product} />}
@@ -389,23 +391,24 @@ export function StockPage({ state, commands, onNotify, initialFormOpen = false }
 
 // ───────────────────────── Supplier ─────────────────────────
 
-export function SuppliersPage({ state, commands, onNotify, initialFormOpen = false }: PageProps) {
+export function SuppliersPage({ state, commands, onNotify, initialFormOpen = false, channel = "RESTAURANT" }: PageProps) {
   const [dialog, setDialog] = useState<{ supplier?: Supplier } | null>(initialFormOpen ? {} : null);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("ALL");
   const [pageNumber, setPageNumber] = useState(1);
 
   const summary = (supplier: Supplier) => {
-    const receipts = state.receipts.filter((item) => item.supplierId === supplier.id && item.status === "POSTED");
+    const receipts = state.receipts.filter((item) => item.supplierId === supplier.id && (item.salesChannel ?? "RESTAURANT") === channel && item.status === "POSTED");
     return {
       count: receipts.length,
       total: receipts.reduce((sum, item) => sum + item.subtotal, 0),
       debt: receipts.reduce((sum, item) => sum + (receiptOutstanding(item) ?? 0), 0),
     };
   };
-  const suppliers = state.suppliers.filter((item) => (status === "ALL" || item.status === status) && matches(search, item.name, item.contactName, item.phone, item.email, item.address));
+  const scopedSuppliers = state.suppliers.filter((item) => (item.salesChannel ?? "RESTAURANT") === channel);
+  const suppliers = scopedSuppliers.filter((item) => (status === "ALL" || item.status === status) && matches(search, item.name, item.contactName, item.phone, item.email, item.address));
   const page = paginate(suppliers, pageNumber);
-  const posted = state.receipts.filter((item) => item.status === "POSTED");
+  const posted = state.receipts.filter((item) => (item.salesChannel ?? "RESTAURANT") === channel && item.status === "POSTED");
 
   return (
     <div className="workspace-page" data-page-key="Suppliers">
@@ -414,7 +417,7 @@ export function SuppliersPage({ state, commands, onNotify, initialFormOpen = fal
       </PageHead>
       <Stats
         items={[
-          { label: "Supplier aktif", value: state.suppliers.filter((item) => item.status === "ACTIVE").length.toString(), detail: `${state.suppliers.length} total supplier` },
+          { label: "Supplier aktif", value: scopedSuppliers.filter((item) => item.status === "ACTIVE").length.toString(), detail: `${scopedSuppliers.length} total supplier` },
           { label: "Total pembelian", value: money(posted.reduce((sum, item) => sum + item.subtotal, 0)), detail: `${posted.length} penerimaan stok` },
           { label: "Utang berjalan", value: money(posted.reduce((sum, item) => sum + (receiptOutstanding(item) ?? 0), 0)), detail: "tagihan supplier belum lunas" },
         ]}
@@ -426,7 +429,7 @@ export function SuppliersPage({ state, commands, onNotify, initialFormOpen = fal
             <SelectFilter label="Status supplier" value={status} onChange={(value) => { setStatus(value); setPageNumber(1); }} options={[{ value: "ALL", label: "Semua status" }, { value: "ACTIVE", label: "Aktif" }, { value: "INACTIVE", label: "Nonaktif" }]} />
           </div>
         </div>
-        <Table columns={["Supplier", "Kontak", "Alamat", "Penerimaan", "Total pembelian", "Sisa utang", "Status", ""]} count={suppliers.length} empty={state.suppliers.length ? "Tidak ada supplier yang cocok." : "Belum ada supplier. Klik Tambah supplier untuk memulai."}>
+        <Table columns={["Supplier", "Kontak", "Alamat", "Penerimaan", "Total pembelian", "Sisa utang", "Status", ""]} count={suppliers.length} empty={scopedSuppliers.length ? "Tidak ada supplier yang cocok." : "Belum ada supplier. Klik Tambah supplier untuk memulai."}>
           {page.rows.map((item) => {
             const data = summary(item);
             return (
@@ -457,7 +460,7 @@ export function SuppliersPage({ state, commands, onNotify, initialFormOpen = fal
         </Table>
         <Pager page={page.current} total={suppliers.length} pageSize={25} onPage={setPageNumber} />
       </section>
-      {dialog && <SupplierDialog commands={commands} onNotify={onNotify} onClose={() => setDialog(null)} supplier={dialog.supplier} />}
+      {dialog && <SupplierDialog commands={commands} onNotify={onNotify} onClose={() => setDialog(null)} supplier={dialog.supplier} channel={channel} />}
     </div>
   );
 }
@@ -552,26 +555,34 @@ const payableLabels: Record<PayableStatus, { label: string; tone: string }> = {
   open: { label: "Belum lunas", tone: "diproses" },
 };
 
-export function PayablesPage({ state, commands, onNotify, initialFormOpen = false }: PageProps) {
+export function PayablesPage({ state, commands, onNotify, initialFormOpen = false, channel = "RESTAURANT" }: PageProps) {
   const [tab, setTab] = useState<"bills" | "payments">("bills");
   const [dialog, setDialog] = useState<{ kind: "receive" } | { kind: "pay"; receipt: Receipt } | { kind: "cancel"; receipt: Receipt } | null>(initialFormOpen ? { kind: "receive" } : null);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("ALL");
   const [pageNumber, setPageNumber] = useState(1);
 
-  const supplierName = (id: string) => state.suppliers.find((item) => item.id === id)?.name ?? "Supplier dihapus";
-  const open = state.receipts.filter((item) => item.status === "POSTED");
+  const supplierName = useCallback(
+    (id: string) => state.suppliers.find((item) => item.id === id && (item.salesChannel ?? "RESTAURANT") === channel)?.name ?? "Supplier dihapus",
+    [state.suppliers, channel],
+  );
+  const open = state.receipts.filter((item) => item.status === "POSTED" && (item.salesChannel ?? "RESTAURANT") === channel);
   const verifiedDebt = open.reduce((sum, item) => sum + (receiptOutstanding(item) ?? 0), 0);
 
   const receipts = useMemo(
     () =>
-      [...state.receipts]
-        .reverse()
+       [...state.receipts]
+         .reverse()
+         .filter((item) => (item.salesChannel ?? "RESTAURANT") === channel)
         .filter((item) => (filter === "ALL" || payableStatus(item) === filter) && matches(search, item.receiptNumber, supplierName(item.supplierId), item.supplierReference, item.items.map((line) => productName(state, line.productId)).join(" "))),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [state, search, filter],
+    // The channel is part of the page scope; include it so switching workspaces
+    // cannot briefly reuse the previous workspace's payable rows.
+    [state, search, filter, channel, supplierName],
   );
-  const payments = useMemo(() => [...state.supplierPayments].reverse().filter((item) => matches(search, state.receipts.find((receipt) => receipt.id === item.receiptId)?.receiptNumber, item.reference, item.method)), [state, search]);
+  const payments = useMemo(() => [...state.supplierPayments].reverse().filter((item) => {
+    const receipt = state.receipts.find((entry) => entry.id === item.receiptId);
+    return receipt && (receipt.salesChannel ?? "RESTAURANT") === channel && matches(search, receipt.receiptNumber, item.reference, item.method);
+  }), [state, search, channel]);
   const billPage = paginate(receipts, pageNumber);
   const paymentPage = paginate(payments, pageNumber);
 
@@ -601,7 +612,7 @@ export function PayablesPage({ state, commands, onNotify, initialFormOpen = fals
 
         {tab === "bills" ? (
           <>
-            <Table columns={["Penerimaan", "Supplier", "Produk", "Total", "Dibayar", "Sisa", "Jatuh tempo", "Status", ""]} count={receipts.length} empty={state.receipts.length ? "Tidak ada tagihan yang cocok." : "Belum ada penerimaan stok. Klik Catat penerimaan stok untuk memulai."}>
+            <Table columns={["Penerimaan", "Supplier", "Produk", "Total", "Dibayar", "Sisa", "Jatuh tempo", "Status", ""]} count={receipts.length} empty={open.length ? "Tidak ada tagihan yang cocok." : "Belum ada penerimaan stok. Klik Catat penerimaan stok untuk memulai."}>
               {billPage.rows.map((item) => {
                 const outstanding = receiptOutstanding(item);
                 const current = payableStatus(item);
@@ -659,7 +670,7 @@ export function PayablesPage({ state, commands, onNotify, initialFormOpen = fals
           </>
         )}
       </section>
-      {dialog?.kind === "receive" && <ReceiveStockDialog commands={commands} onNotify={onNotify} onClose={() => setDialog(null)} state={state} />}
+       {dialog?.kind === "receive" && <ReceiveStockDialog commands={commands} onNotify={onNotify} onClose={() => setDialog(null)} state={state} channel={channel} />}
       {dialog?.kind === "pay" && <SupplierPaymentDialog commands={commands} onNotify={onNotify} onClose={() => setDialog(null)} receipt={dialog.receipt} supplierName={supplierName(dialog.receipt.supplierId)} />}
       {dialog?.kind === "cancel" && <CancelReceiptDialog commands={commands} onNotify={onNotify} onClose={() => setDialog(null)} receipt={dialog.receipt} />}
     </div>
@@ -668,30 +679,31 @@ export function PayablesPage({ state, commands, onNotify, initialFormOpen = fals
 
 // ───────────────────────── Pengeluaran Resto ─────────────────────────
 
-export function ExpensesPage({ state, commands, onNotify, initialFormOpen = false }: PageProps) {
+export function ExpensesPage({ state, commands, onNotify, initialFormOpen = false, channel = "RESTAURANT" }: PageProps) {
   const [dialog, setDialog] = useState<{ expense?: OperatingExpense } | null>(initialFormOpen ? {} : null);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("ALL");
   const [pageNumber, setPageNumber] = useState(1);
 
   const month = today().slice(0, 7);
-  const categories = Array.from(new Set([...EXPENSE_CATEGORIES, ...state.operatingExpenses.map((item) => item.category)]));
-  const expenses = [...state.operatingExpenses].sort((a, b) => b.date.localeCompare(a.date)).filter((item) => (category === "ALL" || item.category === category) && matches(search, item.category, item.description));
+  const scopedExpenses = state.operatingExpenses.filter((item) => (item.salesChannel ?? "RESTAURANT") === channel);
+  const categories = Array.from(new Set([...EXPENSE_CATEGORIES, ...scopedExpenses.map((item) => item.category)]));
+  const expenses = [...scopedExpenses].sort((a, b) => b.date.localeCompare(a.date)).filter((item) => (category === "ALL" || item.category === category) && matches(search, item.category, item.description));
   const page = paginate(expenses, pageNumber);
-  const total = state.operatingExpenses.reduce((sum, item) => sum + item.amount, 0);
+  const total = scopedExpenses.reduce((sum, item) => sum + item.amount, 0);
   const byCategory = new Map<string, number>();
-  for (const item of state.operatingExpenses) byCategory.set(item.category, (byCategory.get(item.category) ?? 0) + item.amount);
+  for (const item of scopedExpenses) byCategory.set(item.category, (byCategory.get(item.category) ?? 0) + item.amount);
   const top = [...byCategory.entries()].sort((a, b) => b[1] - a[1])[0];
 
   return (
     <div className="workspace-page" data-page-key="Operating Expenses">
-      <PageHead eyebrow="Resto & Online / Pengeluaran" title="Pengeluaran Resto & Online" description="Catat biaya operasional Resto & Online tanpa mencampur data Lapak.">
+      <PageHead eyebrow={`${channel === "ONLINE" ? "Online" : "Resto"} / Pengeluaran`} title={`Pengeluaran ${channel === "ONLINE" ? "Online" : "Resto"}`} description="Catat biaya operasional workspace tanpa mencampur data lain.">
         <RestoPrimaryButton type="button" onClick={() => setDialog({})}><Plus size={16} /> Tambah pengeluaran</RestoPrimaryButton>
       </PageHead>
-      <Stats
+          <Stats
         items={[
-          { label: "Bulan ini", value: money(state.operatingExpenses.filter((item) => item.date.startsWith(month)).reduce((sum, item) => sum + item.amount, 0)), detail: "pengeluaran bulan berjalan" },
-          { label: "Total pengeluaran", value: money(total), detail: `${state.operatingExpenses.length} catatan` },
+           { label: "Bulan ini", value: money(scopedExpenses.filter((item) => item.date.startsWith(month)).reduce((sum, item) => sum + item.amount, 0)), detail: "pengeluaran bulan berjalan" },
+           { label: "Total pengeluaran", value: money(total), detail: `${scopedExpenses.length} catatan` },
           { label: "Kategori terbesar", value: top ? top[0] : "—", detail: top ? money(top[1]) : "belum ada data" },
         ]}
       />
@@ -726,7 +738,7 @@ export function ExpensesPage({ state, commands, onNotify, initialFormOpen = fals
         </Table>
         <Pager page={page.current} total={expenses.length} pageSize={25} onPage={setPageNumber} />
       </section>
-      {dialog && <ExpenseDialog commands={commands} onNotify={onNotify} onClose={() => setDialog(null)} expense={dialog.expense} expenses={state.operatingExpenses} />}
+       {dialog && <ExpenseDialog commands={commands} onNotify={onNotify} onClose={() => setDialog(null)} expense={dialog.expense} expenses={scopedExpenses} channel={channel} />}
     </div>
   );
 }

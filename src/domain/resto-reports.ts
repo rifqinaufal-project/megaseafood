@@ -4,6 +4,7 @@ import type {
   Invoice,
   OperatingExpense,
   Receipt,
+  SalesChannel,
 } from "@/src/domain/business-state";
 import { localDate, receiptOutstanding } from "@/src/domain/business-integrity";
 import {
@@ -35,19 +36,15 @@ const periodDays: Record<Exclude<ReportPeriod, "all">, number> = { "1d": 1, "7d"
 export const periodTitle = (period: ReportPeriod) =>
   period === "1d" ? "Hari ini" : period === "all" ? "Semua data" : `${periodDays[period]} hari terakhir`;
 
-/** Data lokal bisa lebih lama dari hari ini, jadi periode mengacu pada transaksi terakhir. */
-export function reportAnchor(state: BusinessState, asOf = localDate()): string {
-  const dates = [
-    ...state.invoices.map((item) => item.date),
-    ...state.operatingExpenses.map((item) => item.date),
-    ...state.receipts.map((item) => item.date),
-  ].sort();
-  const latest = dates.at(-1);
-  return latest && latest < asOf ? latest : asOf;
+/** Rolling report periods end today, even when the most recent transaction is older. */
+export function reportAnchor(_state: BusinessState, asOf = localDate(), _channel?: SalesChannel): string {
+  void _state;
+  void _channel;
+  return asOf;
 }
 
 export function periodRange(period: ReportPeriod, anchor: string) {
-  if (period === "all") return { start: "0000-01-01", end: anchor, previous: null };
+  if (period === "all") return { start: "0000-01-01", end: "9999-12-31", previous: null };
   const days = periodDays[period];
   const start = shiftDate(anchor, -(days - 1));
   return {
@@ -98,14 +95,15 @@ export type RestoReport = {
   };
 };
 
-export function buildRestoReport(state: BusinessState, period: ReportPeriod, asOf = localDate()): RestoReport {
-  const anchor = reportAnchor(state, asOf);
+export function buildRestoReport(state: BusinessState, period: ReportPeriod, asOf = localDate(), channel?: SalesChannel): RestoReport {
+  const anchor = reportAnchor(state, asOf, channel);
   const range = periodRange(period, anchor);
-  const invoices = state.invoices.filter((item) => within(item.date, range.start, range.end));
-  const expenses = state.operatingExpenses.filter((item) => within(item.date, range.start, range.end));
-  const receipts = state.receipts.filter((item) => within(item.date, range.start, range.end));
+  const invoices = state.invoices.filter((item) => (!channel || item.salesChannel === channel) && within(item.date, range.start, range.end));
+  const expenses = state.operatingExpenses.filter((item) => (!channel || (item.salesChannel ?? "RESTAURANT") === channel) && within(item.date, range.start, range.end));
+  // Legacy receipts without a channel belong to Resto.
+  const receipts = state.receipts.filter((item) => (!channel || (item.salesChannel ?? "RESTAURANT") === channel) && within(item.date, range.start, range.end));
   const previous = range.previous
-    ? state.invoices.filter((item) => within(item.date, range.previous!.start, range.previous!.end))
+    ? state.invoices.filter((item) => (!channel || item.salesChannel === channel) && within(item.date, range.previous!.start, range.previous!.end))
     : null;
 
   const revenue = invoices.reduce((sum, item) => sum + item.total, 0);

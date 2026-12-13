@@ -27,15 +27,22 @@ const quickOptions = [
     module: "resto",
     page: "Invoice",
     icon: FileText,
-    title: "Invoice / pesanan",
-    description: "Catat pesanan restoran atau online.",
+    title: "Invoice Resto",
+    description: "Catat penjualan restoran dengan katalog bersama.",
+  },
+  {
+    module: "online",
+    page: "Invoice",
+    icon: FileText,
+    title: "Pesanan Online",
+    description: "Catat pesanan online dengan validasi stok.",
   },
   {
     module: "resto",
     page: "Pengeluaran",
     icon: CreditCard,
     title: "Pengeluaran",
-    description: "Catat biaya operasional Resto & Online.",
+    description: "Catat biaya operasional Resto.",
   },
 ] as const;
 

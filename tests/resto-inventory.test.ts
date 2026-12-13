@@ -25,6 +25,34 @@ test("a product can be added from scratch with auto SKU and no stock", () => {
   assert.equal(commands.addProduct(productInput).ok, false);
 });
 
+test("Resto and Online use the same product catalog and stock ledger", () => {
+  const { commands, getState } = fixture();
+  const onlineStockBefore = getState().products[0].stockBalance;
+  const result = commands.addProduct({ name: "Saus Resto", category: "Bumbu", unit: "botol", sellingPrice: 25000, manualCost: 9000, trackStock: false });
+  assert.equal(result.ok, true);
+  assert.equal(getState().products.some((item) => item.id === result.id), true);
+  assert.equal(getState().products[0].stockBalance, onlineStockBefore);
+});
+
+test("supplier and receipt ownership stays isolated between Resto and Online", () => {
+  const { commands, getState } = fixture();
+  const onlineSupplier = commands.addSupplier({ name: "Supplier Online", contactName: "Nadia", phone: "0812", salesChannel: "ONLINE" });
+  assert.equal(onlineSupplier.ok, true);
+  const input = {
+    supplierId: onlineSupplier.id!,
+    date: "2026-11-11",
+    productId: "product-1",
+    manualWeight: 1,
+    digitalWeight: 1,
+    unitPurchasePrice: 72000,
+    paidAmount: 0,
+  };
+  assert.equal(commands.receiveStock({ ...input, salesChannel: "RESTAURANT" }).ok, false);
+  assert.equal(commands.receiveStock({ ...input, salesChannel: "ONLINE" }).ok, true);
+  assert.equal(getState().receipts.at(-1)?.salesChannel, "ONLINE");
+  assert.equal(getState().suppliers.find((item) => item.id === "supplier-1")?.salesChannel, undefined);
+});
+
 test("a non-stock product uses manual cost and cannot enter stock workflows", () => {
   const { commands, getState } = fixture();
   const result = commands.addProduct({ name: "Saus Sambal", category: "Lainnya", unit: "botol", sellingPrice: 100000, trackStock: false, manualCost: 60000, minimumStock: 10 });
@@ -151,7 +179,7 @@ test("production rejects insufficient material stock and invalid output", () => 
 
 test("invoice create, edit and delete keep the stock ledger consistent with balances", () => {
   const { commands, getState } = fixture();
-  const input = { channel: "RESTAURANT" as const, restaurantId: "restaurant-1", customerName: "Dapoer Ikan", date: "2026-11-11", dueDate: "2026-11-25", items: [{ productId: "product-1", quantity: 2, marginQuantity: 0, sellingPrice: 86000 }], discount: 0 };
+  const input = { channel: "ONLINE" as const, restaurantId: "", customerName: "Pelanggan Online", date: "2026-11-11", dueDate: "2026-11-25", items: [{ productId: "product-1", quantity: 2, marginQuantity: 0, sellingPrice: 86000 }], discount: 0 };
   const id = commands.createInvoice(input).id!;
   assert.equal(getState().stockMovements.at(-1)!.type, "SALE_OUT");
   assert.equal(getState().stockMovements.at(-1)!.quantity, -2);
@@ -220,11 +248,13 @@ test("data saved by the previous version migrates in place with defaults", () =>
   assert.equal(migrated.products[0].trackStock, true);
   assert.equal(migrated.products[0].manualCost, 0);
   assert.equal(migrated.suppliers[0].address, "");
+  assert.equal(migrated.suppliers[0].salesChannel, "RESTAURANT");
   assert.equal(migrated.restaurants[0].notes, "");
   assert.deepEqual(migrated.stockMovements, []);
   assert.equal(migrated.receipts[0].items[0].digitalQuantity, 5);
   assert.equal(migrated.receipts[0].items[0].unitCost, 70000);
   assert.equal(migrated.receipts[0].dueDate, "");
+  assert.equal(migrated.receipts[0].salesChannel, "RESTAURANT");
   assert.equal(receiptOutstanding(migrated.receipts[0]), 250000);
 });
 

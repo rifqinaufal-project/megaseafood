@@ -56,7 +56,7 @@ test("report aggregates direct costs per category and lowers net profit", () => 
   f.commands.createInvoice(baseInput);
   f.commands.createInvoice({ ...baseInput, directCosts: [{ id: "c3", category: "PACKAGING", name: "Box", amount: 10000 }] });
   const state = f.getState();
-  const report = buildRestoReport(state, "all", "2026-11-11");
+  const report = buildRestoReport(state, "all", "2026-11-11", "ONLINE");
   assert.equal(report.metrics.directCosts, 30000);
   assert.deepEqual(report.directCostByCategory, [
     { category: "PACKAGING", amount: 25000 },

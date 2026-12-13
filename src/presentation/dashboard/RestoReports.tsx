@@ -4,7 +4,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, ChevronRight, Download, Plus, ReceiptText, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 import { Button } from "@/src/components/ui/button";
 import type { Module } from "@/src/domain/dashboard";
-import type { BusinessState, Invoice, InvoiceDirectCost, Receipt } from "@/src/domain/business-state";
+import type { BusinessState, Invoice, InvoiceDirectCost, Receipt, SalesChannel } from "@/src/domain/business-state";
 import { today } from "@/src/domain/business-state";
 import {
   effectiveInvoiceStatus,
@@ -297,10 +297,11 @@ function RestoMinimalChart({
   );
 }
 
-export function RestoDashboardPage({ business, onNavigate }: { business: BusinessState; onNavigate: Navigate }) {
+export function RestoDashboardPage({ business, channel = "RESTAURANT", onNavigate }: { business: BusinessState; channel?: SalesChannel; onNavigate: Navigate }) {
   const [period, setPeriod] = useState<ReportPeriod>("30d");
   const asOf = today();
-  const report = useMemo(() => buildRestoReport(business, period, asOf), [business, period, asOf]);
+  const report = useMemo(() => buildRestoReport(business, period, asOf, channel), [business, period, asOf, channel]);
+  const targetModule = channel === "ONLINE" ? "online" : "resto";
   const m = report.metrics;
   const outstanding = report.invoices
     .filter((item) => item.outstandingAmount > 0)
@@ -314,43 +315,41 @@ export function RestoDashboardPage({ business, onNavigate }: { business: Busines
     <div className="lapak-overview resto-dashboard resto-dashboard-overview resto-minimal-dashboard">
       <header className="resto-minimal-header">
         <div className="lapak-overview-intro">
-          <span className="lapak-eyebrow">Resto &amp; Online / Ringkasan</span>
-          <h1>Dashboard Resto</h1>
-          <p>Fokus pada penjualan, laba, stok, dan tagihan yang perlu ditindaklanjuti.</p>
+          <span className="lapak-eyebrow">{channel === "ONLINE" ? "Online" : "Resto"} / Ringkasan</span>
+          <h1>Dashboard {channel === "ONLINE" ? "Online" : "Resto"}</h1>
         </div>
         <div className="resto-minimal-actions">
           <div className="lapak-period-control">
-            <span>Periode</span>
             <div className="lapak-overview-periods" role="group" aria-label="Periode dashboard Resto">
               {reportPeriods.map((item) => (
                 <button key={item.value} type="button" aria-pressed={period === item.value} onClick={() => setPeriod(item.value)}>{labels[item.value]}</button>
               ))}
             </div>
           </div>
-          <Button variant="outline" className="min-h-10 rounded-full" type="button" onClick={() => onNavigate("resto", "Laporan")}>Lihat laporan</Button>
-          <RestoPrimaryButton type="button" onClick={() => onNavigate("resto", "Invoice", true)}><Plus size={16} /> Buat invoice</RestoPrimaryButton>
+          <Button variant="outline" className="min-h-10 rounded-full" type="button" onClick={() => onNavigate(targetModule, "Laporan")}>Lihat laporan</Button>
+          <RestoPrimaryButton type="button" onClick={() => onNavigate(targetModule, "Invoice", true)}><Plus size={16} /> {channel === "ONLINE" ? "Buat pesanan" : "Buat invoice"}</RestoPrimaryButton>
         </div>
       </header>
 
       <section className="lapak-bento-metrics resto-minimal-kpis" aria-label="Metrik utama resto">
-        <DashboardMetric title="Order" value={String(m.orders)} detail={m.ordersChange == null ? "Pada periode ini" : `${m.ordersChange > 0 ? "+" : ""}${percent(m.ordersChange)} vs periode lalu`} icon={<ReceiptText size={17} aria-hidden="true" />} onClick={() => onNavigate("resto", "Invoice")} />
-        <DashboardMetric title="Pendapatan" value={money(m.revenue)} detail={m.revenueChange == null ? "Belum ada pembanding" : `${m.revenueChange > 0 ? "+" : ""}${percent(m.revenueChange)} vs periode lalu`} icon={<ArrowDown size={17} aria-hidden="true" />} onClick={() => onNavigate("resto", "Laporan")} />
-        <DashboardMetric title="Laba bersih" value={money(m.netProfit)} detail={`Margin ${percent(m.netMargin)}`} icon={<TrendingUp size={17} aria-hidden="true" />} onClick={() => onNavigate("resto", "Laporan")} />
-        <DashboardMetric title="Piutang" value={money(m.receivables)} detail={`${m.receivableCount} invoice terbuka`} icon={<Wallet size={17} aria-hidden="true" />} onClick={() => onNavigate("resto", "Pembayaran")} />
+         <DashboardMetric title={channel === "ONLINE" ? "Pesanan" : "Order"} value={String(m.orders)} detail={m.ordersChange == null ? "Pada periode ini" : `${m.ordersChange > 0 ? "+" : ""}${percent(m.ordersChange)} vs periode lalu`} icon={<ReceiptText size={17} aria-hidden="true" />} onClick={() => onNavigate(targetModule, "Invoice")} />
+         <DashboardMetric title="Pendapatan" value={money(m.revenue)} detail={m.revenueChange == null ? "Belum ada pembanding" : `${m.revenueChange > 0 ? "+" : ""}${percent(m.revenueChange)} vs periode lalu`} icon={<ArrowDown size={17} aria-hidden="true" />} onClick={() => onNavigate(targetModule, "Laporan")} />
+         <DashboardMetric title="Laba bersih" value={money(m.netProfit)} detail={`Margin ${percent(m.netMargin)}`} icon={<TrendingUp size={17} aria-hidden="true" />} onClick={() => onNavigate(targetModule, "Laporan")} />
+         <DashboardMetric title="Piutang" value={money(m.receivables)} detail={`${m.receivableCount} ${channel === "ONLINE" ? "pesanan" : "invoice"} periode ini · sisa saat ini`} icon={<Wallet size={17} aria-hidden="true" />} onClick={() => onNavigate(targetModule, "Pembayaran")} />
       </section>
 
       <div className="resto-minimal-top-grid">
         <section className="lapak-tile resto-minimal-chart-card">
           <header className="resto-minimal-section-heading">
             <div><span className="lapak-section-kicker">Pendapatan</span><h2>Penjualan harian</h2><p>{report.label} · {report.daily.length ? `${report.daily.length} hari tercatat` : "Belum ada transaksi"}</p></div>
-            <button className="resto-minimal-total-link" type="button" onClick={() => onNavigate("resto", "Laporan")}>{money(m.revenue)}</button>
+             <button className="resto-minimal-total-link" type="button" onClick={() => onNavigate(targetModule, "Laporan")}>{money(m.revenue)}</button>
           </header>
           <div className="resto-minimal-chart-meta"><span>Total pendapatan</span>{m.revenueChange == null ? <small>Tanpa pembanding</small> : <small className={`metric-change ${m.revenueChange > 0 ? "up" : m.revenueChange < 0 ? "down" : ""}`}>{m.revenueChange > 0 ? "+" : ""}{percent(m.revenueChange)} vs periode lalu</small>}</div>
           <RestoMinimalChart data={report.daily} label={report.label} metric="revenue" />
         </section>
 
         <section className="lapak-tile resto-minimal-summary-card">
-          <header className="resto-minimal-section-heading"><div><span className="lapak-section-kicker">Keuangan</span><h2>Laba bersih</h2><p>Setelah HPP dan biaya langsung</p></div><em className="internal-tag">Internal</em></header>
+          <header className="resto-minimal-section-heading"><div><span className="lapak-section-kicker">Keuangan</span><h2>Laba bersih</h2><p>Setelah HPP, biaya langsung, dan operasional</p></div><em className="internal-tag">Internal</em></header>
           <strong className={`resto-minimal-profit-value ${m.netProfit < 0 ? "text-danger" : "text-success"}`}>{money(m.netProfit)}</strong>
           <div className="resto-minimal-margin"><span>Margin bersih</span><b>{percent(m.netMargin)}</b></div>
           <div className="resto-minimal-breakdown">
@@ -364,23 +363,23 @@ export function RestoDashboardPage({ business, onNavigate }: { business: Busines
 
       <div className="resto-minimal-lower-grid">
         <section className="lapak-tile resto-minimal-chart-card resto-minimal-profit-card">
-          <header className="resto-minimal-section-heading"><div><span className="lapak-section-kicker">Profit</span><h2>Profit harian</h2><p>Laba setelah HPP dan biaya langsung</p></div><strong className={m.netProfit < 0 ? "text-danger" : "text-success"}>{money(m.netProfit)}</strong></header>
+          <header className="resto-minimal-section-heading"><div><span className="lapak-section-kicker">Profit</span><h2>Profit harian</h2><p>Laba setelah HPP, biaya langsung, dan operasional</p></div><strong className={m.netProfit < 0 ? "text-danger" : "text-success"}>{money(m.netProfit)}</strong></header>
           <RestoMinimalChart data={report.daily} label={report.label} metric="profit" />
         </section>
-        <section className="lapak-tile resto-minimal-stock-card">
-          <header className="resto-minimal-section-heading"><div><span className="lapak-section-kicker">Persediaan</span><h2>Stok yang perlu dipantau</h2><p>{lowStock.length ? `${lowStock.length} produk di bawah minimum` : "Semua stok aman"}</p></div><span className="lapak-tile-icon"><Wallet size={17} aria-hidden="true" /></span></header>
+        {channel === "ONLINE" && <section className="lapak-tile resto-minimal-stock-card">
+          <header className="resto-minimal-section-heading"><div><span className="lapak-section-kicker">Persediaan saat ini · semua periode</span><h2>Stok yang perlu dipantau</h2><p>{lowStock.length ? `${lowStock.length} produk di bawah minimum` : "Semua stok aman"}</p></div><span className="lapak-tile-icon"><Wallet size={17} aria-hidden="true" /></span></header>
           <strong className="resto-minimal-stock-value">{money(m.inventoryValue)}</strong>
           {lowStock.length ? <ul className="resto-minimal-stock-list">{lowStock.slice(0, 4).map((item) => <li key={item.id}><span>{item.name}</span><b>{item.stockBalance} {item.unit}<small> / min. {item.minimumStock}</small></b></li>)}</ul> : <p className="lapak-tile-empty">{business.products.some((item) => item.status === "ACTIVE" && item.trackStock !== false) ? "Semua stok berada di atas minimum." : "Belum ada produk berstok."}</p>}
-          <button className="resto-minimal-text-action" type="button" onClick={() => onNavigate("resto", "Stok")}>Kelola stok <ChevronRight size={15} /></button>
-        </section>
+           <button className="resto-minimal-text-action" type="button" onClick={() => onNavigate(targetModule, "Stok")}>Kelola stok <ChevronRight size={15} /></button>
+        </section>}
       </div>
 
       <section className="lapak-tile resto-minimal-operations">
-        <header className="resto-minimal-section-heading"><div><span className="lapak-section-kicker">Operasional</span><h2>Yang perlu ditindaklanjuti</h2><p>Invoice, biaya, dan aktivitas terbaru untuk {report.label.toLowerCase()}.</p></div></header>
+        <header className="resto-minimal-section-heading"><div><span className="lapak-section-kicker">Operasional</span><h2>Yang perlu ditindaklanjuti</h2><p>{channel === "ONLINE" ? "Pesanan" : "Invoice"}, biaya, dan aktivitas terbaru untuk {report.label.toLowerCase()}.</p></div></header>
         <div className="resto-minimal-operation-grid">
-          <section aria-labelledby="resto-minimal-invoices-title"><header><div><h3 id="resto-minimal-invoices-title">Invoice terbuka</h3><p>{money(m.receivables)} · {m.overdueCount} jatuh tempo</p></div><button className="resto-minimal-text-action" type="button" onClick={() => onNavigate("resto", "Pembayaran")}>Lihat semua <ChevronRight size={15} /></button></header>{outstanding.length ? <ul className="resto-minimal-operation-list">{outstanding.slice(0, 4).map((item) => { const status = effectiveInvoiceStatus(item, asOf); return <li key={item.id}><span><button className="text-link" type="button" onClick={() => onNavigate("resto", "Invoice", false, item.id)}>{item.customerName}</button><small>{item.invoiceNumber} · {item.dueDate || "Tanpa jatuh tempo"}</small></span><b>{money(item.outstandingAmount)}<em className={`status status-${status === "OVERDUE" ? "danger" : status === "PARTIALLY_PAID" ? "tercatat" : "berjalan"}`}>{status === "OVERDUE" ? "Jatuh tempo" : invoiceStatusLabel(status)}</em></b></li>; })}</ul> : <p className="lapak-tile-empty">{report.invoices.length ? "Semua invoice sudah lunas." : "Belum ada invoice pada periode ini."}</p>}</section>
-          <section aria-labelledby="resto-minimal-costs-title"><header><div><h3 id="resto-minimal-costs-title">Biaya operasional</h3><p>{money(costTotal)} · {report.expenseByCategory.length} kategori</p></div><button className="resto-minimal-text-action" type="button" onClick={() => onNavigate("resto", "Pengeluaran")}>Lihat semua <ChevronRight size={15} /></button></header>{report.expenseByCategory.length ? <ul className="resto-minimal-cost-list">{report.expenseByCategory.slice(0, 4).map((item) => <li key={item.category}><div><span>{item.category}</span><b>{money(item.amount)}</b></div><div className="resto-minimal-cost-track"><i style={{ width: `${costTotal > 0 ? (item.amount / costTotal) * 100 : 0}%` }} /></div></li>)}</ul> : <p className="lapak-tile-empty">Belum ada pengeluaran pada periode ini.</p>}</section>
-          <section aria-labelledby="resto-minimal-recent-title"><header><div><h3 id="resto-minimal-recent-title">Invoice terbaru</h3><p>{recentInvoices.length} invoice terakhir</p></div><button className="resto-minimal-text-action" type="button" onClick={() => onNavigate("resto", "Invoice")}>Buka invoice <ChevronRight size={15} /></button></header>{recentInvoices.length ? <ul className="resto-minimal-operation-list">{recentInvoices.map((item) => <li key={item.id}><span><button className="text-link" type="button" onClick={() => onNavigate("resto", "Invoice", false, item.id)}>{item.customerName}</button><small>{item.invoiceNumber} · {item.date}</small></span><b>{money(item.total)}</b></li>)}</ul> : <p className="lapak-tile-empty">Belum ada invoice.</p>}</section>
+          <section aria-labelledby="resto-minimal-invoices-title"><header><div><h3 id="resto-minimal-invoices-title">{channel === "ONLINE" ? "Pesanan belum lunas" : "Invoice terbuka"}</h3><p>{money(m.receivables)} · {m.overdueCount} jatuh tempo</p></div><button className="resto-minimal-text-action" type="button" onClick={() => onNavigate(targetModule, "Pembayaran")}>Lihat semua <ChevronRight size={15} /></button></header>{outstanding.length ? <ul className="resto-minimal-operation-list">{outstanding.slice(0, 4).map((item) => { const status = effectiveInvoiceStatus(item, asOf); return <li key={item.id}><span><button className="text-link" type="button" onClick={() => onNavigate(targetModule, "Invoice", false, item.id)}>{item.customerName}</button><small>{item.invoiceNumber} · {item.dueDate || "Tanpa jatuh tempo"}</small></span><b>{money(item.outstandingAmount)}<em className={`status status-${status === "OVERDUE" ? "danger" : status === "PARTIALLY_PAID" ? "tercatat" : "berjalan"}`}>{status === "OVERDUE" ? "Jatuh tempo" : invoiceStatusLabel(status)}</em></b></li>; })}</ul> : <p className="lapak-tile-empty">{report.invoices.length ? (channel === "ONLINE" ? "Semua pesanan sudah lunas." : "Semua invoice sudah lunas.") : (channel === "ONLINE" ? "Belum ada pesanan pada periode ini." : "Belum ada invoice pada periode ini.")}</p>}</section>
+          <section aria-labelledby="resto-minimal-costs-title"><header><div><h3 id="resto-minimal-costs-title">Biaya operasional</h3><p>{money(costTotal)} · {report.expenseByCategory.length} kategori</p></div><button className="resto-minimal-text-action" type="button" onClick={() => onNavigate(targetModule, "Pengeluaran")}>Lihat semua <ChevronRight size={15} /></button></header>{report.expenseByCategory.length ? <ul className="resto-minimal-cost-list">{report.expenseByCategory.slice(0, 4).map((item) => <li key={item.category}><div><span>{item.category}</span><b>{money(item.amount)}</b></div><div className="resto-minimal-cost-track"><i style={{ width: `${costTotal > 0 ? (item.amount / costTotal) * 100 : 0}%` }} /></div></li>)}</ul> : <p className="lapak-tile-empty">Belum ada pengeluaran pada periode ini.</p>}</section>
+          <section aria-labelledby="resto-minimal-recent-title"><header><div><h3 id="resto-minimal-recent-title">{channel === "ONLINE" ? "Pesanan terbaru" : "Invoice terbaru"}</h3><p>{recentInvoices.length} {channel === "ONLINE" ? "pesanan" : "invoice"} terakhir</p></div><button className="resto-minimal-text-action" type="button" onClick={() => onNavigate(targetModule, "Invoice")}>Buka {channel === "ONLINE" ? "pesanan" : "invoice"} <ChevronRight size={15} /></button></header>{recentInvoices.length ? <ul className="resto-minimal-operation-list">{recentInvoices.map((item) => <li key={item.id}><span><button className="text-link" type="button" onClick={() => onNavigate(targetModule, "Invoice", false, item.id)}>{item.customerName}</button><small>{item.invoiceNumber} · {item.date}</small></span><b>{money(item.total)}</b></li>)}</ul> : <p className="lapak-tile-empty">Belum ada {channel === "ONLINE" ? "pesanan" : "invoice"}.</p>}</section>
         </div>
       </section>
     </div>
@@ -457,11 +456,12 @@ const billTone: Record<SupplierBillStatus, { label: string; tone: string }> = {
   CANCELLED: { label: "Dibatalkan", tone: "nonaktif" },
 };
 
-export function RestoReportsPage({ business, onNotify, onNavigate }: { business: BusinessState; onNotify: Notify; onNavigate: Navigate }) {
+export function RestoReportsPage({ business, channel = "RESTAURANT", onNotify, onNavigate }: { business: BusinessState; channel?: SalesChannel; onNotify: Notify; onNavigate: Navigate }) {
   const [tab, setTab] = useState<ReportTab>("sales");
   const [period, setPeriod] = useState<ReportPeriod>("30d");
   const asOf = today();
-  const report = useMemo(() => buildRestoReport(business, period, asOf), [business, period, asOf]);
+  const report = useMemo(() => buildRestoReport(business, period, asOf, channel), [business, period, asOf, channel]);
+  const targetModule = channel === "ONLINE" ? "online" : "resto";
   const m = report.metrics;
   const customerName = (invoice: Invoice) => invoice.customerName;
   const supplierName = (receipt: Receipt) => business.suppliers.find((item) => item.id === receipt.supplierId)?.name ?? "Supplier dihapus";
@@ -572,7 +572,7 @@ export function RestoReportsPage({ business, onNotify, onNavigate }: { business:
   return (
     <div className="workspace-page resto-reports">
       <PageHead
-        eyebrow="Resto & Online / Laporan"
+        eyebrow={`${channel === "ONLINE" ? "Online" : "Resto"} / Laporan`}
         title={titles[tab].title}
         description={`${titles[tab].description} · ${report.label}`}
       >
@@ -597,7 +597,7 @@ export function RestoReportsPage({ business, onNotify, onNavigate }: { business:
             <Metric title="Total Pendapatan" value={money(m.revenue)} />
             <Metric title="Total Invoice" value={`${m.orders} invoice`} />
             <Metric title="Laba Transaksi" value={money(m.transactionProfit)} internal />
-            <Metric title="Modal" value={money(m.hpp + m.inventoryValue)} internal />
+            <Metric title="Modal HPP" value={money(m.hpp)} internal detail="produk terjual pada periode ini" />
           </div>
           <SalesChart data={report.daily} label={report.label} />
           <section className="panel">
@@ -613,7 +613,7 @@ export function RestoReportsPage({ business, onNotify, onNavigate }: { business:
                 const profit = invoiceTransactionProfit(item);
                 return (
                   <tr key={item.id}>
-                    <Cell label="Nomor" className="resource-primary-cell"><button className="text-link" type="button" onClick={() => onNavigate("resto", "Invoice", false, item.id)}>{item.invoiceNumber}</button></Cell>
+                    <Cell label="Nomor" className="resource-primary-cell"><button className="text-link" type="button" onClick={() => onNavigate(targetModule, "Invoice", false, item.id)}>{item.invoiceNumber}</button></Cell>
                     <Cell label="Restoran">{item.customerName}</Cell>
                     <Cell label="Tanggal" className="nowrap">{item.date}</Cell>
                     <Cell label="Pendapatan" className="num nowrap">{money(item.total)}</Cell>
@@ -700,10 +700,10 @@ export function RestoReportsPage({ business, onNotify, onNavigate }: { business:
             >
               {profits.map((item) => {
                 const scale = invoiceScaleMargin(item);
-                const profit = item.total - invoiceCostTotal(item);
+                const profit = invoiceTransactionProfit(item);
                 return (
                   <tr key={item.id}>
-                    <Cell label="Invoice" className="resource-primary-cell"><button className="text-link" type="button" onClick={() => onNavigate("resto", "Invoice", false, item.id)}>{item.invoiceNumber}</button></Cell>
+                    <Cell label="Invoice" className="resource-primary-cell"><button className="text-link" type="button" onClick={() => onNavigate(targetModule, "Invoice", false, item.id)}>{item.invoiceNumber}</button></Cell>
                     <Cell label="Restoran">{item.customerName}</Cell>
                     <Cell label="Tanggal" className="nowrap">{item.date}</Cell>
                     <Cell label="Laba" className="num nowrap"><span className="text-success">{money(profit - scale)}</span></Cell>
@@ -767,7 +767,7 @@ export function RestoReportsPage({ business, onNotify, onNavigate }: { business:
             >
               {costLines.map(({ invoice, cost }) => (
                 <tr key={`${invoice.id}-${cost.id}`}>
-                  <Cell label="Invoice" className="resource-primary-cell"><button className="text-link" type="button" onClick={() => onNavigate("resto", "Invoice", false, invoice.id)}>{invoice.invoiceNumber}</button></Cell>
+                    <Cell label="Invoice" className="resource-primary-cell"><button className="text-link" type="button" onClick={() => onNavigate(targetModule, "Invoice", false, invoice.id)}>{invoice.invoiceNumber}</button></Cell>
                   <Cell label="Restoran">{invoice.customerName}</Cell>
                   <Cell label="Tanggal" className="nowrap">{invoice.date}</Cell>
                   <Cell label="Kategori" className="nowrap">{directCostLabel(cost.category)}</Cell>
@@ -787,7 +787,7 @@ export function RestoReportsPage({ business, onNotify, onNavigate }: { business:
       {tab === "receivables" && (
         <>
           <div className="resource-stats">
-            <Metric title="Total Piutang" value={money(m.receivables)} icon={<AlertTriangle size={16} />} tone={m.receivables > 0 ? "warn" : undefined} />
+            <Metric title="Total Piutang" value={money(m.receivables)} detail="Sisa saat ini untuk invoice pada periode ini" icon={<AlertTriangle size={16} />} tone={m.receivables > 0 ? "warn" : undefined} />
             <Metric title="Invoice Overdue" value={`${m.overdueCount} invoice`} tone={m.overdueCount > 0 ? "danger" : undefined} />
             <Metric title="Nilai Overdue" value={money(m.overdueAmount)} tone={m.overdueAmount > 0 ? "danger" : undefined} />
           </div>
@@ -803,7 +803,7 @@ export function RestoReportsPage({ business, onNotify, onNavigate }: { business:
                 const status = effectiveInvoiceStatus(item, asOf);
                 return (
                   <tr key={item.id}>
-                    <Cell label="Nomor Invoice" className="resource-primary-cell"><button className="text-link" type="button" onClick={() => onNavigate("resto", "Invoice", false, item.id)}>{item.invoiceNumber}</button></Cell>
+                    <Cell label="Nomor Invoice" className="resource-primary-cell"><button className="text-link" type="button" onClick={() => onNavigate(targetModule, "Invoice", false, item.id)}>{item.invoiceNumber}</button></Cell>
                     <Cell label="Restoran">{item.customerName}</Cell>
                     <Cell label="Tanggal" className="nowrap">{item.date}</Cell>
                     <Cell label="Jatuh Tempo" className="nowrap"><span className={status === "OVERDUE" ? "text-danger" : undefined}>{item.dueDate || "—"}</span></Cell>
@@ -826,7 +826,7 @@ export function RestoReportsPage({ business, onNotify, onNavigate }: { business:
       {tab === "payables" && (
         <>
           <div className="resource-stats">
-            <Metric title="Total Hutang" value={money(payables.total)} icon={<Wallet size={16} />} tone={payables.total > 0 ? "danger" : undefined} />
+            <Metric title="Total Hutang" value={money(payables.total)} detail="Sisa saat ini untuk penerimaan pada periode ini" icon={<Wallet size={16} />} tone={payables.total > 0 ? "danger" : undefined} />
             <Metric title="Tagihan Jatuh Tempo" value={`${payables.overdueCount} tagihan`} tone={payables.overdueCount > 0 ? "warn" : undefined} />
             <Metric title="Nilai Jatuh Tempo" value={money(payables.overdueAmount)} tone={payables.overdueAmount > 0 ? "danger" : undefined} />
           </div>
@@ -836,7 +836,7 @@ export function RestoReportsPage({ business, onNotify, onNavigate }: { business:
           <section className="panel">
             <div className="resto-toolbar resource-toolbar">
               <h2 className="panel-title">Tagihan supplier</h2>
-              <button className="secondary-outline-button compact" type="button" onClick={() => onNavigate("resto", "Utang")}>Kelola di halaman Utang</button>
+              <button className="secondary-outline-button compact" type="button" onClick={() => onNavigate(targetModule, "Utang")}>Kelola di halaman Utang</button>
             </div>
             <SortTable
               sort={payableSort.sort}

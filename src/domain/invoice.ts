@@ -2,7 +2,9 @@ import type {
   BusinessState,
   DirectCostCategory,
   Invoice,
+  InvoiceInventoryMode,
   InvoiceDirectCost,
+  OrderStatus,
   InvoiceItem,
   SalesChannel,
 } from "@/src/domain/business-state";
@@ -26,6 +28,8 @@ export type InvoiceDirectCostInput = {
 };
 export type InvoiceInput = {
   channel: SalesChannel;
+  /** New invoices set this explicitly; omitted values retain the legacy stock behavior. */
+  inventoryMode?: InvoiceInventoryMode;
   restaurantId: string;
   customerName: string;
   date: string;
@@ -34,6 +38,8 @@ export type InvoiceInput = {
   directCosts?: InvoiceDirectCostInput[];
   discount: number;
   expectedRevision?: number;
+  /** Optional Online fulfillment status; payment status remains separate. */
+  orderStatus?: OrderStatus;
 };
 export type InvoiceCalculation = ReturnType<typeof calculateInvoice>;
 
@@ -92,6 +98,18 @@ export function calculateInvoice(
   previous?: Invoice,
 ) {
   const errors: Record<string, string> = {};
+  // Existing records without inventoryMode were created before workspace separation and must remain stock-aware.
+  const inventoryMode = input.inventoryMode
+    ?? (previous ? (previous.inventoryMode ?? "STOCK") : input.channel === "RESTAURANT" ? "NON_STOCK" : "STOCK");
+  // New invoices use STOCK mode, while explicit NON_STOCK records from the
+  // earlier behavior remain non-mutating. Within STOCK mode, each product's
+  // trackStock flag decides whether inventory participates.
+  const usesInventory = inventoryMode === "STOCK";
+  // Products and stock are shared by both sales channels. The product's
+  // trackStock flag still decides whether stock validation and movements apply.
+  const catalog = state.products;
+  if (inventoryMode !== "STOCK" && inventoryMode !== "NON_STOCK")
+    errors.inventoryMode = "Mode inventory invoice tidak valid.";
   if (!["RESTAURANT", "ONLINE"].includes(input.channel))
     errors.channel = "Pilih channel penjualan.";
   const restaurant = state.restaurants.find(
@@ -136,10 +154,12 @@ export function calculateInvoice(
       "Invoice lama tanpa rincian produk hanya bisa dikoreksi informasi pelanggan dan tanggalnya.";
   if (!legacy && input.items.length === 0)
     errors.items = "Tambahkan setidaknya satu produk.";
-  const oldQuantities = sumStockQuantities(previous?.items ?? []);
+  const oldQuantities = usesInventory && (previous?.inventoryMode ?? "STOCK") === "STOCK"
+    ? sumStockQuantities(previous?.items ?? [])
+    : {};
   if (
     Object.keys(oldQuantities).some(
-      (id) => !state.products.some((product) => product.id === id),
+      (id) => !catalog.some((product) => product.id === id),
     )
   )
     errors.items =
@@ -153,7 +173,7 @@ export function calculateInvoice(
   );
   const quantities: Record<string, number> = {};
   input.items.forEach((line, index) => {
-    const product = state.products.find((item) => item.id === line.productId);
+    const product = catalog.find((item) => item.id === line.productId);
     if (
       !product ||
       (product.status !== "ACTIVE" && !oldQuantities[line.productId])
@@ -171,9 +191,9 @@ export function calculateInvoice(
       (quantities[line.productId] ?? 0) + line.quantity;
   });
   for (const [id, quantity] of Object.entries(quantities)) {
-    const product = state.products.find((item) => item.id === id);
+    const product = catalog.find((item) => item.id === id);
     const available = (product?.stockBalance ?? 0) + (oldQuantities[id] ?? 0);
-    if (product && product.trackStock !== false && quantity > available + 1e-9)
+    if (usesInventory && product && product.trackStock !== false && quantity > available + 1e-9)
       input.items.forEach((line, index) => {
         if (line.productId === id)
           errors[`items.${index}.quantity`] =
@@ -184,9 +204,11 @@ export function calculateInvoice(
   const unitCosts: Record<string, number> = {};
   for (const [id, quantity] of Object.entries(quantities)) {
     const oldQuantity = oldQuantities[id] ?? 0;
-    const product = state.products.find((item) => item.id === id);
+    const product = catalog.find((item) => item.id === id);
     const retained = Math.min(oldQuantity, quantity);
-    const currentCost = product?.trackStock === false ? (product.manualCost ?? 0) : (product?.averageHpp ?? 0);
+    const currentCost = !usesInventory || product?.trackStock === false
+      ? (product?.manualCost ?? 0)
+      : (product?.averageHpp ?? 0);
     unitCosts[id] =
       quantity > 0
         ? ((oldQuantity > 0 ? (retained * oldCosts[id]) / oldQuantity : 0) +
@@ -195,7 +217,7 @@ export function calculateInvoice(
         : 0;
   }
   const items: InvoiceItem[] = input.items.map((line) => {
-    const product = state.products.find((item) => item.id === line.productId);
+    const product = catalog.find((item) => item.id === line.productId);
     const historical = previous?.items.find(
       (item) => item.productId === line.productId,
     );
@@ -239,10 +261,10 @@ export function calculateInvoice(
     }),
     {},
   );
-  const products = state.products.map((product) => {
+  const nextCatalog = catalog.map((product) => {
     const oldQty = oldQuantities[product.id] ?? 0;
     const newQty = quantities[product.id] ?? 0;
-    if (product.trackStock === false || (!oldQty && !newQty)) return product;
+    if (!usesInventory || product.trackStock === false || (!oldQty && !newQty)) return product;
     const stockBalance = Math.max(
       0,
       Number((product.stockBalance + oldQty - newQty).toFixed(9)),
@@ -266,7 +288,7 @@ export function calculateInvoice(
     errors,
     items,
     directCosts,
-    products,
+    products: nextCatalog,
     subtotal,
     total,
     paidAmount,
@@ -276,6 +298,7 @@ export function calculateInvoice(
 }
 
 export function restoreInvoiceStock(state: BusinessState, invoice: Invoice) {
+  if ((invoice.inventoryMode ?? "STOCK") !== "STOCK") return state.products;
   return state.products.map((product) => {
     if (product.trackStock === false) return product;
     const lines = invoice.items.filter((item) => item.productId === product.id);

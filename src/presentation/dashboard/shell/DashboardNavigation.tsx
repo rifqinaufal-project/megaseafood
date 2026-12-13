@@ -24,9 +24,9 @@ import { cn } from "@/src/lib/utils";
 import { workspaceNavLabels } from "../workspace-navigation";
 import { dashboardPathForTarget } from "../workspace-routing";
 
-const modules = ["lapak", "resto"] as const;
-const moduleIcons = { lapak: Store, resto: ShoppingBag };
-const switcherLabels = { lapak: "Lapak", resto: "Resto" };
+const modules = ["lapak", "resto", "online"] as const;
+const moduleIcons = { lapak: Store, resto: Store, online: ShoppingBag };
+const switcherLabels = { lapak: "Lapak", resto: "Resto", online: "Online" };
 type Workspace = (typeof modules)[number];
 type WorkspaceModule = Exclude<Module, "overview">;
 type WorkspacePageLabel = (typeof workspaceNavLabels)[Workspace][number];
@@ -41,6 +41,7 @@ const pageIcons = {
   "Dana Plastik": Wallet,
   Stok: Database,
   Invoice: FileText,
+  Pesanan: ShoppingBag,
   Pembayaran: CreditCard,
   Utang: WalletCards,
   Restoran: Store,
@@ -54,7 +55,7 @@ const workspaces = modules.map((module) => ({
   icon: moduleIcons[module],
   links: workspaceNavLabels[module].map((label) => ({
     label,
-    href: dashboardPathForTarget(module, label),
+    href: dashboardPathForTarget(module, module === "online" && label === "Pesanan" ? "Invoice" : label),
     icon: pageIcons[label],
   })),
 }));
@@ -90,7 +91,7 @@ export function DashboardNavigation({
   return (
     <nav aria-label="Navigasi utama" className="flex min-h-0 flex-1 flex-col">
       <div className={cn("shrink-0 px-3 pb-2", compact && "px-2.5")}>
-        <ul aria-label="Pilih workspace" className={cn("workspace-switcher grid grid-cols-2 gap-1 rounded-xl bg-dashboard-canvas p-1", compact && "grid-cols-1")}>
+        <ul aria-label="Pilih workspace" className={cn("workspace-switcher grid grid-cols-3 gap-1 rounded-xl bg-dashboard-canvas p-1", compact && "grid-cols-1")}>
           {workspaces.map(({ module: id, label, href, icon: Icon }) => {
             const link = (
               <Link

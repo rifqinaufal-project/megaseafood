@@ -1,5 +1,5 @@
 import type { BusinessState } from "@/src/domain/business-state";
-import { shiftDays } from "@/src/domain/lapak-periods";
+import { shiftDays, type DateRange } from "@/src/domain/lapak-periods";
 
 type Batch = BusinessState["batches"][number];
 
@@ -23,16 +23,32 @@ export function lapakLedgerBalance(rows: BusinessState["lapakSales"]): number {
 }
 
 /**
- * Pendapatan dan biaya per hari untuk `days` hari terakhir, berakhir pada `anchor`, terbaru dulu.
+ * Pendapatan dan biaya per hari, terbaru dulu. Tanpa range, tampilkan `days` hari terakhir;
+ * null berarti seluruh tanggal transaksi, sedangkan range membatasi tanggal inklusif.
  * Pendapatan Lapak berasal dari komisi; Buku Tagihan adalah piutang dan tidak masuk profit.
  */
 export function dailyLapakTotals(
   business: Pick<BusinessState, "commissions" | "lapakExpenses">,
   anchor: string,
   days = 7,
+  range?: DateRange | null,
 ): DailyLapakTotal[] {
-  return Array.from({ length: days }, (_, index) => {
-    const date = shiftDays(anchor, -index);
+  const dates = range === undefined
+    ? Array.from({ length: days }, (_, index) => shiftDays(anchor, -index))
+    : range === null
+      ? [...new Set([
+          ...business.commissions.map((item) => item.date),
+          ...business.lapakExpenses.map((item) => item.date),
+        ].filter(Boolean))].sort((a, b) => b.localeCompare(a))
+      : (() => {
+          const result: string[] = [];
+          for (let date = range.from; date && date <= range.to; date = shiftDays(date, 1)) {
+            result.push(date);
+          }
+          return result.reverse();
+        })();
+
+  return dates.map((date) => {
     const income = business.commissions
       .filter((item) => item.date === date)
       .reduce((sum, item) => sum + item.amount, 0);
