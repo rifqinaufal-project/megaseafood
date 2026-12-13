@@ -132,6 +132,10 @@ Urutan tahap adalah batas review, bukan satu diff besar. Setiap tahap dapat diba
 
 ## Status & handoff
 
+### Latar menu aksi — 2026-12-13
+
+- Menu aksi Resto/Online yang dirender melalui portal memakai token permukaan dashboard agar latarnya tidak transparan pada tema terang maupun gelap. QA visual interaktif masih diperlukan.
+
 ### Snapshot HPP invoice dan label profit Lapak — 2026-12-13
 
 - Profit Lapak diberi label Profit bersih (komisi dikurangi pengeluaran). HPP per item invoice/pesanan dapat disesuaikan dan tersimpan sebagai snapshot profit, terpisah dari biaya stok historis untuk koreksi/penghapusan; invoice lama memakai HPP tersimpan sebagai biaya stok fallback.
