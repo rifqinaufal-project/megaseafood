@@ -7,6 +7,7 @@ import { seedBusinessState, type Invoice } from "../src/domain/business-state";
 import {
   calculateInvoice,
   defaultDueDate,
+  invoiceTransactionProfit,
   type InvoiceInput,
 } from "../src/domain/invoice";
 import {
@@ -89,6 +90,52 @@ function editable(invoice: Invoice): InvoiceInput {
 }
 const approximately = (actual: number, expected: number) =>
   assert.ok(Math.abs(actual - expected) < 1e-6, `${actual} != ${expected}`);
+
+test("transaction HPP snapshots do not change inventory valuation, survive edits and restore stock", () => {
+  const f = fixture();
+  const invoice = f.create({ ...input, items: [{ ...line, hpp: 50000 }] });
+  assert.equal(invoice.items[0].hppTotal, 100000);
+  assert.equal(invoice.items[0].inventoryCostTotal, 144000);
+  assert.equal(f.getState().products[0].averageHpp, 72000);
+  assert.equal(normalizeBusinessState(JSON.parse(f.raw())).invoices.at(-1)?.items[0].hpp, 50000);
+  const invalid = JSON.parse(f.raw());
+  invalid.invoices.at(-1).items[0].inventoryCostTotal = -1;
+  assert.throws(() => normalizeBusinessState(invalid), /Nilai stok invoice/);
+  const profit = invoiceTransactionProfit(invoice);
+  f.store.update((s) => ({ ...s, products: s.products.map((p) => p.id === line.productId ? { ...p, averageHpp: 90000 } : p) }));
+  assert.equal(invoiceTransactionProfit(f.getState().invoices.find((i) => i.id === invoice.id)!), profit);
+  assert.equal(f.commands.updateInvoice(invoice.id, { ...editable(invoice), customerName: "Nama diperbarui" }).ok, true);
+  const edited = f.getState().invoices.find((i) => i.id === invoice.id)!;
+  assert.equal(edited.items[0].hpp, 50000);
+  assert.equal(edited.items[0].inventoryCostTotal, 144000);
+  assert.equal(f.commands.updateInvoice(invoice.id, { ...editable(edited), items: [{ ...line, hpp: 120000 }] }).ok, true);
+  assert.equal(f.getState().products[0].averageHpp, 90000);
+  assert.equal(f.commands.deleteInvoice(invoice.id).ok, true);
+  approximately(f.getState().products[0].averageHpp, 85500);
+});
+
+test("manual HPP is snapshotted for each channel and invalid overrides are rejected", () => {
+  for (const channel of ["ONLINE", "RESTAURANT"] as const) {
+    const f = fixture();
+    f.store.update((s) => ({ ...s, products: s.products.map((p) => p.id === line.productId ? { ...p, trackStock: false, manualCost: 30000 } : p) }));
+    const value: InvoiceInput = { ...input, channel, restaurantId: channel === "RESTAURANT" ? f.getState().restaurants[0].id : "", items: [{ ...line, hpp: 45000 }] };
+    const invoice = f.create(value);
+    f.store.update((s) => ({ ...s, products: s.products.map((p) => p.id === line.productId ? { ...p, manualCost: 80000 } : p) }));
+    assert.equal(f.commands.updateInvoice(invoice.id, editable(invoice)).ok, true);
+    assert.equal(f.getState().invoices.find((i) => i.id === invoice.id)?.items[0].hpp, 45000);
+    assert.equal(calculateInvoice(f.getState(), { ...value, items: [{ ...line, hpp: -1 }] }).ok, false);
+    assert.equal(calculateInvoice(f.getState(), { ...value, items: [{ ...line, hpp: NaN }] }).ok, false);
+  }
+});
+
+test("legacy invoice inventory cost falls back to its saved HPP", () => {
+  const f = fixture();
+  const invoice = f.create();
+  f.store.update((s) => ({ ...s, invoices: s.invoices.map((i) => i.id === invoice.id ? { ...i, items: i.items.map((item) => ({ ...item, inventoryCostTotal: undefined })) } : i) }));
+  assert.equal(f.commands.deleteInvoice(invoice.id).ok, true);
+  assert.equal(f.getState().products[0].averageHpp, 72000);
+  assert.equal(f.getState().products[0].stockBalance, 8);
+});
 
 test("optional online order status survives reload and never changes financial or stock data", () => {
   const f = fixture();
@@ -787,7 +834,8 @@ test("invoice, payment shortcuts and direct details render the specialized works
   assert.equal((form.match(/invoice-field-full-width/g) ?? []).length, 2);
   assert.match(form, /Item Produk/);
   assert.match(form, /Tambah Item/);
-  assert.match(form, /HPP Rata-rata Stok/);
+  assert.match(form, /HPP transaksi/);
+  assert.match(form, /aria-label="HPP item 1"/);
   assert.match(form, /Ringkasan Internal/);
   assert.match(form, /Laba Transaksi/);
   assert.match(form, /Margin timbangan/);

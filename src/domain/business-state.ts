@@ -237,6 +237,8 @@ export interface InvoiceItem {
   hpp: number;
   subtotal: number;
   hppTotal: number;
+  /** Historical inventory value removed; absent on older invoices, where it equals hppTotal. */
+  inventoryCostTotal?: number;
   profit: number;
 }
 

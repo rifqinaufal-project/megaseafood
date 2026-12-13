@@ -385,6 +385,7 @@ export function normalizeBusinessState(input: unknown): BusinessState {
         const numbers = ["stockQuantity", "marginQuantity", "billingQuantity", "sellingPrice", "hpp", "subtotal", "hppTotal", "profit"];
         for (const item of entry.items) {
           if (!record(item) || strings.some((field) => typeof item[field] !== "string") || numbers.some((field) => typeof item[field] !== "number" || !Number.isFinite(item[field]) || (field !== "profit" && (item[field] as number) < 0))) throw new Error("Detail item transaksi tidak valid");
+          if (item.inventoryCostTotal !== undefined && (typeof item.inventoryCostTotal !== "number" || !Number.isFinite(item.inventoryCostTotal) || item.inventoryCostTotal < 0)) throw new Error("Nilai stok invoice tidak valid");
           if (key === "invoices" && ["productName", "unit"].some((field) => item[field] !== undefined && typeof item[field] !== "string")) throw new Error("Informasi produk invoice tidak valid");
         }
       }

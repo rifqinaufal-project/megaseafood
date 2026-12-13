@@ -277,6 +277,7 @@ type DraftLine = {
   quantity: string;
   marginQuantity: string;
   sellingPrice: string;
+  hpp?: string;
 };
 type DraftCost = {
   key: string;
@@ -330,6 +331,7 @@ export function InvoiceEditor({
           quantity: String(line.stockQuantity),
           marginQuantity: String(line.marginQuantity),
           sellingPrice: String(line.sellingPrice),
+          hpp: String(line.hpp),
         }))
       : [blankLine("first")],
     costs: (original?.directCosts ?? []).map((cost, index) => ({
@@ -368,6 +370,7 @@ export function InvoiceEditor({
       quantity: number(line.quantity),
       marginQuantity: number(line.marginQuantity),
       sellingPrice: number(line.sellingPrice),
+      hpp: line.hpp === undefined ? undefined : number(line.hpp),
     })),
     directCosts: draft.costs.map((cost) => ({
       id: cost.key,
@@ -413,6 +416,7 @@ export function InvoiceEditor({
                     sellingPrice: String(
                       priceFor(previous.restaurantId, value) ?? "",
                     ),
+                    hpp: undefined,
                   }
                 : {}),
             },
@@ -715,7 +719,7 @@ export function InvoiceEditor({
                       <th>Size</th>
                       <th className="num">Qty Stok</th>
                       <th>Satuan</th>
-                       <th className="num ie-hpp-head">HPP Rata-rata Stok / Manual</th>
+                       <th className="num ie-hpp-head">HPP transaksi</th>
                       <th className="num">Harga Jual</th>
                       <th className="num">Subtotal</th>
                       <th className="center">Aksi</th>
@@ -734,6 +738,7 @@ export function InvoiceEditor({
                           : undefined;
                       const marginError = error(`items.${index}.marginQuantity`);
                       const priceError = error(`items.${index}.sellingPrice`);
+                      const hppError = error(`items.${index}.hpp`);
                       const marginAmount = Math.max(
                         number(line.marginQuantity) || 0,
                         0,
@@ -806,18 +811,27 @@ export function InvoiceEditor({
                             <span className="ie-unit">{product?.unit ?? "—"}</span>
                           </td>
                           <td data-label="HPP" className="num ie-hpp-cell">
-                            <b>
-                              {product && item
-                                ? safeMoney(item.hpp)
-                                : "—"}
-                            </b>
+                            <input
+                              className="ie-price"
+                              type="number"
+                              inputMode="decimal"
+                              min="0"
+                              step="any"
+                              aria-label={`HPP item ${index + 1}`}
+                              aria-invalid={!!hppError}
+                              disabled={!product}
+                              value={line.hpp ?? (product && Number.isFinite(item?.hpp) ? String(item.hpp) : "")}
+                              onChange={(event) => setLine(index, "hpp", event.target.value)}
+                            />
+                            {hppError && <small className="invoice-field-error">{hppError}</small>}
                             <small>
                               {product?.trackStock === false
-                                 ? `HPP manual: ${money(product.manualCost ?? 0)}`
+                                  ? `HPP manual: ${money(product.manualCost ?? 0)}`
                                 : product && product.averageHpp > 0
                                   ? `Rata-rata stok: ${money(product.averageHpp)}`
                                   : "Belum ada harga stok"}
                             </small>
+                            {product && <small>Dapat diubah untuk transaksi ini</small>}
                           </td>
                           <td data-label="Harga Jual" className="num">
                             <input

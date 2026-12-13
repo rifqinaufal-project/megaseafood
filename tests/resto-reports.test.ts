@@ -14,6 +14,7 @@ import {
 } from "../src/domain/resto-reports";
 import WorkspacePage from "../src/presentation/dashboard/WorkspacePage";
 import { RestoDashboardPage, RestoReportsPage } from "../src/presentation/dashboard/RestoReports";
+import { monthLabel } from "../src/domain/lapak-periods";
 
 const item = (hppTotal: number, marginQuantity: number, sellingPrice: number) => ({
   productId: "p",
@@ -65,6 +66,23 @@ test("report anchor uses today even when the latest transaction is older", () =>
   const range = periodRange("7d", "2026-11-10");
   assert.equal(range.start, "2026-11-04");
   assert.equal(range.previous?.end, "2026-11-03");
+});
+
+test("dashboard calendar months include complete months and compare with the preceding calendar month", () => {
+  assert.deepEqual(periodRange("30d", "2026-12-13", "2024-02"), {
+    start: "2024-02-01", end: "2024-02-29", previous: { start: "2024-01-01", end: "2024-01-31" },
+  });
+  assert.deepEqual(periodRange("30d", "2026-12-13", "2026-01").previous, { start: "2025-12-01", end: "2025-12-31" });
+  const s = state();
+  s.invoices.push({ ...invoice("online", "2026-11-30", 7000, 0, 0), salesChannel: "ONLINE" });
+  const november = buildRestoReport(s, "30d", "2026-12-13", "RESTAURANT", "2026-11");
+  assert.equal(november.metrics.revenue, 3000);
+  assert.equal(november.metrics.revenueChange, -25);
+  assert.equal(november.metrics.operatingExpenses, 100);
+  assert.equal(november.label, "November 2026");
+  assert.equal(buildRestoReport(s, "30d", "2026-12-13", "ONLINE", "2026-11").metrics.revenue, 7000);
+  assert.equal(buildRestoReport(s, "30d", "2026-12-13", "RESTAURANT", "2026-10").metrics.revenue, 4000);
+  assert.equal(buildRestoReport(s, "1d", "2026-12-13", "RESTAURANT", "2026-11").metrics.revenue, 0);
 });
 
 test("buildRestoReport filters by period and derives profit, receivables and overdue", () => {
@@ -159,7 +177,7 @@ test("Resto dashboard uses the minimal overview layout", () => {
   const s = seedBusinessState();
   s.invoices[0] = { ...s.invoices[0], date: today() };
   const dash = renderToStaticMarkup(createElement(RestoDashboardPage, { business: s, onNavigate: () => {} }));
-  for (const text of ["Dashboard Resto", "Order", "Pendapatan", "Laba bersih", "Piutang", "Margin bersih", "Penjualan harian", "Profit harian", "Invoice terbuka", "Yang perlu ditindaklanjuti", "Buat invoice", "Harian", "Mingguan", "Bulanan", "Semua", "30 hari"])
+  for (const text of ["Dashboard Resto", "Order", "Pendapatan", "Laba bersih", "Piutang", "Margin bersih", "Penjualan harian", "Profit harian", "Invoice terbuka", "Yang perlu ditindaklanjuti", "Buat invoice", "Harian", "Mingguan", "Bulanan", "Semua", monthLabel(today().slice(0, 7))])
     assert.match(dash, new RegExp(text));
   assert.doesNotMatch(dash, /Stok yang perlu dipantau/);
   assert.match(dash, /class="[^"]*resto-primary-action/);
@@ -170,8 +188,11 @@ test("Resto dashboard uses the minimal overview layout", () => {
   assert.match(dash, /aria-label="Periode dashboard Resto"/);
   assert.match(dash, /aria-label="Metrik utama resto"/);
   assert.equal((dash.match(/class="lapak-tile lapak-kpi resto-dashboard-stat"/g) ?? []).length, 4);
-  assert.match(dash, /aria-label="Grafik pendapatan 30 hari terakhir"/);
-  assert.match(dash, /aria-label="Grafik profit 30 hari terakhir"/);
+  assert.ok(dash.includes(`aria-label="Grafik pendapatan ${monthLabel(today().slice(0, 7))}"`));
+  assert.ok(dash.includes(`aria-label="Grafik profit ${monthLabel(today().slice(0, 7))}"`));
+  assert.match(dash, /aria-label="Pilih bulan dashboard"/);
+  const online = renderToStaticMarkup(createElement(RestoDashboardPage, { business: s, channel: "ONLINE", onNavigate: () => {} }));
+  assert.match(online, /aria-label="Pilih bulan dashboard"/);
   assert.match(dash, /class="resto-minimal-chart-track"/);
   assert.doesNotMatch(dash, /resto-dashboard-bar-track|resto-dashboard-revenue|resto-profit-insight/);
   const report = renderToStaticMarkup(createElement(RestoReportsPage, { business: s, onNotify: () => {}, onNavigate: () => {} }));

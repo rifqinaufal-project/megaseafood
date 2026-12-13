@@ -949,7 +949,7 @@ test("Lapak dashboard keeps its four periods and presents a clear overview hiera
   assert.match(html, /aria-pressed="true">Mingguan</);
   assert.doesNotMatch(html, /Ubah periode:|>Hari ini</);
 
-  for (const label of ["Pendapatan Komisi", "Total biaya", "Profit kotor", "Buku Tagihan", "Pengadaan"]) {
+  for (const label of ["Pendapatan Komisi", "Total biaya", "Profit bersih", "Buku Tagihan", "Pengadaan"]) {
     assert.match(html, new RegExp(`class="lapak-kpi-label">${label}<`));
   }
   assert.match(html, /aria-label="Ringkasan keuangan Lapak"/);
@@ -957,7 +957,7 @@ test("Lapak dashboard keeps its four periods and presents a clear overview hiera
   assert.equal((html.match(/Buat batch/g) ?? []).length, 1, "Create action appears once in the header");
   assert.ok(html.indexOf("Buat batch") < html.indexOf("lapak-bento-metrics"));
 
-  assert.match(html, /Profit kotor/);
+  assert.match(html, /Profit bersih/);
   assert.match(html, /Komisi dikurangi biaya/);
   assert.match(html, /Aktivitas terbaru/);
   assert.match(html, /Batch yang perlu diperhatikan/);
@@ -1039,6 +1039,19 @@ test("Lapak dashboard daily totals and ledger movements follow selected ranges",
   assert.ok(!day.includes(`Rp ${formatRupiah(680)}`));
   assert.ok(all.includes(`Rp ${formatRupiah(680)}`));
   assert.ok(all.includes(`Rp ${formatRupiah(600)}`));
+});
+
+test("Lapak monthly dashboard exposes month selection and calendar totals", () => {
+  const s = emptyBusinessState();
+  s.commissions = [
+    { id: "first", batchId: "b", date: "2024-02-01", partner: "A", amount: 100, note: "" },
+    { id: "last", batchId: "b", date: "2024-02-29", partner: "A", amount: 200, note: "" },
+    { id: "outside", batchId: "b", date: "2024-03-01", partner: "A", amount: 900, note: "" },
+  ];
+  const range = periodRange("Bulanan", "2024-02-01");
+  assert.equal(dailyLapakTotals(s, "2024-02-01", 7, range).reduce((sum, day) => sum + day.profit, 0), 300);
+  const html = renderToStaticMarkup(createElement(LapakDashboard, { business: s, period: "Bulanan", onPeriodChange: () => {}, onNavigate: () => true }));
+  assert.match(html, /aria-label="Pilih bulan dashboard"/);
 });
 
 test("lapak list pages offer period controls while batch detail stays focused", () => {

@@ -10,6 +10,8 @@ import {
   WalletCards,
 } from "lucide-react";
 import { Button } from "@/src/components/ui/button";
+import { useState } from "react";
+import { DashboardMonthPicker } from "./components/DashboardMonthPicker";
 import {
   formatRupiah,
   today,
@@ -54,7 +56,9 @@ export function LapakDashboard({
   onPeriodChange: (period: LapakPeriod) => void;
   onNavigate: NavigateTarget;
 }) {
-  const anchor = today();
+  const currentDate = today();
+  const [month, setMonth] = useState(() => currentDate.slice(0, 7));
+  const anchor = period === "Bulanan" ? `${month}-01` : currentDate;
   const range = periodRange(period, anchor);
   const inPeriod = (date: string) => inRange(date, range);
   const commissions = business.commissions.filter((item) =>
@@ -67,7 +71,7 @@ export function LapakDashboard({
   const billBalance = lapakLedgerBalance(sales);
   const expenseTotal = expenses.reduce((sum, item) => sum + item.amount, 0);
   const sourcingTotal = sourcings.reduce((sum, item) => sum + item.total, 0);
-  const grossProfit = income - expenseTotal;
+  const netProfit = income - expenseTotal;
   const batchIds = [
     ...new Set([...commissions, ...expenses].map((item) => item.batchId)),
   ];
@@ -99,8 +103,8 @@ export function LapakDashboard({
       actionLabel: undefined,
     },
     {
-      label: "Profit kotor",
-      value: grossProfit,
+      label: "Profit bersih",
+      value: netProfit,
       detail: `${batchIds.length} batch terlibat`,
       icon: TrendingUp,
       action: undefined,
@@ -149,6 +153,7 @@ export function LapakDashboard({
                 </button>
               ))}
             </div>
+            {period === "Bulanan" && <DashboardMonthPicker value={month} onChange={setMonth} />}
           </div>
           <Button
             className="lapak-primary-action"
@@ -196,7 +201,7 @@ export function LapakDashboard({
           <header className="lapak-minimal-section-heading">
             <div>
               <span className="lapak-section-kicker">Performa</span>
-              <h2>Profit kotor</h2>
+              <h2>Profit bersih</h2>
             </div>
             <strong
               className={periodProfit < 0 ? "lapak-loss" : "lapak-gain"}

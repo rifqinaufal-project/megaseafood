@@ -1309,7 +1309,7 @@
 .resto-minimal-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding: 4px 0 8px; }
 .resto-minimal-header h1 { text-wrap: balance; }
 .resto-minimal-actions { display: flex; align-items: flex-end; gap: 8px; }
-.resto-minimal-actions .lapak-period-control { min-width: min(100%, 22rem); }
+.resto-minimal-actions .lapak-period-control { min-width: 0; }
 .resto-minimal-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .resto-minimal-kpis .resto-dashboard-stat { padding: 16px; border: 1px solid color-mix(in srgb, var(--line) 65%, transparent); box-shadow: none; }
 .resto-minimal-kpis .lapak-tile-icon { width: 30px; height: 30px; margin-bottom: 10px; border-radius: 8px; }

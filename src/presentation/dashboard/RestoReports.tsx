@@ -25,6 +25,7 @@ import {
   type SupplierBillStatus,
 } from "@/src/domain/resto-reports";
 import { Cell, PageHead, RestoPrimaryButton, Tabs, downloadCsv, money, type Notify } from "@/src/presentation/dashboard/resto-ui";
+import { DashboardMonthPicker } from "./components/DashboardMonthPicker";
 
 const percent = (value: number) => `${value.toFixed(1).replace(".", ",")}%`;
 const compact = (value: number) => {
@@ -300,7 +301,8 @@ function RestoMinimalChart({
 export function RestoDashboardPage({ business, channel = "RESTAURANT", onNavigate }: { business: BusinessState; channel?: SalesChannel; onNavigate: Navigate }) {
   const [period, setPeriod] = useState<ReportPeriod>("30d");
   const asOf = today();
-  const report = useMemo(() => buildRestoReport(business, period, asOf, channel), [business, period, asOf, channel]);
+  const [month, setMonth] = useState(() => asOf.slice(0, 7));
+  const report = useMemo(() => buildRestoReport(business, period, asOf, channel, period === "30d" ? month : undefined), [business, period, asOf, channel, month]);
   const targetModule = channel === "ONLINE" ? "online" : "resto";
   const m = report.metrics;
   const outstanding = report.invoices
@@ -325,6 +327,7 @@ export function RestoDashboardPage({ business, channel = "RESTAURANT", onNavigat
                 <button key={item.value} type="button" aria-pressed={period === item.value} onClick={() => setPeriod(item.value)}>{labels[item.value]}</button>
               ))}
             </div>
+            {period === "30d" && <DashboardMonthPicker value={month} onChange={setMonth} />}
           </div>
           <Button variant="outline" className="min-h-10 rounded-full" type="button" onClick={() => onNavigate(targetModule, "Laporan")}>Lihat laporan</Button>
           <RestoPrimaryButton type="button" onClick={() => onNavigate(targetModule, "Invoice", true)}><Plus size={16} /> {channel === "ONLINE" ? "Buat pesanan" : "Buat invoice"}</RestoPrimaryButton>

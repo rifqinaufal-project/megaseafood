@@ -15,6 +15,7 @@ import {
   invoiceTransactionProfit,
 } from "@/src/domain/invoice";
 import { DIRECT_COST_CATEGORIES } from "@/src/domain/settings";
+import { monthBounds, monthLabel, shiftDays } from "@/src/domain/lapak-periods";
 
 export type ReportPeriod = "1d" | "7d" | "30d" | "all";
 
@@ -43,8 +44,13 @@ export function reportAnchor(_state: BusinessState, asOf = localDate(), _channel
   return asOf;
 }
 
-export function periodRange(period: ReportPeriod, anchor: string) {
+export function periodRange(period: ReportPeriod, anchor: string, calendarMonth?: string) {
   if (period === "all") return { start: "0000-01-01", end: "9999-12-31", previous: null };
+  if (period === "30d" && calendarMonth) {
+    const selected = monthBounds(calendarMonth);
+    const previous = monthBounds(shiftDays(selected.from, -1));
+    return { start: selected.from, end: selected.to, previous: { start: previous.from, end: previous.to } };
+  }
   const days = periodDays[period];
   const start = shiftDate(anchor, -(days - 1));
   return {
@@ -95,9 +101,9 @@ export type RestoReport = {
   };
 };
 
-export function buildRestoReport(state: BusinessState, period: ReportPeriod, asOf = localDate(), channel?: SalesChannel): RestoReport {
+export function buildRestoReport(state: BusinessState, period: ReportPeriod, asOf = localDate(), channel?: SalesChannel, calendarMonth?: string): RestoReport {
   const anchor = reportAnchor(state, asOf, channel);
-  const range = periodRange(period, anchor);
+  const range = periodRange(period, anchor, calendarMonth);
   const invoices = state.invoices.filter((item) => (!channel || item.salesChannel === channel) && within(item.date, range.start, range.end));
   const expenses = state.operatingExpenses.filter((item) => (!channel || (item.salesChannel ?? "RESTAURANT") === channel) && within(item.date, range.start, range.end));
   // Legacy receipts without a channel belong to Resto.
@@ -143,7 +149,7 @@ export function buildRestoReport(state: BusinessState, period: ReportPeriod, asO
   return {
     anchor,
     period,
-    label: periodTitle(period),
+    label: period === "30d" && calendarMonth ? monthLabel(calendarMonth) : periodTitle(period),
     invoices,
     expenses,
     receipts,

@@ -132,6 +132,18 @@ Urutan tahap adalah batas review, bukan satu diff besar. Setiap tahap dapat diba
 
 ## Status & handoff
 
+### Snapshot HPP invoice dan label profit Lapak — 2026-12-13
+
+- Profit Lapak diberi label Profit bersih (komisi dikurangi pengeluaran). HPP per item invoice/pesanan dapat disesuaikan dan tersimpan sebagai snapshot profit, terpisah dari biaya stok historis untuk koreksi/penghapusan; invoice lama memakai HPP tersimpan sebagai biaya stok fallback.
+- Verifikasi otomatis mencakup snapshot Resto/Online, perubahan HPP produk, validasi, penyimpanan, koreksi dan pengembalian stok. QA interaktif form desktop/mobile masih diperlukan.
+
+### Pemilih bulan dashboard — 2026-12-13
+
+- Dashboard Lapak, Resto, dan Online memiliki pemilih bulan dan tahun saat Bulanan aktif; default bulan berjalan. Data transaksi memakai seluruh bulan kalender terpilih, dengan pembanding bulan kalender sebelumnya di Resto/Online. Snapshot stok tetap kondisi saat ini.
+- Kontrol periode dan pemilih bulan ditata berdampingan bila ruang cukup, lalu tersusun di layar kecil; bulan dan tahun dapat diubah dengan keyboard.
+- Halaman laporan Resto/Online tetap menggunakan filter 30 hari yang sudah ada; pilihan dashboard tidak dipindahkan ke halaman lain.
+- Verifikasi: 158 tes, lint, typecheck, build Webpack dan `git diff --check` lulus. QA interaktif pada desktop/mobile dan variasi browser untuk input bulan masih diperlukan.
+
 ### Pesanan Online dan status operasional — 2026-12-13
 
 - Menu dan layar utama Online menggunakan istilah Pesanan; Resto tetap Invoice. Route dan nomor invoice lama dipertahankan.

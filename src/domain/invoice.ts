@@ -19,6 +19,8 @@ export type InvoiceLineInput = {
   quantity: number;
   marginQuantity: number;
   sellingPrice: number;
+  /** Optional per-invoice cost snapshot, independent of inventory valuation. */
+  hpp?: number;
 };
 export type InvoiceDirectCostInput = {
   id: string;
@@ -167,7 +169,7 @@ export function calculateInvoice(
   const oldCosts = (previous?.items ?? []).reduce<Record<string, number>>(
     (totals, item) => ({
       ...totals,
-      [item.productId]: (totals[item.productId] ?? 0) + item.hppTotal,
+      [item.productId]: (totals[item.productId] ?? 0) + (item.inventoryCostTotal ?? item.hppTotal),
     }),
     {},
   );
@@ -187,6 +189,8 @@ export function calculateInvoice(
     if (!Number.isSafeInteger(line.sellingPrice) || line.sellingPrice <= 0)
       errors[`items.${index}.sellingPrice`] =
         "Harga jual harus Rupiah utuh, lebih dari 0.";
+    if (line.hpp !== undefined && (!Number.isFinite(line.hpp) || line.hpp < 0))
+      errors[`items.${index}.hpp`] = "HPP harus berupa angka minimal 0.";
     quantities[line.productId] =
       (quantities[line.productId] ?? 0) + line.quantity;
   });
@@ -216,14 +220,18 @@ export function calculateInvoice(
           quantity
         : 0;
   }
-  const items: InvoiceItem[] = input.items.map((line) => {
+  const items: InvoiceItem[] = input.items.map((line, index) => {
     const product = catalog.find((item) => item.id === line.productId);
     const historical = previous?.items.find(
       (item) => item.productId === line.productId,
     );
     const billingQuantity = line.quantity + line.marginQuantity;
     const subtotal = Math.round(billingQuantity * line.sellingPrice);
-    const hpp = unitCosts[line.productId] ?? 0;
+    const inventoryHpp = unitCosts[line.productId] ?? 0;
+    const previousLine = previous?.items[index];
+    const preserveSnapshot = previousLine?.productId === line.productId &&
+      (!oldQuantities[line.productId] || (previousLine.inventoryCostTotal !== undefined && previousLine.inventoryCostTotal !== previousLine.hppTotal));
+    const hpp = line.hpp ?? (preserveSnapshot ? previousLine.hpp : inventoryHpp);
     const hppTotal = line.quantity * hpp;
     return {
       productId: line.productId,
@@ -235,6 +243,7 @@ export function calculateInvoice(
       sellingPrice: line.sellingPrice,
       hpp,
       hppTotal,
+      inventoryCostTotal: line.quantity * inventoryHpp,
       subtotal,
       profit: subtotal - hppTotal,
     };
@@ -257,7 +266,7 @@ export function calculateInvoice(
   const newCosts = items.reduce<Record<string, number>>(
     (totals, item) => ({
       ...totals,
-      [item.productId]: (totals[item.productId] ?? 0) + item.hppTotal,
+      [item.productId]: (totals[item.productId] ?? 0) + (item.inventoryCostTotal ?? item.hppTotal),
     }),
     {},
   );
@@ -280,7 +289,7 @@ export function calculateInvoice(
     return { ...product, stockBalance, averageHpp: Math.max(0, averageHpp) };
   });
   for (const item of items)
-    if (!Number.isFinite(item.hppTotal))
+    if (!Number.isFinite(item.hppTotal) || !Number.isFinite(item.inventoryCostTotal))
       errors.items = "Nilai HPP melampaui batas perhitungan.";
   const paidAmount = previous?.paidAmount ?? 0;
   return {
@@ -307,7 +316,7 @@ export function restoreInvoiceStock(state: BusinessState, invoice: Invoice) {
       (sum, line) => sum + line.stockQuantity,
       0,
     );
-    const returnedCost = lines.reduce((sum, line) => sum + line.hppTotal, 0);
+    const returnedCost = lines.reduce((sum, line) => sum + (line.inventoryCostTotal ?? line.hppTotal), 0);
     const stockBalance = Number(
       (product.stockBalance + returnedQuantity).toFixed(9),
     );
