@@ -139,7 +139,7 @@ test("legacy invoice inventory cost falls back to its saved HPP", () => {
 
 test("optional online order status survives reload and never changes financial or stock data", () => {
   const f = fixture();
-  const invoice = f.create();
+  const invoice = f.create(input);
   assert.equal(invoice.orderStatus, undefined);
   assert.equal(normalizeBusinessState(JSON.parse(f.raw())).invoices.at(-1)?.orderStatus, undefined);
   const before = f.getState();
@@ -164,6 +164,19 @@ test("optional online order status survives reload and never changes financial o
   assert.throws(() => normalizeBusinessState(invalid), /Status pesanan/);
 });
 
+test("online orders are automatically stored as fully paid without payment records", () => {
+  const f = fixture();
+  const order = f.create(input);
+  assert.equal(order.status, "PAID");
+  assert.equal(order.paidAmount, order.total);
+  assert.equal(order.outstandingAmount, 0);
+  assert.equal(f.getState().payments.some((payment) => payment.invoiceId === order.id), false);
+  assert.equal(f.commands.updateInvoice(order.id, { ...editable(order), discount: 0 }).ok, true);
+  const updated = f.getState().invoices.find((item) => item.id === order.id)!;
+  assert.equal(updated.status, "PAID");
+  assert.equal(updated.outstandingAmount, 0);
+});
+
 test("online order screens distinguish order status from payment status", () => {
   const f = fixture();
   const invoice = f.create({ ...input, orderStatus: "PACKING" });
@@ -173,15 +186,29 @@ test("online order screens distinguish order status from payment status", () => 
   const list = render({});
   assert.match(list, /Buat Pesanan/);
   assert.match(list, /Filter status pesanan/);
-  assert.match(list, /Status Pembayaran/);
+  assert.doesNotMatch(list, /Invoice|Pembayaran|Piutang|Jatuh tempo/);
+  assert.doesNotMatch(list, /Status Pembayaran/);
+  assert.doesNotMatch(list, /Catat pembayaran/);
   assert.match(list, /Dikemas/);
   const form = render({ initialFormOpen: true });
   assert.match(form, /Pesanan baru/);
   assert.match(form, /Status pesanan \(opsional\)/);
+  assert.doesNotMatch(form, /Jatuh tempo|Pembayaran/);
   const detail = render({ initialInvoiceId: invoice.id });
   assert.match(detail, /Detail pesanan/);
   assert.match(detail, /tidak mengembalikan stok/);
+  assert.doesNotMatch(detail, /Status Pembayaran|Piutang|Jatuh tempo|Pembayaran/);
 });
+
+function restaurantInvoiceInput(overrides: Partial<InvoiceInput> = {}): InvoiceInput {
+  return {
+    ...input,
+    channel: "RESTAURANT",
+    restaurantId: "restaurant-1",
+    dueDate: "2026-11-25",
+    ...overrides,
+  };
+}
 
 test("multi-product preview is pure and matches the single atomic save", () => {
   const f = fixture();
@@ -365,7 +392,7 @@ test("fractional quantities round each bill line to whole Rupiah, not stock quan
 
 test("invoice correction preserves number and payments while applying only stock differences", () => {
   const f = fixture();
-  const original = f.create();
+  const original = f.create(restaurantInvoiceInput());
   assert.equal(
     f.commands.addPayment({ ...paymentInput, invoiceId: original.id }).ok,
     true,
@@ -479,7 +506,7 @@ test("replacing products restores removed lines and deducts added products", () 
 
 test("edits use own reserved stock but cannot oversell or undercut recorded payments", () => {
   const f = fixture();
-  const invoice = f.create();
+  const invoice = f.create(restaurantInvoiceInput());
   assert.equal(
     f.commands.updateInvoice(invoice.id, {
       ...editable(invoice),
@@ -515,7 +542,7 @@ test("edits use own reserved stock but cannot oversell or undercut recorded paym
 
 test("invoice dates cannot move after recorded payment dates", () => {
   const f = fixture();
-  const invoice = f.create();
+  const invoice = f.create(restaurantInvoiceInput());
   f.commands.addPayment({ ...paymentInput, invoiceId: invoice.id });
   const current = f.getState().invoices.at(-1)!;
   assert.equal(
@@ -530,7 +557,7 @@ test("invoice dates cannot move after recorded payment dates", () => {
 
 test("payment add/edit/delete recomputes statuses without changing inventory", () => {
   const f = fixture();
-  const invoice = f.create();
+  const invoice = f.create(restaurantInvoiceInput());
   const products = f.getState().products;
   const first = f.commands.addPayment({
     ...paymentInput,
@@ -565,7 +592,7 @@ test("payment add/edit/delete recomputes statuses without changing inventory", (
 
 test("payments reject overpay, fractional Rupiah, wrong dates, method and invoice moves", () => {
   const f = fixture();
-  const invoice = f.create();
+  const invoice = f.create(restaurantInvoiceInput());
   const before = f.getState();
   for (const override of [
     { amount: invoice.total + 1 },
@@ -603,7 +630,7 @@ test("payments reject overpay, fractional Rupiah, wrong dates, method and invoic
 
 test("stale invoice and payment revisions never overwrite newer corrections", () => {
   const f = fixture();
-  const invoice = f.create();
+  const invoice = f.create(restaurantInvoiceInput());
   const stale = editable(invoice);
   const payment = f.commands.addPayment({
     ...paymentInput,
@@ -638,7 +665,7 @@ test("stale invoice and payment revisions never overwrite newer corrections", ()
 
 test("paid invoice deletion needs explicit approval, restores stock, and retains numbering", () => {
   const f = fixture();
-  const invoice = f.create();
+  const invoice = f.create(restaurantInvoiceInput({ inventoryMode: "STOCK" }));
   f.commands.addPayment({ ...paymentInput, invoiceId: invoice.id });
   const before = f.getState();
   assert.equal(f.commands.deleteInvoice(invoice.id).ok, false);
@@ -737,7 +764,7 @@ test("payment corrections preserve legacy paid balances with no transaction reco
 
 test("all invoice and payment correction commands roll back when persistence fails", () => {
   const f = fixture();
-  const invoice = f.create();
+  const invoice = f.create(restaurantInvoiceInput({ inventoryMode: "STOCK" }));
   const payment = f.commands.addPayment({
     ...paymentInput,
     invoiceId: invoice.id,
@@ -816,7 +843,7 @@ test("product snapshots and revisions survive reload and reject malformed values
 
 test("invoice, payment shortcuts and direct details render the specialized workspace", () => {
   const f = fixture();
-  const invoice = f.create();
+  const invoice = f.create(restaurantInvoiceInput({ inventoryMode: "STOCK" }));
   const render = (props: Partial<Parameters<typeof WorkspacePage>[0]>) =>
     renderToStaticMarkup(
       createElement(WorkspacePage, {

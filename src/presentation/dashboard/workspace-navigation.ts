@@ -32,7 +32,6 @@ export const workspaceNavLabels = {
     "Dashboard",
     "Stok",
     "Pesanan",
-    "Pembayaran",
     "Utang",
     "Pengeluaran",
     "Supplier",

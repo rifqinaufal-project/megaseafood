@@ -45,7 +45,6 @@ test("workspace navigation has one clear menu per module", () => {
     "Dashboard",
     "Stok",
     "Pesanan",
-    "Pembayaran",
     "Utang",
     "Pengeluaran",
     "Supplier",
@@ -84,7 +83,7 @@ test("visible workspace labels resolve to their existing page implementations", 
       Stok: "Stock, Price & Cost",
       Invoice: "Invoices",
       Pesanan: "Invoices",
-      Pembayaran: "Payments",
+      Pembayaran: "Invoices",
       Utang: "Payables",
       Pengeluaran: "Operating Expenses",
       Supplier: "Suppliers",
@@ -180,7 +179,7 @@ test("dashboard routes round-trip visible workspace navigation", () => {
     dashboardPathForTarget("resto", "Invoice", "inv-1"),
     "/dashboard/resto/invoice/inv-1",
   );
-  assert.equal(dashboardPathForTarget("online", "Pesanan", "inv-1"), "/dashboard/online/invoice/inv-1");
+  assert.equal(dashboardPathForTarget("online", "Pesanan", "inv-1"), "/dashboard/online/pesanan/inv-1");
   for (const page of ["Stok", "Supplier", "Utang", "Pengeluaran"]) {
     assert.equal(
       dashboardPathForTarget("resto", page),
@@ -204,6 +203,18 @@ test("dashboard routes round-trip visible workspace navigation", () => {
   assert.deepEqual(dashboardLocationFromPath("/dashboard/resto/invoices"), {
     module: "resto",
     page: "Invoice",
+  });
+  assert.deepEqual(dashboardLocationFromPath("/dashboard/online/payments"), {
+    module: "online",
+    page: "Pesanan",
+  });
+  assert.deepEqual(dashboardLocationFromPath("/dashboard/online/pembayaran"), {
+    module: "online",
+    page: "Pesanan",
+  });
+  assert.deepEqual(dashboardLocationFromPath("/dashboard/resto/payments"), {
+    module: "resto",
+    page: "Pembayaran",
   });
 });
 

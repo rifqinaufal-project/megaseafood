@@ -260,7 +260,9 @@ export function calculateInvoice(
       : !Number.isSafeInteger(subtotal) || !Number.isSafeInteger(total)
   )
     errors.total = "Nilai tagihan melampaui batas perhitungan.";
-  if (previous && total < previous.paidAmount)
+  // Online orders are prepaid, so their paid balance follows the edited total.
+  // Restaurant invoices must still protect already recorded payments.
+  if (previous && input.channel !== "ONLINE" && total < previous.paidAmount)
     errors.total =
       "Total baru lebih kecil dari pembayaran masuk. Koreksi pembayaran terlebih dahulu.";
   const newCosts = items.reduce<Record<string, number>>(
@@ -291,7 +293,7 @@ export function calculateInvoice(
   for (const item of items)
     if (!Number.isFinite(item.hppTotal) || !Number.isFinite(item.inventoryCostTotal))
       errors.items = "Nilai HPP melampaui batas perhitungan.";
-  const paidAmount = previous?.paidAmount ?? 0;
+  const paidAmount = input.channel === "ONLINE" ? total : previous?.paidAmount ?? 0;
   return {
     ok: Object.keys(errors).length === 0,
     errors,

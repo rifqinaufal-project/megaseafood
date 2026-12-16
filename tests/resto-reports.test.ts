@@ -193,6 +193,7 @@ test("Resto dashboard uses the minimal overview layout", () => {
   assert.match(dash, /aria-label="Pilih bulan dashboard"/);
   const online = renderToStaticMarkup(createElement(RestoDashboardPage, { business: s, channel: "ONLINE", onNavigate: () => {} }));
   assert.match(online, /aria-label="Pilih bulan dashboard"/);
+  assert.doesNotMatch(online, /Piutang|Pembayaran/);
   assert.match(dash, /class="resto-minimal-chart-track"/);
   assert.doesNotMatch(dash, /resto-dashboard-bar-track|resto-dashboard-revenue|resto-profit-insight/);
   const report = renderToStaticMarkup(createElement(RestoReportsPage, { business: s, onNotify: () => {}, onNavigate: () => {} }));
@@ -200,6 +201,9 @@ test("Resto dashboard uses the minimal overview layout", () => {
     assert.match(report, new RegExp(text));
   assert.match(report, /resto-report-sales-chart/);
   assert.doesNotMatch(report, /Sales & revenue/);
+  const onlineReport = renderToStaticMarkup(createElement(RestoReportsPage, { business: s, channel: "ONLINE", onNotify: () => {}, onNavigate: () => {} }));
+  assert.match(onlineReport, /Laporan Pesanan/);
+  assert.doesNotMatch(onlineReport, /Invoice|Piutang|Pembayaran|Jatuh tempo/);
 });
 
 test("Laporan route in the workspace renders the report page", () => {

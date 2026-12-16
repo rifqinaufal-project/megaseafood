@@ -43,7 +43,10 @@ const onlinePages: Record<string, string> = {
   Stok: "Stock, Price & Cost",
   Invoice: "Invoices",
   Pesanan: "Invoices",
-  Pembayaran: "Payments",
+  // Historical callers may still resolve this label, but it opens the order
+  // list rather than exposing a separate Online payment workflow.
+  Pembayaran: "Invoices",
+  Payments: "Invoices",
   Utang: "Payables",
   Pengeluaran: "Operating Expenses",
   Supplier: "Suppliers",
@@ -87,8 +90,7 @@ const visiblePages: Record<WorkspaceModule, Record<string, string>> = {
   online: {
     dashboard: "Dashboard",
     stok: "Stok",
-    invoice: "Invoice",
-    pembayaran: "Pembayaran",
+    pesanan: "Pesanan",
     utang: "Utang",
     pengeluaran: "Pengeluaran",
     supplier: "Supplier",
@@ -112,6 +114,7 @@ const legacyPageAliases: Record<WorkspaceModule, Record<string, string>> = {
     "stock-price-dan-cost": "stok",
     invoices: "invoice",
     payments: "pembayaran",
+    pembayaran: "pembayaran",
     payables: "utang",
     expenses: "pengeluaran",
     "operating-expenses": "pengeluaran",
@@ -122,9 +125,11 @@ const legacyPageAliases: Record<WorkspaceModule, Record<string, string>> = {
   },
   online: {
     "stock-price-dan-cost": "stok",
-    invoices: "invoice",
-    orders: "invoice",
-    payments: "pembayaran",
+    invoices: "pesanan",
+    invoice: "pesanan",
+    orders: "pesanan",
+    payments: "pesanan",
+    pembayaran: "pesanan",
     payables: "utang",
     expenses: "pengeluaran",
     "operating-expenses": "pengeluaran",
@@ -161,6 +166,7 @@ function pageFromSlug(
 }
 
 function canonicalPageForTarget(module: WorkspaceModule, page: string) {
+  if (module === "online" && ["Invoice", "Invoices", "Pesanan", "Payments", "Pembayaran", "Online Orders"].includes(page)) return "Pesanan";
   const visiblePage = Object.values(visiblePages[module]).find(
     (label) => label === page,
   );
@@ -197,13 +203,13 @@ function canonicalPageForTarget(module: WorkspaceModule, page: string) {
           Reports: "Laporan",
           "Laporan Resto": "Laporan",
         "Pengaturan Resto": "Pengaturan",
-          "Online Orders": "Invoice",
+          "Online Orders": "Pesanan",
         }
         : {
           "Stock, Price & Cost": "Stok",
           Invoices: "Invoice",
-          "Online Orders": "Invoice",
-          Payments: "Pembayaran",
+          "Online Orders": "Pesanan",
+          Payments: "Pesanan",
           Payables: "Utang",
           Expenses: "Pengeluaran",
           "Operating Expenses": "Pengeluaran",
@@ -239,7 +245,7 @@ export function dashboardPathForTarget(
   invoiceId?: string,
   batchId?: string,
 ) {
-  if (module === "online" && page === "Pesanan") page = "Invoice";
+  if (module === "online" && ["Invoice", "Invoices"].includes(page ?? "")) page = "Pesanan";
   if (!page && module === "overview") return dashboardHomePath;
   if (
     page &&
@@ -256,7 +262,7 @@ export function dashboardPathForTarget(
   const section =
     visiblePage === "Dashboard" ? "" : `/${slugForPage(visiblePage)}`;
   const identifier =
-    visiblePage === "Invoice"
+    visiblePage === "Invoice" || (module === "online" && visiblePage === "Pesanan")
       ? invoiceId
       : visiblePage === "Batch"
         ? batchId
@@ -319,8 +325,9 @@ export function resolveDashboardRoute(
     const isBatchDetail =
       routeModule === "lapak" && resolvedPage.page === "Batch";
     const isInvoiceDetail =
-      (routeModule === "resto" || routeModule === "online") && resolvedPage.page === "Invoice";
-    if (!isBatchDetail && !isInvoiceDetail) return null;
+      routeModule === "resto" && resolvedPage.page === "Invoice";
+    const isOrderDetail = routeModule === "online" && resolvedPage.page === "Pesanan";
+    if (!isBatchDetail && !isInvoiceDetail && !isOrderDetail) return null;
     if (!parts[2]) return null;
     return routeForLocation(
       {
@@ -329,7 +336,7 @@ export function resolveDashboardRoute(
         ...(routeModule === "lapak" && resolvedPage.page === "Batch"
           ? { batchId: parts[2] }
           : {}),
-        ...((routeModule === "resto" || routeModule === "online") && resolvedPage.page === "Invoice"
+        ...((isInvoiceDetail || isOrderDetail)
           ? { invoiceId: parts[2] }
           : {}),
       },

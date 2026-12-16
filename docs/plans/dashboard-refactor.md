@@ -132,6 +132,16 @@ Urutan tahap adalah batas review, bukan satu diff besar. Setiap tahap dapat diba
 
 ## Status & handoff
 
+### Alur Pesanan Online lunas di muka — 2026-12-16
+
+- Online kini hanya menampilkan **Pesanan**, tanpa menu atau halaman kanonis Pembayaran. Route lama `/dashboard/online/payments` dan `/dashboard/online/pembayaran` tetap dapat dibuka, tetapi diarahkan ke daftar Pesanan untuk menjaga bookmark historis.
+- Pesanan Online baru dan hasil edit otomatis berstatus lunas dengan `paidAmount` mengikuti total dan `outstandingAmount` nol. Model internal `Invoice`, nomor dokumen lama, data pembayaran historis, dan utang supplier tetap dipertahankan.
+- Form Online tidak lagi meminta jatuh tempo. Detail, daftar, dashboard, laporan, export, dan aksi tabel memakai istilah pesanan/status operasional; status Baru, Dikemas, Dikirim, Selesai, dan Dibatalkan tetap terpisah dari pembayaran.
+- Resto tetap mempertahankan Invoice, Pembayaran, jatuh tempo, dan Piutang.
+- File utama: `business-commands.ts`, `invoice.ts`, `InvoiceWorkspace.tsx`, `RestoReports.tsx`, `WorkspacePage.tsx`, `workspace-navigation.ts`, `workspace-routing.ts`, serta tes workflow/navigasi/laporan.
+- Verifikasi: `npm test` (**162/162**), `npm run lint`, `npx tsc --noEmit`, `npm run build -- --webpack`, dan `git diff --check` lulus. Tidak ada kandidat feedback Next.js dari perubahan ini.
+- Langkah berikut: QA manual dengan sesi terautentikasi pada desktop/mobile, khususnya daftar/detail Pesanan Online, status operasional, route bookmark pembayaran lama, dan export.
+
 ### Latar menu aksi — 2026-12-13
 
 - Menu aksi Resto/Online yang dirender melalui portal memakai token permukaan dashboard agar latarnya tidak transparan pada tema terang maupun gelap. QA visual interaktif masih diperlukan.

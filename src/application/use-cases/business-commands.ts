@@ -845,10 +845,13 @@ export function createBusinessCommands(persistState: (updater: BusinessUpdater) 
         const reserved = reserveDocumentNumber(state, `INV/${input.date.slice(0, 7).replace("-", "/")}/`, 4);
         // Omitted mode is retained as the legacy API behavior. The separated
         // workspace passes NON_STOCK explicitly for new Resto invoices.
-        const invoice: BusinessState["invoices"][number] = { id, revision: 1, invoiceNumber: reserved.number, salesChannel: input.channel, inventoryMode: effectiveInput.inventoryMode, restaurantId: input.channel === "RESTAURANT" ? input.restaurantId : undefined, customerName: input.customerName.trim(), date: input.date, dueDate: input.dueDate, status: calculated.status, orderStatus: input.channel === "ONLINE" ? input.orderStatus : undefined, items: calculated.items, directCosts: calculated.directCosts, subtotal: calculated.subtotal, discount: input.discount, total: calculated.total, paidAmount: 0, outstandingAmount: calculated.total };
+        // Online orders are prepaid by definition. Keep the shared invoice model
+        // internally, but expose a paid order to every downstream calculation.
+        const paidAmount = input.channel === "ONLINE" ? calculated.total : 0;
+        const invoice: BusinessState["invoices"][number] = { id, revision: 1, invoiceNumber: reserved.number, salesChannel: input.channel, inventoryMode: effectiveInput.inventoryMode, restaurantId: input.channel === "RESTAURANT" ? input.restaurantId : undefined, customerName: input.customerName.trim(), date: input.date, dueDate: input.dueDate, status: input.channel === "ONLINE" ? "PAID" : calculated.status, orderStatus: input.channel === "ONLINE" ? input.orderStatus : undefined, items: calculated.items, directCosts: calculated.directCosts, subtotal: calculated.subtotal, discount: input.discount, total: calculated.total, paidAmount, outstandingAmount: calculated.total - paidAmount };
          return audit({ ...state, numberSequences: reserved.numberSequences, products: calculated.products, stockMovements: [...state.stockMovements, ...invoiceMovements(state.products, calculated.products, input.date, reserved.number)], invoices: [...state.invoices, invoice] }, "INVOICE_CREATED", "Invoice", reserved.number);
       });
-      return { ok: true, id, message: effectiveInput.inventoryMode === "STOCK" ? "Invoice dibuat dan stok diperbarui" : "Invoice Resto dibuat tanpa perubahan stok" };
+       return { ok: true, id, message: input.channel === "ONLINE" ? "Pesanan dibuat dan ditandai lunas" : effectiveInput.inventoryMode === "STOCK" ? "Invoice dibuat dan stok diperbarui" : "Invoice Resto dibuat tanpa perubahan stok" };
     },
     updateInvoice: (id, input) => {
       const state = getState();
@@ -857,10 +860,11 @@ export function createBusinessCommands(persistState: (updater: BusinessUpdater) 
       if (input.orderStatus !== undefined && (input.channel !== "ONLINE" || !ORDER_STATUSES.includes(input.orderStatus))) return { ok: false, message: "Status pesanan tidak valid" };
       if (input.expectedRevision !== undefined && input.expectedRevision !== (previous.revision ?? 0)) return { ok: false, message: "Invoice berubah sejak form dibuka. Buka ulang agar koreksi tidak menimpa data terbaru." };
       if (state.payments.some((payment) => payment.invoiceId === id && payment.date < input.date)) return { ok: false, message: "Tanggal invoice tidak boleh setelah pembayaran yang sudah dicatat" };
-      const calculated = calculateInvoice(state, input, previous);
-      if (!calculated.ok) return { ok: false, message: Object.values(calculated.errors)[0] };
-        setState((current) => audit({ ...current, products: calculated.products, stockMovements: [...current.stockMovements, ...invoiceMovements(current.products, calculated.products, input.date, previous.invoiceNumber)], invoices: current.invoices.map((item) => item.id !== id ? item : { ...item, revision: (item.revision ?? 0) + 1, salesChannel: input.channel, inventoryMode: item.inventoryMode ?? "STOCK", restaurantId: input.channel === "RESTAURANT" ? input.restaurantId : undefined, orderStatus: input.channel === "ONLINE" ? (Object.hasOwn(input, "orderStatus") ? input.orderStatus : item.orderStatus) : undefined, customerName: input.customerName.trim(), date: input.date, dueDate: input.dueDate, items: item.items.length === 0 ? item.items : calculated.items, directCosts: calculated.directCosts, subtotal: calculated.subtotal, discount: input.discount, total: calculated.total, paidAmount: calculated.paidAmount, outstandingAmount: calculated.outstandingAmount, status: calculated.status }) }, "INVOICE_UPDATED", "Invoice", previous.invoiceNumber));
-      return { ok: true, id, message: input.inventoryMode === "NON_STOCK" || previous.inventoryMode === "NON_STOCK" ? "Invoice Resto diperbarui tanpa perubahan stok" : "Invoice diperbarui; stok dan piutang sudah disesuaikan" };
+        const calculated = calculateInvoice(state, input, previous);
+       if (!calculated.ok) return { ok: false, message: Object.values(calculated.errors)[0] };
+       const onlinePaidAmount = input.channel === "ONLINE" ? calculated.total : calculated.paidAmount;
+       setState((current) => audit({ ...current, products: calculated.products, stockMovements: [...current.stockMovements, ...invoiceMovements(current.products, calculated.products, input.date, previous.invoiceNumber)], invoices: current.invoices.map((item) => item.id !== id ? item : { ...item, revision: (item.revision ?? 0) + 1, salesChannel: input.channel, inventoryMode: item.inventoryMode ?? "STOCK", restaurantId: input.channel === "RESTAURANT" ? input.restaurantId : undefined, orderStatus: input.channel === "ONLINE" ? (Object.hasOwn(input, "orderStatus") ? input.orderStatus : item.orderStatus) : undefined, customerName: input.customerName.trim(), date: input.date, dueDate: input.dueDate, items: item.items.length === 0 ? item.items : calculated.items, directCosts: calculated.directCosts, subtotal: calculated.subtotal, discount: input.discount, total: calculated.total, paidAmount: onlinePaidAmount, outstandingAmount: calculated.total - onlinePaidAmount, status: input.channel === "ONLINE" ? "PAID" : calculated.status }) }, "INVOICE_UPDATED", "Invoice", previous.invoiceNumber));
+       return { ok: true, id, message: input.channel === "ONLINE" ? "Pesanan diperbarui dan tetap lunas" : input.inventoryMode === "NON_STOCK" || previous.inventoryMode === "NON_STOCK" ? "Invoice Resto diperbarui tanpa perubahan stok" : "Invoice diperbarui; stok dan piutang sudah disesuaikan" };
     },
     updateOrderStatus: (id, status, expectedRevision) => {
       const invoice = getState().invoices.find((item) => item.id === id);
@@ -875,7 +879,7 @@ export function createBusinessCommands(persistState: (updater: BusinessUpdater) 
       const invoice = state.invoices.find((item) => item.id === id);
       if (!invoice) return { ok: false, message: "Invoice tidak ditemukan" };
       if (options.expectedRevision !== undefined && options.expectedRevision !== (invoice.revision ?? 0)) return { ok: false, message: "Invoice berubah. Periksa ulang dampak penghapusan." };
-      if ((invoice.paidAmount > 0 || state.payments.some((item) => item.invoiceId === id)) && !options.deletePayments) return { ok: false, message: "Invoice memiliki pembayaran. Persetujuan penghapusan pembayaran wajib diberikan." };
+       if (invoice.salesChannel !== "ONLINE" && (invoice.paidAmount > 0 || state.payments.some((item) => item.invoiceId === id)) && !options.deletePayments) return { ok: false, message: "Invoice memiliki pembayaran. Persetujuan penghapusan pembayaran wajib diberikan." };
       if (!invoice.items.length && !options.acknowledgeMissingItems) return { ok: false, message: "Rincian produk invoice lama tidak tersedia. Konfirmasi bahwa stok tidak dapat dikembalikan otomatis." };
        if (invoice.items.some((item) => !state.products.some((product) => product.id === item.productId))) return { ok: false, message: "Produk invoice tidak ditemukan; stok belum bisa dipulihkan dengan aman." };
       setState((state) => {

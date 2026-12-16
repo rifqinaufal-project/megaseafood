@@ -83,7 +83,12 @@ test("legacy invoices without direct costs still load and report zero", () => {
 
 test("audit log records invoice, payment, and company changes", () => {
   const f = fixture();
-  const created = f.commands.createInvoice(baseInput);
+  const created = f.commands.createInvoice({
+    ...baseInput,
+    channel: "RESTAURANT",
+    restaurantId: "restaurant-1",
+    dueDate: "2026-11-25",
+  });
   f.commands.addPayment({ invoiceId: created.id!, date: "2026-11-11", amount: 1000, method: "Transfer", reference: "" });
   const result = f.commands.updateCompany({ ...f.getState().company, name: "Mega Seafood", bankAccount: "1234567890" });
   assert.equal(result.ok, true, result.message);
