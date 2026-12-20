@@ -52,6 +52,7 @@ import SummaryStats from "@/src/presentation/dashboard/components/SummaryStats";
 import WorkspaceHeader from "@/src/presentation/dashboard/components/WorkspaceHeader";
 import { Cell, Table } from "@/src/presentation/dashboard/resto-ui";
 import InvoiceWorkspace from "@/src/presentation/dashboard/InvoiceWorkspace";
+import OnlineOrdersWorkspace from "@/src/presentation/dashboard/OnlineOrdersWorkspace";
 import TagihanWorkspace from "@/src/presentation/dashboard/TagihanWorkspace";
 import { RestoReportsPage } from "@/src/presentation/dashboard/RestoReports";
 import { RestoSettingsPage } from "@/src/presentation/dashboard/RestoSettings";
@@ -83,7 +84,8 @@ type WorkspacePageProps = {
     invoiceId?: string,
     batchId?: string,
     formPage?: string,
-  ) => void;
+    skipUnsavedCheck?: boolean,
+  ) => boolean | void;
   initialFormOpen?: boolean;
   initialFormPage?: string;
   initialCreateBatch?: boolean;
@@ -2763,6 +2765,17 @@ export default function WorkspacePage({
         />
       );
   }
+  if (module === "online" && (effectivePage === "Invoices" || effectivePage === "Payments"))
+    return (
+      <OnlineOrdersWorkspace
+        business={business}
+        commands={commands}
+        onNotify={onNotify}
+        onNavigate={onNavigate}
+        initialFormOpen={initialFormOpen}
+        initialInvoiceId={initialInvoiceId}
+      />
+    );
   if (effectivePage === "Invoices" || effectivePage === "Payments")
     return (
       <InvoiceWorkspace

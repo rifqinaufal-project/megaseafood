@@ -184,7 +184,7 @@ test("online order screens distinguish order status from payment status", () => 
     module: "online", page: "Invoices", business: f.getState(), commands: f.commands, onNotify: () => {}, ...props,
   }));
   const list = render({});
-  assert.match(list, /Buat Pesanan/);
+  assert.match(list, /Catat Pesanan/);
   assert.match(list, /Filter status pesanan/);
   assert.doesNotMatch(list, /Invoice|Pembayaran|Piutang|Jatuh tempo/);
   assert.doesNotMatch(list, /Status Pembayaran/);
@@ -194,10 +194,19 @@ test("online order screens distinguish order status from payment status", () => 
   assert.match(form, /Pesanan baru/);
   assert.match(form, /Status pesanan \(opsional\)/);
   assert.doesNotMatch(form, /Jatuh tempo|Pembayaran/);
-  const detail = render({ initialInvoiceId: invoice.id });
-  assert.match(detail, /Detail pesanan/);
-  assert.match(detail, /tidak mengembalikan stok/);
-  assert.doesNotMatch(detail, /Status Pembayaran|Piutang|Jatuh tempo|Pembayaran/);
+  const editPanel = render({ initialInvoiceId: invoice.id });
+  assert.match(editPanel, /Edit pesanan/);
+  assert.match(editPanel, /Simpan perubahan/);
+  assert.doesNotMatch(editPanel, /Detail pesanan|Invoice Digital|Kirim WhatsApp|Unduh PDF|Status Pembayaran|Piutang|Jatuh tempo|Pembayaran/);
+  assert.match(list, /Tanggal/);
+  assert.match(list, /Nomor Pesanan/);
+  assert.match(list, /Pelanggan/);
+  assert.match(list, /Ringkasan Produk/);
+  assert.match(list, /Total/);
+  assert.match(list, /Status Pesanan/);
+  const missing = render({ initialInvoiceId: "missing-online-order" });
+  assert.match(missing, /Pesanan tidak ditemukan/);
+  assert.match(missing, /Kembali ke daftar pesanan/);
 });
 
 function restaurantInvoiceInput(overrides: Partial<InvoiceInput> = {}): InvoiceInput {

@@ -315,10 +315,14 @@ export function InvoiceEditor({
   onCancel,
   onSaved,
   channel = "RESTAURANT",
+  embedded = false,
+  confirmOnCancel = true,
 }: Omit<Props, "page"> & {
   initialInvoice?: Invoice;
   onCancel: () => void;
   onSaved: (id: string) => void;
+  embedded?: boolean;
+  confirmOnCancel?: boolean;
 }) {
   const [original] = useState(initialInvoice);
   const [draft, setDraft] = useState(() => ({
@@ -393,6 +397,7 @@ export function InvoiceEditor({
     submitted ? calculated.errors[key] : undefined;
   const cancel = () => {
     if (
+      !confirmOnCancel ||
       !dirty ||
       window.confirm("Perubahan invoice belum disimpan. Tinggalkan form?")
     )
@@ -525,16 +530,18 @@ export function InvoiceEditor({
   };
   const errorMessages = Array.from(new Set(Object.values(calculated.errors)));
   return (
-    <div className="workspace-page invoice-workspace">
-      <button className="back-link" type="button" onClick={cancel}>
-        <ArrowLeft size={15} />{" "}
-        {channel === "ONLINE" ? (original ? "Kembali ke detail pesanan" : "Semua pesanan") : (original ? "Kembali ke detail invoice" : "Semua invoice")}
-      </button>
-      <PageHead
-        eyebrow={channel === "ONLINE" ? "Online / Pesanan" : "Resto / Invoice"}
-        title={channel === "ONLINE" ? (original ? "Edit pesanan" : "Pesanan baru") : (original ? "Edit invoice" : "Invoice baru")}
-        description={original?.invoiceNumber ?? (channel === "ONLINE" ? "Isi pelanggan, tambahkan produk, lalu periksa ringkasan sebelum menyimpan." : "Pilih restoran, tambahkan item produk, lalu periksa ringkasan internal sebelum menyimpan.")}
-      />
+    <div className={`workspace-page invoice-workspace${embedded ? " invoice-editor-embedded" : ""}`}>
+      {!embedded && <>
+        <button className="back-link" type="button" onClick={cancel}>
+          <ArrowLeft size={15} />{" "}
+          {channel === "ONLINE" ? (original ? "Kembali ke daftar pesanan" : "Semua pesanan") : (original ? "Kembali ke detail invoice" : "Semua invoice")}
+        </button>
+        <PageHead
+          eyebrow={channel === "ONLINE" ? "Online / Pesanan" : "Resto / Invoice"}
+          title={channel === "ONLINE" ? (original ? "Edit pesanan" : "Pesanan baru") : (original ? "Edit invoice" : "Invoice baru")}
+          description={original?.invoiceNumber ?? (channel === "ONLINE" ? "Isi pelanggan, tambahkan produk, lalu periksa ringkasan sebelum menyimpan." : "Pilih restoran, tambahkan item produk, lalu periksa ringkasan internal sebelum menyimpan.")}
+        />
+      </>}
       <form
         noValidate
         onSubmit={submit}

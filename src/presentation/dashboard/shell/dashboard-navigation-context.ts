@@ -10,6 +10,7 @@ export type NavigateTarget = (
   invoiceId?: string,
   batchId?: string,
   formPage?: string,
+  skipUnsavedCheck?: boolean,
 ) => boolean;
 
 export type DashboardIntent = {

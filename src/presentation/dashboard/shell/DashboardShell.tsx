@@ -128,9 +128,9 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
 
   useEffect(() => () => window.clearTimeout(toastTimer.current), []);
 
-  const acceptNavigation = (destination: string) => {
+  const acceptNavigation = (destination: string, skipUnsavedCheck = false) => {
     const dirty = hasUnsavedChanges();
-    if (dirty && !confirmDiscardChanges()) return false;
+    if (!skipUnsavedCheck && dirty && !confirmDiscardChanges()) return false;
     if (dirty && destination === canonicalPath) {
       setVisited((current) => {
         const revisions = new Map(current.revisions);
@@ -154,9 +154,10 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
     invoiceId,
     batchId,
     formPage,
+    skipUnsavedCheck,
   ) => {
     const path = dashboardPathForTarget(module, page, invoiceId, batchId);
-    if (!acceptNavigation(path)) return false;
+    if (!acceptNavigation(path, skipUnsavedCheck)) return false;
     if (openForm)
       setIntent({
         path,

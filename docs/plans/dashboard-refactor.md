@@ -142,6 +142,15 @@ Urutan tahap adalah batas review, bukan satu diff besar. Setiap tahap dapat diba
 - Verifikasi: `npm test` (**162/162**), `npm run lint`, `npx tsc --noEmit`, `npm run build -- --webpack`, dan `git diff --check` lulus. Tidak ada kandidat feedback Next.js dari perubahan ini.
 - Langkah berikut: QA manual dengan sesi terautentikasi pada desktop/mobile, khususnya daftar/detail Pesanan Online, status operasional, route bookmark pembayaran lama, dan export.
 
+### Pesanan Online sebagai tabel pencatatan — 2026-12-20
+
+- Daftar Pesanan Online kini memakai tabel pencatatan khusus dengan kolom tanggal, nomor pesanan, pelanggan, ringkasan produk, total, dan status operasional.
+- `Catat Pesanan` dan `Edit` membuka panel di halaman yang sama. Deep link detail lama tetap membuka panel edit, tetapi alur Online tidak lagi menampilkan detail invoice, PDF, WhatsApp, pembayaran, piutang, atau jatuh tempo.
+- `InvoiceEditor` tetap dipakai sebagai editor embedded agar validasi produk, stok, HPP, dan command auto-lunas tidak diduplikasi. Resto tetap memakai `InvoiceWorkspace` dan alur invoice/pembayaran.
+- Penutupan panel melalui tombol tutup, backdrop, atau Escape menghormati guard perubahan belum disimpan; modal juga mengelola fokus awal, trap Tab, dan pengembalian fokus. Deep link dengan ID pesanan yang tidak valid menampilkan keadaan tidak ditemukan, bukan tabel yang ambigu.
+- File utama: `src/presentation/dashboard/OnlineOrdersWorkspace.tsx`, `InvoiceWorkspace.tsx`, `WorkspacePage.tsx`, serta tes workflow dan navigasi.
+- Verifikasi: tes fokus, `npm run lint`, typecheck, dan `git diff --check` lulus. QA manual desktop/mobile masih diperlukan untuk panel, tabel kosong, dan deep link.
+
 ### Latar menu aksi — 2026-12-13
 
 - Menu aksi Resto/Online yang dirender melalui portal memakai token permukaan dashboard agar latarnya tidak transparan pada tema terang maupun gelap. QA visual interaktif masih diperlukan.

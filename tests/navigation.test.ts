@@ -212,6 +212,11 @@ test("dashboard routes round-trip visible workspace navigation", () => {
     module: "online",
     page: "Pesanan",
   });
+  assert.deepEqual(dashboardLocationFromPath("/dashboard/online/pesanan/inv-1"), {
+    module: "online",
+    page: "Pesanan",
+    invoiceId: "inv-1",
+  });
   assert.deepEqual(dashboardLocationFromPath("/dashboard/resto/payments"), {
     module: "resto",
     page: "Pembayaran",
