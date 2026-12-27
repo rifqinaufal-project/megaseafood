@@ -14,3 +14,13 @@ export function confirmDiscardChanges() {
     window.confirm("Ada input yang belum disimpan. Tinggalkan perubahan?")
   );
 }
+
+/** Restore the route after a rejected browser traversal before Next handles it. */
+export function restoreAfterRejectedPopState(
+  event: Pick<PopStateEvent, "stopImmediatePropagation">,
+  currentPath: string,
+  router: { replace: (path: string) => void },
+) {
+  event.stopImmediatePropagation();
+  router.replace(currentPath);
+}

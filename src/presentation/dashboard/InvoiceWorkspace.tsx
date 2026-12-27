@@ -1381,7 +1381,7 @@ function PaymentForm({
   );
 }
 
-function DeleteInvoice({
+export function DeleteInvoice({
   invoice,
   business,
   commands,

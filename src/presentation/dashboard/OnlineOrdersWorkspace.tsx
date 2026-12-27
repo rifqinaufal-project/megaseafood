@@ -5,10 +5,9 @@ import { Edit2, Plus } from "lucide-react";
 import type { BusinessCommands } from "@/src/application/use-cases/business-commands";
 import type { Module } from "@/src/domain/dashboard";
 import { formatRupiah, type BusinessState, type Invoice } from "@/src/domain/business-state";
-import { InvoiceEditor } from "@/src/presentation/dashboard/InvoiceWorkspace";
+import { DeleteInvoice, InvoiceDetail, InvoiceEditor } from "@/src/presentation/dashboard/InvoiceWorkspace";
 import {
   Cell,
-  Modal,
   PageHead,
   RestoPrimaryButton,
   SearchBox,
@@ -61,9 +60,14 @@ export default function OnlineOrdersWorkspace({
     : undefined;
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
-  const [panel, setPanel] = useState<{ mode: "create" | "edit"; invoice?: Invoice } | null>(() =>
-    initialInvoice ? { mode: "edit", invoice: initialInvoice } : initialFormOpen ? { mode: "create" } : null,
+  const [view, setView] = useState<"list" | "create" | "detail" | "edit">(() =>
+    initialInvoice ? (initialFormOpen ? "edit" : "detail") : initialFormOpen ? "create" : "list",
   );
+  const [selectedInvoiceId, setSelectedInvoiceId] = useState(initialInvoice?.id);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const selectedInvoice = selectedInvoiceId
+    ? business.invoices.find((item) => item.id === selectedInvoiceId && item.salesChannel === "ONLINE")
+    : undefined;
 
   const orders = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
@@ -77,22 +81,46 @@ export default function OnlineOrdersWorkspace({
       .sort((a, b) => b.date.localeCompare(a.date));
   }, [business.invoices, query, statusFilter]);
 
-  const closePanel = () => {
+  const goToList = () => {
     const accepted = onNavigate?.("online", "Pesanan");
     if (onNavigate && accepted === false) return false;
-    setPanel(null);
+    setSelectedInvoiceId(undefined);
+    setDeleteOpen(false);
+    setView("list");
     return true;
   };
-  const requestClose = () => {
-    if (onNavigate || confirmDiscardChanges()) closePanel();
+  const requestBack = () => {
+    if (onNavigate || confirmDiscardChanges()) goToList();
   };
-  const closeAfterSave = () => {
-    setPanel(null);
-    onNavigate?.("online", "Pesanan", false, undefined, undefined, undefined, true);
+  const showInvoice = (id: string, skipUnsavedCheck = false) => {
+    const accepted = onNavigate?.("online", "Pesanan", false, id, undefined, undefined, skipUnsavedCheck);
+    if (onNavigate && accepted === false) return false;
+    setSelectedInvoiceId(id);
+    setDeleteOpen(false);
+    setView("detail");
+    return true;
   };
+  const closeAfterSave = (id: string) => showInvoice(id, true);
 
-  const openCreate = () => setPanel({ mode: "create" });
-  const openEdit = (invoice: Invoice) => setPanel({ mode: "edit", invoice });
+  const openCreate = () => {
+    if (onNavigate) {
+      onNavigate("online", "Pesanan", true);
+      return;
+    }
+    setSelectedInvoiceId(undefined);
+    setView("create");
+  };
+  const openDetail = (invoice: Invoice) => {
+    showInvoice(invoice.id);
+  };
+  const openEdit = (invoice: Invoice) => {
+    if (onNavigate) {
+      onNavigate("online", "Pesanan", true, invoice.id);
+      return;
+    }
+    setSelectedInvoiceId(invoice.id);
+    setView("edit");
+  };
 
   if (initialInvoiceId && !initialInvoice) {
     return (
@@ -106,6 +134,56 @@ export default function OnlineOrdersWorkspace({
             Kembali ke daftar pesanan
           </RestoPrimaryButton>
         </PageHead>
+      </div>
+    );
+  }
+
+  if (view === "create" || (view === "edit" && selectedInvoice)) {
+    return (
+      <InvoiceEditor
+        key={view === "edit" ? selectedInvoice!.id : "new-online-order"}
+        business={business}
+        commands={commands}
+        onNotify={onNotify}
+        initialInvoice={view === "edit" ? selectedInvoice : undefined}
+        onCancel={requestBack}
+        onSaved={closeAfterSave}
+        channel="ONLINE"
+        confirmOnCancel={false}
+      />
+    );
+  }
+
+  if (view === "detail" && selectedInvoice) {
+    return (
+      <div className="workspace-page online-orders-workspace invoice-workspace">
+        <InvoiceDetail
+          invoice={selectedInvoice}
+          business={business}
+          onNotify={onNotify}
+          onEdit={() => openEdit(selectedInvoice)}
+          onBack={requestBack}
+          onPayment={() => {}}
+          onDelete={() => setDeleteOpen(true)}
+          onEditPayment={() => {}}
+          onDeletePayment={() => {}}
+          onOrderStatusChange={(status) => {
+            const result = commands.updateOrderStatus(selectedInvoice.id, status, selectedInvoice.revision ?? 0);
+            onNotify(result.message, result.ok ? "success" : "error");
+          }}
+        />
+        {deleteOpen && (
+          <DeleteInvoice
+            invoice={selectedInvoice}
+            business={business}
+            commands={commands}
+            onNotify={onNotify}
+            onCancel={() => setDeleteOpen(false)}
+            onDeleted={() => {
+              goToList();
+            }}
+          />
+        )}
       </div>
     );
   }
@@ -146,10 +224,10 @@ export default function OnlineOrdersWorkspace({
           empty={query || statusFilter !== "ALL" ? "Tidak ada pesanan yang cocok." : "Belum ada pesanan. Gunakan Catat Pesanan untuk mulai."}
         >
           {orders.map((order) => (
-            <tr key={order.id} className="row-clickable" onClick={() => openEdit(order)}>
+            <tr key={order.id} className="row-clickable" onClick={() => openDetail(order)}>
               <Cell label="Tanggal" className="nowrap">{order.date}</Cell>
               <Cell label="Nomor Pesanan" className="resource-primary-cell">
-                <button className="text-link" type="button" onClick={(event) => { event.stopPropagation(); openEdit(order); }}>
+                <button className="text-link" type="button" onClick={(event) => { event.stopPropagation(); openDetail(order); }}>
                   {order.invoiceNumber}
                 </button>
               </Cell>
@@ -173,27 +251,6 @@ export default function OnlineOrdersWorkspace({
         </Table>
       </section>
 
-      {panel && (
-        <Modal
-          title={panel.mode === "edit" ? "Edit pesanan" : "Pesanan baru"}
-          eyebrow="Online / Pencatatan"
-          description="Isi pelanggan, produk, dan status operasional pesanan."
-          onClose={requestClose}
-          wide
-        >
-          <InvoiceEditor
-            business={business}
-            commands={commands}
-            onNotify={onNotify}
-            initialInvoice={panel.invoice}
-            onCancel={requestClose}
-            onSaved={closeAfterSave}
-            channel="ONLINE"
-            embedded
-            confirmOnCancel={false}
-          />
-        </Modal>
-      )}
     </div>
   );
 }

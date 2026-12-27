@@ -28,7 +28,11 @@ import {
 } from "@/src/components/ui/tooltip";
 import { cn } from "@/src/lib/utils";
 import { useDashboardSession } from "../session/DashboardSession";
-import { confirmDiscardChanges, hasUnsavedChanges } from "../unsaved-changes";
+import {
+  confirmDiscardChanges,
+  hasUnsavedChanges,
+  restoreAfterRejectedPopState,
+} from "../unsaved-changes";
 import {
   dashboardLocationFromPath,
   dashboardPathForTarget,
@@ -74,6 +78,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
         location.batchId,
       )
     : pathname;
+  const canonicalPathRef = useRef(canonicalPath);
   const activeModule = location?.module;
   const [compact, setCompact] = useState(false);
   const activeWorkspaceModule =
@@ -123,8 +128,20 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
   }, []);
 
   useLayoutEffect(() => {
+    canonicalPathRef.current = canonicalPath;
     if (contentPane.current) contentPane.current.scrollTop = 0;
   }, [canonicalPath]);
+
+  useEffect(() => {
+    const handlePopState = (event: PopStateEvent) => {
+      if (confirmDiscardChanges()) return;
+      restoreAfterRejectedPopState(event, canonicalPathRef.current, router);
+    };
+    // Capture runs before Next's App Router listener, so a rejected traversal
+    // never unmounts the dirty editor before the current route is restored.
+    window.addEventListener("popstate", handlePopState, true);
+    return () => window.removeEventListener("popstate", handlePopState, true);
+  }, [router]);
 
   useEffect(() => () => window.clearTimeout(toastTimer.current), []);
 
@@ -308,6 +325,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
                 "dashboard-content-pane min-w-0 flex-1",
                 location?.module !== "lapak" && location?.page !== "Dashboard" && "dashboard-workspace-canvas",
                 (location?.module === "resto" ||
+                  location?.module === "online" ||
                   (location?.module === "overview" && location.page === "Pengaturan")) &&
                   "dashboard-resto-canvas",
               )}

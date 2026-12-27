@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -194,10 +195,14 @@ test("online order screens distinguish order status from payment status", () => 
   assert.match(form, /Pesanan baru/);
   assert.match(form, /Status pesanan \(opsional\)/);
   assert.doesNotMatch(form, /Jatuh tempo|Pembayaran/);
-  const editPanel = render({ initialInvoiceId: invoice.id });
-  assert.match(editPanel, /Edit pesanan/);
-  assert.match(editPanel, /Simpan perubahan/);
-  assert.doesNotMatch(editPanel, /Detail pesanan|Invoice Digital|Kirim WhatsApp|Unduh PDF|Status Pembayaran|Piutang|Jatuh tempo|Pembayaran/);
+  const detail = render({ initialInvoiceId: invoice.id });
+  assert.match(detail, /Detail pesanan/);
+  assert.match(detail, /invoice-print-sheet/);
+  assert.doesNotMatch(detail, /form-modal|Edit pesanan/);
+  const editPage = render({ initialInvoiceId: invoice.id, initialFormOpen: true });
+  assert.match(editPage, /Edit pesanan/);
+  assert.match(editPage, /Simpan perubahan/);
+  assert.doesNotMatch(editPage, /form-modal/);
   assert.match(list, /Tanggal/);
   assert.match(list, /Nomor Pesanan/);
   assert.match(list, /Pelanggan/);
@@ -207,6 +212,14 @@ test("online order screens distinguish order status from payment status", () => 
   const missing = render({ initialInvoiceId: "missing-online-order" });
   assert.match(missing, /Pesanan tidak ditemukan/);
   assert.match(missing, /Kembali ke daftar pesanan/);
+});
+
+test("online screens are inside the light-theme surface scope", () => {
+  const shell = readFileSync("src/presentation/dashboard/shell/DashboardShell.tsx", "utf8");
+  const css = readFileSync("app/globals.css", "utf8");
+  assert.match(shell, /location\?\.module === "online"/);
+  assert.match(css, /\.dashboard-app\.dashboard-light \.dashboard-resto-canvas \.online-orders-workspace/);
+  assert.match(css, /\.dashboard-app\.dashboard-light \.dashboard-resto-canvas \.invoice-workspace/);
 });
 
 function restaurantInvoiceInput(overrides: Partial<InvoiceInput> = {}): InvoiceInput {

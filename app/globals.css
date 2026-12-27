@@ -7287,6 +7287,16 @@ button.metric-card {
     box-shadow: var(--shadow);
   }
 
+  .dashboard-app.dashboard-light .dashboard-resto-canvas .online-orders-workspace,
+  .dashboard-app.dashboard-light .dashboard-resto-canvas .invoice-workspace {
+    color: var(--resto-ink);
+  }
+
+  .dashboard-app.dashboard-light .dashboard-resto-canvas .invoice-workspace .back-link,
+  .dashboard-app.dashboard-light .dashboard-resto-canvas .invoice-workspace .text-link {
+    color: var(--resto-accent);
+  }
+
   .dashboard-app.dashboard-light .dashboard-resto-canvas .resto-table thead th {
     background: #f0f1f4;
     color: #68707c;

@@ -132,6 +132,16 @@ Urutan tahap adalah batas review, bukan satu diff besar. Setiap tahap dapat diba
 
 ## Status & handoff
 
+### Pesanan Online detail dan editor full-page — 2026-12-27
+
+- Daftar Pesanan Online kini membedakan daftar, detail, buat, dan edit berdasarkan route serta intent. Klik baris/nomor pesanan membuka `InvoiceDetail` full-page; Edit dan Catat Pesanan membuka `InvoiceEditor` full-page.
+- Alur hapus memakai ulang `DeleteInvoice` agar persetujuan penghapusan, pengembalian stok, dan guard revision tetap sama. Guard perubahan belum disimpan tetap ditangani oleh navigasi shell.
+- Online sekarang ikut `dashboard-resto-canvas`, sehingga token light mode untuk tabel, panel, form, link, dan permukaan invoice berlaku pada daftar/detail/editor.
+- File utama: `src/presentation/dashboard/OnlineOrdersWorkspace.tsx`, `src/presentation/dashboard/InvoiceWorkspace.tsx`, `src/presentation/dashboard/shell/DashboardShell.tsx`, `src/presentation/dashboard/unsaved-changes.ts`, `app/globals.css`, `tests/invoice-workflow.test.ts`, dan `tests/navigation.test.ts`.
+- Guard draft kini juga melindungi Back/Forward browser sebelum listener App Router memproses traversal; callback penghapusan menyerahkan reset state kepada navigasi yang sudah diterima.
+- Verifikasi: `npm test` (**164/164**), `npm run lint`, `npx tsc --noEmit`, `npm run build -- --webpack`, dan `git diff --check` lulus. QA manual terautentikasi desktop/mobile belum dilakukan.
+- Kandidat feedback Next.js dibuka untuk error `LayoutProps` pada typecheck awal sebelum generated types dibuat oleh build. Langkah berikut: QA browser pada deep link detail, Edit, Catat Pesanan, guard draft, hapus, dan kontras light mode.
+
 ### Alur Pesanan Online lunas di muka — 2026-12-16
 
 - Online kini hanya menampilkan **Pesanan**, tanpa menu atau halaman kanonis Pembayaran. Route lama `/dashboard/online/payments` dan `/dashboard/online/pembayaran` tetap dapat dibuka, tetapi diarahkan ke daftar Pesanan untuk menjaga bookmark historis.

@@ -12,6 +12,21 @@ import {
   moduleLabels,
   workspaceNavLabels,
 } from "../src/presentation/dashboard/workspace-navigation";
+import { restoreAfterRejectedPopState } from "../src/presentation/dashboard/unsaved-changes";
+
+test("rejected browser traversal restores the active dashboard route", () => {
+  let stopped = false;
+  let restoredPath = "";
+
+  restoreAfterRejectedPopState(
+    { stopImmediatePropagation: () => { stopped = true; } },
+    "/dashboard/online/pesanan/order-1",
+    { replace: (path) => { restoredPath = path; } },
+  );
+
+  assert.equal(stopped, true);
+  assert.equal(restoredPath, "/dashboard/online/pesanan/order-1");
+});
 
 test("workspace navigation has one clear menu per module", () => {
   assert.deepEqual(moduleLabels, {
