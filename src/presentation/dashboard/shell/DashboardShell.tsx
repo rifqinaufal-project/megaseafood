@@ -30,8 +30,9 @@ import { cn } from "@/src/lib/utils";
 import { useDashboardSession } from "../session/DashboardSession";
 import {
   confirmDiscardChanges,
+  createPopStateGuard,
   hasUnsavedChanges,
-  restoreAfterRejectedPopState,
+  installHistoryIndexTracking,
 } from "../unsaved-changes";
 import {
   dashboardLocationFromPath,
@@ -78,7 +79,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
         location.batchId,
       )
     : pathname;
-  const canonicalPathRef = useRef(canonicalPath);
+  const historyIndexRef = useRef<number | undefined>(undefined);
   const activeModule = location?.module;
   const [compact, setCompact] = useState(false);
   const activeWorkspaceModule =
@@ -127,21 +128,28 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
     return () => desktop.removeEventListener("change", closeOnDesktop);
   }, []);
 
+  useLayoutEffect(
+    () => installHistoryIndexTracking((index) => { historyIndexRef.current = index; }),
+    [],
+  );
+
   useLayoutEffect(() => {
-    canonicalPathRef.current = canonicalPath;
     if (contentPane.current) contentPane.current.scrollTop = 0;
   }, [canonicalPath]);
 
   useEffect(() => {
-    const handlePopState = (event: PopStateEvent) => {
-      if (confirmDiscardChanges()) return;
-      restoreAfterRejectedPopState(event, canonicalPathRef.current, router);
-    };
+    const handlePopState = createPopStateGuard({
+      getCurrentIndex: () => historyIndexRef.current,
+      setCurrentIndex: (index) => { historyIndexRef.current = index; },
+      confirmDiscard: confirmDiscardChanges,
+      historyGo: (delta) => window.history.go(delta),
+    });
     // Capture runs before Next's App Router listener, so a rejected traversal
-    // never unmounts the dirty editor before the current route is restored.
+    // never unmounts the dirty editor; the compensating traversal restores the
+    // original entry without replacing anything in the history stack.
     window.addEventListener("popstate", handlePopState, true);
     return () => window.removeEventListener("popstate", handlePopState, true);
-  }, [router]);
+  }, []);
 
   useEffect(() => () => window.clearTimeout(toastTimer.current), []);
 

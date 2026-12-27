@@ -12,20 +12,142 @@ import {
   moduleLabels,
   workspaceNavLabels,
 } from "../src/presentation/dashboard/workspace-navigation";
-import { restoreAfterRejectedPopState } from "../src/presentation/dashboard/unsaved-changes";
+import {
+  createPopStateGuard,
+  installHistoryIndexTracking,
+  restoreAfterRejectedPopState,
+} from "../src/presentation/dashboard/unsaved-changes";
 
-test("rejected browser traversal restores the active dashboard route", () => {
+test("rejected browser traversal reverses the exact history delta", () => {
   let stopped = false;
-  let restoredPath = "";
+  const traversalDeltas: number[] = [];
 
-  restoreAfterRejectedPopState(
+  const restored = restoreAfterRejectedPopState(
     { stopImmediatePropagation: () => { stopped = true; } },
-    "/dashboard/online/pesanan/order-1",
-    { replace: (path) => { restoredPath = path; } },
+    4,
+    2,
+    (delta) => traversalDeltas.push(delta),
   );
 
   assert.equal(stopped, true);
-  assert.equal(restoredPath, "/dashboard/online/pesanan/order-1");
+  assert.equal(restored, true);
+  assert.deepEqual(traversalDeltas, [2]);
+});
+
+test("rejected forward traversal uses the inverse history delta", () => {
+  let traversalDelta = 0;
+
+  restoreAfterRejectedPopState(
+    { stopImmediatePropagation: () => {} },
+    2,
+    4,
+    (delta) => { traversalDelta = delta; },
+  );
+
+  assert.equal(traversalDelta, -2);
+});
+
+test("the popstate guard blocks rejected and compensating traversals", () => {
+  let currentIndex = 4;
+  let traversalDelta: number | undefined;
+  const guard = createPopStateGuard({
+    getCurrentIndex: () => currentIndex,
+    setCurrentIndex: (index) => { currentIndex = index; },
+    confirmDiscard: () => false,
+    historyGo: (delta) => { traversalDelta = delta; },
+  });
+
+  let rejectedStopped = false;
+  guard({
+    state: { __megaseafood_history_index: 2 },
+    stopImmediatePropagation: () => { rejectedStopped = true; },
+  });
+
+  assert.equal(rejectedStopped, true);
+  assert.equal(traversalDelta, 2);
+
+  let compensatingStopped = false;
+  guard({
+    state: { __megaseafood_history_index: 4 },
+    stopImmediatePropagation: () => { compensatingStopped = true; },
+  });
+
+  assert.equal(compensatingStopped, true);
+  assert.equal(currentIndex, 4);
+});
+
+test("the popstate guard blocks an untagged target and accepts confirmed traversal", () => {
+  let currentIndex = 4;
+  let traversalCalled = false;
+  const guard = createPopStateGuard({
+    getCurrentIndex: () => currentIndex,
+    setCurrentIndex: (index) => { currentIndex = index; },
+    confirmDiscard: () => false,
+    historyGo: () => { traversalCalled = true; },
+  });
+
+  let untaggedStopped = false;
+  guard({
+    state: { __NA: true },
+    stopImmediatePropagation: () => { untaggedStopped = true; },
+  });
+
+  assert.equal(untaggedStopped, true);
+  assert.equal(traversalCalled, false);
+
+  const acceptedGuard = createPopStateGuard({
+    getCurrentIndex: () => currentIndex,
+    setCurrentIndex: (index) => { currentIndex = index; },
+    confirmDiscard: () => true,
+    historyGo: () => { traversalCalled = true; },
+  });
+  let acceptedStopped = false;
+  acceptedGuard({
+    state: { __megaseafood_history_index: 3 },
+    stopImmediatePropagation: () => { acceptedStopped = true; },
+  });
+
+  assert.equal(acceptedStopped, false);
+  assert.equal(currentIndex, 3);
+  assert.equal(traversalCalled, false);
+});
+
+test("history tracking re-registers only the latest shell listener", () => {
+  const globalWithWindow = globalThis as Omit<typeof globalThis, "window"> & {
+    window?: Window;
+  };
+  const originalWindow = globalWithWindow.window;
+  const fakeHistory: {
+    state: unknown;
+    pushState(data: unknown, ...args: unknown[]): void;
+    replaceState(data: unknown, ...args: unknown[]): void;
+  } = {
+    state: null as unknown,
+    pushState(data: unknown) { this.state = data; },
+    replaceState(data: unknown) { this.state = data; },
+  };
+  const history = fakeHistory as unknown as History;
+  globalWithWindow.window = {
+    history,
+    location: { href: "http://localhost/dashboard" },
+  } as unknown as Window;
+
+  try {
+    const firstIndexes: number[] = [];
+    const cleanupFirst = installHistoryIndexTracking((index) => firstIndexes.push(index));
+    cleanupFirst();
+
+    const secondIndexes: number[] = [];
+    const cleanupSecond = installHistoryIndexTracking((index) => secondIndexes.push(index));
+    fakeHistory.pushState({ route: "next" }, "", "/next");
+    cleanupSecond();
+
+    assert.deepEqual(firstIndexes, [0]);
+    assert.deepEqual(secondIndexes, [0, 1]);
+  } finally {
+    if (originalWindow) globalWithWindow.window = originalWindow;
+    else delete globalWithWindow.window;
+  }
 });
 
 test("workspace navigation has one clear menu per module", () => {

@@ -138,8 +138,8 @@ Urutan tahap adalah batas review, bukan satu diff besar. Setiap tahap dapat diba
 - Alur hapus memakai ulang `DeleteInvoice` agar persetujuan penghapusan, pengembalian stok, dan guard revision tetap sama. Guard perubahan belum disimpan tetap ditangani oleh navigasi shell.
 - Online sekarang ikut `dashboard-resto-canvas`, sehingga token light mode untuk tabel, panel, form, link, dan permukaan invoice berlaku pada daftar/detail/editor.
 - File utama: `src/presentation/dashboard/OnlineOrdersWorkspace.tsx`, `src/presentation/dashboard/InvoiceWorkspace.tsx`, `src/presentation/dashboard/shell/DashboardShell.tsx`, `src/presentation/dashboard/unsaved-changes.ts`, `app/globals.css`, `tests/invoice-workflow.test.ts`, dan `tests/navigation.test.ts`.
-- Guard draft kini juga melindungi Back/Forward browser sebelum listener App Router memproses traversal; callback penghapusan menyerahkan reset state kepada navigasi yang sudah diterima.
-- Verifikasi: `npm test` (**164/164**), `npm run lint`, `npx tsc --noEmit`, `npm run build -- --webpack`, dan `git diff --check` lulus. QA manual terautentikasi desktop/mobile belum dilakukan.
+- Guard draft kini juga melindungi Back/Forward browser sebelum listener App Router memproses traversal dengan membalik delta `history.go()` tanpa mengganti entry; callback penghapusan menyerahkan reset state kepada navigasi yang sudah diterima.
+- Verifikasi: `npm test` (**168/168**), `npm run lint`, `npx tsc --noEmit`, `npm run build -- --webpack`, dan `git diff --check` lulus. QA manual terautentikasi desktop/mobile belum dilakukan.
 - Kandidat feedback Next.js dibuka untuk error `LayoutProps` pada typecheck awal sebelum generated types dibuat oleh build. Langkah berikut: QA browser pada deep link detail, Edit, Catat Pesanan, guard draft, hapus, dan kontras light mode.
 
 ### Alur Pesanan Online lunas di muka — 2026-12-16
