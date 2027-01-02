@@ -87,9 +87,30 @@ export function DashboardNavigation({
   onNavigate: (destination: string) => boolean;
 }) {
   const workspace = workspaces.find((item) => item.module === workspaceModule);
+  const devidenHref = dashboardPathForTarget("overview", "Deviden");
+  const devidenLink = (
+    <Link
+      className={cn(linkStyle, compact && "justify-center px-0", sectionPath === devidenHref && activeStyle)}
+      href={devidenHref}
+      aria-label="Deviden"
+      aria-current={sectionPath === devidenHref ? "page" : undefined}
+      onNavigate={(event) => { if (!onNavigate(devidenHref)) event.preventDefault(); }}
+    >
+      <Wallet size={17} strokeWidth={1.8} aria-hidden="true" className="shrink-0" />
+      {!compact && <span>Deviden</span>}
+    </Link>
+  );
 
   return (
     <nav aria-label="Navigasi utama" className="flex min-h-0 flex-1 flex-col">
+      <div className={cn("shrink-0 px-3 pb-2", compact && "px-2.5")}>
+        {compact ? (
+          <Tooltip>
+            <TooltipTrigger render={devidenLink} />
+            <TooltipContent side="right" className="dashboard-night">Deviden</TooltipContent>
+          </Tooltip>
+        ) : devidenLink}
+      </div>
       <div className={cn("shrink-0 px-3 pb-2", compact && "px-2.5")}>
         <ul aria-label="Pilih workspace" className={cn("workspace-switcher grid grid-cols-3 gap-1 rounded-xl bg-dashboard-canvas p-1", compact && "grid-cols-1")}>
           {workspaces.map(({ module: id, label, href, icon: Icon }) => {

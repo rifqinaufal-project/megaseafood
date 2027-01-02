@@ -142,6 +142,7 @@ const legacyPageAliases: Record<WorkspaceModule, Record<string, string>> = {
 const overviewPages: Record<string, string> = {
   aktivitas: "Aktivitas",
   laporan: "Laporan",
+  deviden: "Deviden",
 };
 
 const slugForPage = (page: string) =>
@@ -252,6 +253,7 @@ export function dashboardPathForTarget(
     ["Pengaturan", "Pengaturan Resto", "Settings"].includes(page) &&
     (module === "overview" || module === "resto")
   ) return "/dashboard/pengaturan";
+  if (module === "overview" && page === "Deviden") return "/dashboard/deviden";
   if (module === "overview") {
     return `/dashboard/overview/${slugForPage(page ?? "")}`;
   }
@@ -289,6 +291,10 @@ export function resolveDashboardRoute(
     return routeForLocation({ module: "overview", page: "Pengaturan" }, true);
   }
 
+  if (parts[0] === "deviden" && parts.length === 1) {
+    return routeForLocation({ module: "overview", page: "Deviden" }, true);
+  }
+
   if (parts[0] === "overview") {
     // Saved links and global note search still use these standalone pages.
     if (parts.length !== 2) return null;
@@ -297,7 +303,7 @@ export function resolveDashboardRoute(
     }
     const page = Object.hasOwn(overviewPages, parts[1]) ? overviewPages[parts[1]] : undefined;
     return page
-      ? routeForLocation({ module: "overview", page }, true)
+      ? routeForLocation({ module: "overview", page }, page !== "Deviden")
       : null;
   }
 

@@ -373,6 +373,23 @@ test("general Pengaturan has its own route outside the Resto workspace", () => {
   }
 });
 
+test("Deviden route resolves its canonical path and overview alias", () => {
+  const route = resolveDashboardRoute(["deviden"]);
+  assert.deepEqual(route?.location, { module: "overview", page: "Deviden" });
+  assert.equal(route?.canonicalPath, "/dashboard/deviden");
+  assert.equal(route?.isCanonical, true);
+  assert.deepEqual(dashboardLocationFromPath("/dashboard/deviden"), {
+    module: "overview",
+    page: "Deviden",
+  });
+  assert.equal(dashboardPathForTarget("overview", "Deviden"), "/dashboard/deviden");
+
+  const legacy = resolveDashboardRoute(["overview", "deviden"]);
+  assert.deepEqual(legacy?.location, { module: "overview", page: "Deviden" });
+  assert.equal(legacy?.canonicalPath, "/dashboard/deviden");
+  assert.equal(legacy?.isCanonical, false);
+});
+
 test("legacy dashboard slugs resolve to canonical redirects", () => {
   const legacyRoutes = [
     ["lapak/batches", "/dashboard/lapak/batch"],

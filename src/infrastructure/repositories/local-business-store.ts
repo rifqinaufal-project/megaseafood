@@ -27,6 +27,7 @@ const fields = {
   invoices: ["invoiceNumber", "salesChannel", "customerName", "date", "dueDate", "status"],
   payments: ["invoiceId", "date", "method", "reference"],
   operatingExpenses: ["date", "category", "description"],
+  devidenExpenses: ["date", "description"],
   notes: ["title", "content", "createdAt"],
   users: ["name", "email", "role", "status", "createdAt"],
   auditLogs: ["createdAt", "userName", "action", "entityName", "reference"],
@@ -46,7 +47,7 @@ const amounts = {
   stockMovements: ["quantity", "balanceAfter", "unitCost"],
   customerPrices: ["sellingPrice"],
   invoices: ["subtotal", "discount", "total", "paidAmount", "outstandingAmount"],
-  payments: ["amount"], operatingExpenses: ["amount"], notes: [],
+  payments: ["amount"], operatingExpenses: ["amount"], devidenExpenses: ["amount"], notes: [],
   users: [], auditLogs: [],
 } as const;
 // Dates that may legitimately be empty (e.g. no receipt due date).
@@ -257,6 +258,7 @@ function migrateLegacyState(value: Record<string, unknown>): Record<string, unkn
   migrate("stockMovements", () => null);
   migrate("customerPrices", () => null);
   migrate("auditLogs", () => null);
+  migrate("devidenExpenses", () => null);
   if (value.productions === undefined) migrated.productions = [];
   if (value.productionRecipes === undefined) migrated.productionRecipes = [];
   if (value.danaPlastik === undefined) migrated.danaPlastik = [];

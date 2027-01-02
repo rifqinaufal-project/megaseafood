@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { LapakPeriod } from "@/src/domain/lapak-periods";
+import { DevidenDashboard } from "./DevidenDashboard";
 import { LapakDashboard } from "./LapakDashboard";
 import { RestoDashboardPage } from "./RestoReports";
 import { RestoSettingsPage } from "./RestoSettings";
@@ -9,6 +10,13 @@ import { useDashboardSession } from "./session/DashboardSession";
 import { useDashboardNavigation } from "./shell/dashboard-navigation-context";
 import WorkspacePage from "./WorkspacePage";
 import type { DashboardLocation } from "./workspace-routing";
+
+/** Connect Deviden to the shared dashboard state and navigation. */
+export function DevidenDashboardPage({ asOfDate }: { asOfDate: string }) {
+  const { state: business, actions } = useDashboardSession();
+  const { navigateTo, notify } = useDashboardNavigation();
+  return <DevidenDashboard business={business} commands={actions} onNavigate={navigateTo} onNotify={notify} asOfDate={asOfDate} />;
+}
 
 /** Dispatch the still-unmigrated screens after the catch-all validates the URL. */
 export default function LegacyDashboardPage({

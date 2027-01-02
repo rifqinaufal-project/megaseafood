@@ -12,6 +12,7 @@ import {
 } from "../src/domain/business-state";
 import {
   addCalendarDays,
+  businessDate,
   isBusinessDate,
   localDate,
   receiptOutstanding,
@@ -145,6 +146,11 @@ test("local dates and due dates stay correct in Indonesian and DST timezones", (
     if (previous === undefined) delete process.env.TZ;
     else process.env.TZ = previous;
   }
+});
+
+test("business date is always the Asia/Jakarta calendar date at UTC boundaries", () => {
+  assert.equal(businessDate(new Date("2026-12-31T16:59:59.999Z")), "2026-12-31");
+  assert.equal(businessDate(new Date("2026-12-31T17:00:00.000Z")), "2027-01-01");
 });
 
 test("invalid calendar dates and non-finite amounts are rejected without mutation", () => {

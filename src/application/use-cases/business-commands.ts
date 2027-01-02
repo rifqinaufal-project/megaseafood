@@ -259,6 +259,9 @@ export type BusinessCommands = {
   addOperatingExpense: (input: { date: string; category: string; description: string; amount: number; salesChannel?: "RESTAURANT" | "ONLINE" }) => CommandResult;
   updateOperatingExpense: (id: string, input: { date: string; category: string; description: string; amount: number; salesChannel?: "RESTAURANT" | "ONLINE" }) => CommandResult;
   deleteOperatingExpense: (id: string) => CommandResult;
+  addDevidenExpense: (input: { date: string; description: string; amount: number; kind?: import("@/src/domain/business-state").DevidenExpenseKind; recipient?: string }) => CommandResult;
+  updateDevidenExpense: (id: string, input: { date: string; description: string; amount: number; kind?: import("@/src/domain/business-state").DevidenExpenseKind; recipient?: string }) => CommandResult;
+  deleteDevidenExpense: (id: string) => CommandResult;
   addNote: (input: { title: string; content: string }) => CommandResult;
   updateCompany: (input: CompanyProfile) => CommandResult;
   addUser: (input: UserInput) => CommandResult;
@@ -906,6 +909,51 @@ export function createBusinessCommands(persistState: (updater: BusinessUpdater) 
       if (!getState().operatingExpenses.some((item) => item.id === id)) return { ok: false, message: "Pengeluaran tidak ditemukan" };
       setState((state) => ({ ...state, operatingExpenses: state.operatingExpenses.filter((item) => item.id !== id) }));
       return { ok: true, message: "Pengeluaran berhasil dihapus" };
+    },
+    addDevidenExpense: (input) => {
+      if (!isBusinessDate(input.date)) return { ok: false, message: "Tanggal pengeluaran tidak valid" };
+      if (!Number.isFinite(input.amount) || input.amount <= 0) return { ok: false, message: "Jumlah wajib diisi" };
+      if (!input.description.trim() && !(input.recipient ?? "").trim()) return { ok: false, message: "Penerima atau keterangan wajib diisi" };
+      const expense = {
+        id: makeId("deviden-expense"),
+        date: input.date,
+        description: input.description.trim(),
+        amount: input.amount,
+        kind: input.kind ?? "Lainnya",
+        recipient: (input.recipient ?? "").trim(),
+      };
+      setState((state) => ({ ...state, devidenExpenses: [...state.devidenExpenses, expense] }));
+      return { ok: true, id: expense.id, message: "Pengeluaran Deviden berhasil dicatat" };
+    },
+    updateDevidenExpense: (id, input) => {
+      const existing = getState().devidenExpenses.find((item) => item.id === id);
+      if (!existing) return { ok: false, message: "Pengeluaran Deviden tidak ditemukan" };
+      if (!isBusinessDate(input.date)) return { ok: false, message: "Tanggal pengeluaran tidak valid" };
+      if (!Number.isFinite(input.amount) || input.amount <= 0) return { ok: false, message: "Jumlah wajib diisi" };
+      const description = input.description.trim();
+      const recipient = (input.recipient ?? existing.recipient ?? "").trim();
+      if (!description && !recipient) return { ok: false, message: "Penerima atau keterangan wajib diisi" };
+      setState((state) => ({
+        ...state,
+        devidenExpenses: state.devidenExpenses.map((item) =>
+          item.id === id
+            ? {
+                ...item,
+                date: input.date,
+                description,
+                amount: input.amount,
+                kind: input.kind ?? item.kind ?? "Lainnya",
+                recipient,
+              }
+            : item,
+        ),
+      }));
+      return { ok: true, message: "Pengeluaran Deviden berhasil diperbarui" };
+    },
+    deleteDevidenExpense: (id) => {
+      if (!getState().devidenExpenses.some((item) => item.id === id)) return { ok: false, message: "Pengeluaran Deviden tidak ditemukan" };
+      setState((state) => ({ ...state, devidenExpenses: state.devidenExpenses.filter((item) => item.id !== id) }));
+      return { ok: true, message: "Pengeluaran Deviden berhasil dihapus" };
     },
     addNote: (input) => {
       if (!input.title.trim() || !input.content.trim()) return { ok: false, message: "Judul dan isi catatan wajib diisi" };

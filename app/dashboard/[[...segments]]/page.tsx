@@ -1,4 +1,7 @@
-import LegacyDashboardPage from "@/src/presentation/dashboard/LegacyDashboardPage";
+import { Suspense } from "react";
+import { io } from "next/cache";
+import LegacyDashboardPage, { DevidenDashboardPage } from "@/src/presentation/dashboard/LegacyDashboardPage";
+import { businessDate } from "@/src/domain/business-integrity";
 import { notFound, redirect } from "next/navigation";
 import { resolveDashboardRouteParams } from "@/src/presentation/dashboard/workspace-routing";
 
@@ -12,7 +15,19 @@ export default async function DashboardRoute({
   if (!route) notFound();
   if (!route.isCanonical) redirect(route.canonicalPath);
 
-  return (
-    <LegacyDashboardPage location={route.location} path={route.canonicalPath} />
-  );
+  if (route.location.module === "overview" && route.location.page === "Deviden") {
+    return (
+      <Suspense fallback={<p role="status">Memuat Deviden…</p>}>
+        <DevidenRoute />
+      </Suspense>
+    );
+  }
+
+  return <LegacyDashboardPage location={route.location} path={route.canonicalPath} />;
+}
+
+/** Read the current WIB date outside the prerendered dashboard shell. */
+async function DevidenRoute() {
+  await io();
+  return <DevidenDashboardPage asOfDate={businessDate()} />;
 }

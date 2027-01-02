@@ -1574,16 +1574,31 @@
 .lapak-minimal-profit-card.lapak-trend .lapak-profit-bar-row .lapak-bar-track > .lapak-bar-fill { width: min(100%, 32px) !important; }
 
 /* Keep the five Lapak KPI cards balanced at every responsive breakpoint. */
-.lapak-dashboard-overview .lapak-minimal-kpis.lapak-bento-metrics {
+.lapak-dashboard-overview .lapak-minimal-kpis.lapak-bento-metrics:not(.deviden-kpis) {
   grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 @media (max-width: 1099px) {
-  .lapak-dashboard-overview .lapak-minimal-kpis.lapak-bento-metrics {
+  .lapak-dashboard-overview .lapak-minimal-kpis.lapak-bento-metrics:not(.deviden-kpis) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 @media (max-width: 560px) {
-  .lapak-dashboard-overview .lapak-minimal-kpis.lapak-bento-metrics {
+  .lapak-dashboard-overview .lapak-minimal-kpis.lapak-bento-metrics:not(.deviden-kpis) {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Deviden has four KPIs, one per channel plus the combined total. */
+.lapak-dashboard-overview .deviden-kpis.lapak-bento-metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@media (max-width: 1099px) {
+  .lapak-dashboard-overview .deviden-kpis.lapak-bento-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .lapak-dashboard-overview .deviden-kpis.lapak-bento-metrics {
     grid-template-columns: 1fr;
   }
 }

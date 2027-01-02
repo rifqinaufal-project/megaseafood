@@ -307,6 +307,18 @@ export interface OperatingExpense {
   salesChannel?: SalesChannel;
 }
 
+export const DEVIDEN_EXPENSE_KINDS = ["THR", "Gaji", "Bonus", "Lainnya"] as const;
+export type DevidenExpenseKind = (typeof DEVIDEN_EXPENSE_KINDS)[number];
+
+export interface DevidenExpense {
+  id: string;
+  date: string;
+  description: string;
+  amount: number;
+  kind?: DevidenExpenseKind;
+  recipient?: string;
+}
+
 export interface PrivateNote {
   id: string;
   title: string;
@@ -369,6 +381,7 @@ export interface BusinessState {
   invoices: Invoice[];
   payments: Payment[];
   operatingExpenses: OperatingExpense[];
+  devidenExpenses: DevidenExpense[];
   notes: PrivateNote[];
 }
 
@@ -465,6 +478,7 @@ export const seedBusinessState = (): BusinessState => ({
   operatingExpenses: [
     { id: "erp-expense-1", date: "2026-06-12", category: "Logistik", description: "Bensin kendaraan operasional", amount: 740000 },
   ],
+  devidenExpenses: [],
   notes: [],
 });
 
@@ -491,5 +505,6 @@ export const emptyBusinessState = (): BusinessState => ({
   invoices: [],
   payments: [],
   operatingExpenses: [],
+  devidenExpenses: [],
   notes: [],
 });
