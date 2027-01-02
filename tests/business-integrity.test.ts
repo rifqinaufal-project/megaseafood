@@ -968,14 +968,10 @@ test("Lapak dashboard keeps its four periods and presents a clear overview hiera
   assert.match(html, /Aktivitas terbaru/);
   assert.match(html, /Batch yang perlu diperhatikan/);
   assert.match(html, /Total harian/);
-  assert.match(html, /role="tooltip"/);
-  for (const label of ["Komisi", "Biaya", "Profit"]) {
-    assert.match(html, new RegExp(`<small>${label}<\/small>`));
-  }
-  assert.equal((html.match(/role="tooltip"/g) ?? []).length, 7, "Each day exposes one detail tooltip");
-  assert.equal((html.match(/class="lapak-profit-bar-row"/g) ?? []).length, 7, "Each day has a visible horizontal bar and value");
+  assert.equal((html.match(/data-slot="tooltip-trigger"/g) ?? []).length, 7, "Each day exposes one detail tooltip");
+  assert.equal((html.match(/class="lapak-profit-bar-row"/g) ?? []).length, 7, "Each day has a bar and value");
   assert.match(html, /class="lapak-profit-bar-value/);
-  assert.match(html, /tabindex="0" aria-describedby="lapak-tooltip-\d{4}-\d{2}-\d{2}"/);
+  assert.match(html, /<li[^>]*tabindex="0"[^>]*aria-label="[^"]+: Rp 0"/);
   assert.match(html, /aria-label="Profit harian mingguan"/);
 
   assert.match(html, /Belum ada aktivitas pada periode ini\./);
@@ -1045,6 +1041,24 @@ test("Lapak dashboard daily totals and ledger movements follow selected ranges",
   assert.ok(!day.includes(`Rp ${formatRupiah(680)}`));
   assert.ok(all.includes(`Rp ${formatRupiah(680)}`));
   assert.ok(all.includes(`Rp ${formatRupiah(600)}`));
+});
+
+test("Lapak all-time chart rolls up daily transactions without shortening the daily table", () => {
+  const business = emptyBusinessState();
+  business.commissions = Array.from({ length: 10 }, (_, index) => ({
+    id: String(index), batchId: "b", date: `2026-03-${String(index + 1).padStart(2, "0")}`,
+    partner: "A", amount: 100, note: "",
+  }));
+  business.lapakExpenses = [
+    { id: "ice", batchId: "b", date: "2026-03-10", expenseName: "Es", amount: 250, notes: "" },
+  ];
+  const html = renderToStaticMarkup(createElement(LapakDashboard, {
+    business, period: "Semua", onPeriodChange: () => {}, onNavigate: () => true,
+  }));
+
+  assert.equal((html.match(/class="lapak-profit-bar-row"/g) ?? []).length, 1);
+  assert.match(html, /aria-label="1 Maret 2026 – 31 Maret 2026: Rp 750"/);
+  assert.equal((html.match(/<tbody>[\s\S]*?<\/tbody>/)?.[0].match(/<tr\b/g) ?? []).length, 10);
 });
 
 test("Lapak monthly dashboard exposes month selection and calendar totals", () => {

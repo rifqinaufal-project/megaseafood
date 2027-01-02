@@ -3,6 +3,8 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, ChevronRight, Download, Plus, ReceiptText, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 import { Button } from "@/src/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/src/components/ui/tooltip";
+import { buildDashboardBars, type DashboardBar } from "@/src/domain/dashboard-bars";
 import type { Module } from "@/src/domain/dashboard";
 import type { BusinessState, Invoice, InvoiceDirectCost, Receipt, SalesChannel } from "@/src/domain/business-state";
 import { today } from "@/src/domain/business-state";
@@ -15,8 +17,10 @@ import {
   invoiceTransactionProfit,
 } from "@/src/domain/invoice";
 import { directCostLabel } from "@/src/domain/settings";
+import type { LapakPeriod } from "@/src/domain/lapak-periods";
 import {
   buildRestoReport,
+  periodRange,
   reportPeriods,
   supplierBillStatus,
   supplierPayableSummary,
@@ -265,33 +269,45 @@ function Row({ label, value, tone, internal, strong }: { label: string; value: s
 
 type Navigate = (module: Module, page: string, openForm?: boolean, invoiceId?: string) => void;
 
+/** Display the selected period in one row without dropping historical totals. */
 function RestoMinimalChart({
-  data,
+  bars,
   label,
   metric,
 }: {
-  data: DailyPoint[];
+  bars: DashboardBar[];
   label: string;
   metric: "revenue" | "profit";
 }) {
-  const values = data.map((item) => (metric === "revenue" ? item.revenue : item.profit));
-  const max = Math.max(1, ...values.map((value) => Math.abs(value)));
-  if (!data.length) {
+  if (!bars.length) {
     return <p className="lapak-tile-empty">Belum ada data {metric === "revenue" ? "pendapatan" : "profit"} pada periode ini.</p>;
   }
+  const max = Math.max(1, ...bars.map((bar) => Math.abs(bar[metric])));
   return (
-    <div className="resto-minimal-chart" role="list" aria-label={`Grafik ${metric === "revenue" ? "pendapatan" : "profit"} ${label}`}>
-      {data.map((item) => {
-        const value = metric === "revenue" ? item.revenue : item.profit;
+    <div
+      className="resto-minimal-chart"
+      role="list"
+      aria-label={`Grafik ${metric === "revenue" ? "pendapatan" : "profit"} ${label}`}
+      style={{ gridTemplateColumns: `repeat(${bars.length}, minmax(0, 1fr))` }}
+    >
+      {bars.map((bar) => {
+        const value = bar[metric];
         const height = value === 0 ? 4 : Math.max(8, (Math.abs(value) / max) * 100);
         return (
-          <div className="resto-minimal-chart-item" role="listitem" key={item.date} aria-label={`${item.date}: ${money(value)}`}>
-            <strong className={value < 0 ? "text-danger" : value > 0 ? "text-success" : undefined}>{compact(value)}</strong>
-            <div className="resto-minimal-chart-track" aria-hidden="true">
-              <i className={value < 0 ? "is-negative" : undefined} style={{ height: `${height}%` }} />
-            </div>
-            <small>{item.date.slice(5)}</small>
-          </div>
+          <Tooltip key={bar.from}>
+            <TooltipTrigger
+              render={<div role="listitem" tabIndex={0} />}
+              className="resto-minimal-chart-item"
+              aria-label={`${bar.rangeLabel}: ${money(value)}`}
+            >
+              <strong className={value < 0 ? "text-danger" : value > 0 ? "text-success" : undefined}>{compact(value)}</strong>
+              <div className="resto-minimal-chart-track" aria-hidden="true">
+                <i className={value < 0 ? "is-negative" : undefined} style={{ height: `${height}%` }} />
+              </div>
+              <small>{bar.label}</small>
+            </TooltipTrigger>
+            <TooltipContent>{bar.rangeLabel}: {money(value)}</TooltipContent>
+          </Tooltip>
         );
       })}
     </div>
@@ -303,6 +319,10 @@ export function RestoDashboardPage({ business, channel = "RESTAURANT", onNavigat
   const asOf = today();
   const [month, setMonth] = useState(() => asOf.slice(0, 7));
   const report = useMemo(() => buildRestoReport(business, period, asOf, channel, period === "30d" ? month : undefined), [business, period, asOf, channel, month]);
+  const labels: Record<ReportPeriod, LapakPeriod> = { "1d": "Harian", "7d": "Mingguan", "30d": "Bulanan", all: "Semua" };
+  const { start, end } = periodRange(period, report.anchor, month);
+  const chartBars = buildDashboardBars(report.daily, labels[period], period === "all" ? null : { from: start, to: end });
+  const dailyChart = period === "1d" || period === "7d";
   const targetModule = channel === "ONLINE" ? "online" : "resto";
   const m = report.metrics;
   const outstanding = report.invoices
@@ -311,7 +331,6 @@ export function RestoDashboardPage({ business, channel = "RESTAURANT", onNavigat
   const recentInvoices = [...report.invoices].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4);
   const lowStock = business.products.filter((item) => item.status === "ACTIVE" && item.trackStock !== false && item.stockBalance <= item.minimumStock);
   const costTotal = report.expenseByCategory.reduce((sum, item) => sum + item.amount, 0);
-  const labels: Record<ReportPeriod, string> = { "1d": "Harian", "7d": "Mingguan", "30d": "Bulanan", all: "Semua" };
 
   return (
     <div className="lapak-overview resto-dashboard resto-dashboard-overview resto-minimal-dashboard">
@@ -348,11 +367,11 @@ export function RestoDashboardPage({ business, channel = "RESTAURANT", onNavigat
       <div className="resto-minimal-top-grid">
         <section className="lapak-tile resto-minimal-chart-card">
           <header className="resto-minimal-section-heading">
-            <div><span className="lapak-section-kicker">Pendapatan</span><h2>Penjualan harian</h2><p>{report.label} · {report.daily.length ? `${report.daily.length} hari tercatat` : "Belum ada transaksi"}</p></div>
+            <div><span className="lapak-section-kicker">Pendapatan</span><h2>{dailyChart ? "Penjualan harian" : "Tren penjualan"}</h2><p>{report.label} · {report.daily.length ? `${report.daily.length} hari tercatat` : "Belum ada transaksi"}</p></div>
              <button className="resto-minimal-total-link" type="button" onClick={() => onNavigate(targetModule, "Laporan")}>{money(m.revenue)}</button>
           </header>
           <div className="resto-minimal-chart-meta"><span>Total pendapatan</span>{m.revenueChange == null ? <small>Tanpa pembanding</small> : <small className={`metric-change ${m.revenueChange > 0 ? "up" : m.revenueChange < 0 ? "down" : ""}`}>{m.revenueChange > 0 ? "+" : ""}{percent(m.revenueChange)} vs periode lalu</small>}</div>
-          <RestoMinimalChart data={report.daily} label={report.label} metric="revenue" />
+          <RestoMinimalChart bars={chartBars} label={report.label} metric="revenue" />
         </section>
 
         <section className="lapak-tile resto-minimal-summary-card">
@@ -370,8 +389,8 @@ export function RestoDashboardPage({ business, channel = "RESTAURANT", onNavigat
 
       <div className="resto-minimal-lower-grid">
         <section className="lapak-tile resto-minimal-chart-card resto-minimal-profit-card">
-          <header className="resto-minimal-section-heading"><div><span className="lapak-section-kicker">Profit</span><h2>Profit harian</h2><p>Laba setelah HPP, biaya langsung, dan operasional</p></div><strong className={m.netProfit < 0 ? "text-danger" : "text-success"}>{money(m.netProfit)}</strong></header>
-          <RestoMinimalChart data={report.daily} label={report.label} metric="profit" />
+          <header className="resto-minimal-section-heading"><div><span className="lapak-section-kicker">Profit</span><h2>{dailyChart ? "Profit harian" : "Tren profit"}</h2><p>Laba setelah HPP, biaya langsung, dan operasional</p></div><strong className={m.netProfit < 0 ? "text-danger" : "text-success"}>{money(m.netProfit)}</strong></header>
+          <RestoMinimalChart bars={chartBars} label={report.label} metric="profit" />
         </section>
         {channel === "ONLINE" && <section className="lapak-tile resto-minimal-stock-card">
           <header className="resto-minimal-section-heading"><div><span className="lapak-section-kicker">Persediaan saat ini · semua periode</span><h2>Stok yang perlu dipantau</h2><p>{lowStock.length ? `${lowStock.length} produk di bawah minimum` : "Semua stok aman"}</p></div><span className="lapak-tile-icon"><Wallet size={17} aria-hidden="true" /></span></header>

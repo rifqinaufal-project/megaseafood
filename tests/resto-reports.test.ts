@@ -14,7 +14,7 @@ import {
 } from "../src/domain/resto-reports";
 import WorkspacePage from "../src/presentation/dashboard/WorkspacePage";
 import { RestoDashboardPage, RestoReportsPage } from "../src/presentation/dashboard/RestoReports";
-import { monthLabel } from "../src/domain/lapak-periods";
+import { monthBounds, monthLabel } from "../src/domain/lapak-periods";
 
 const item = (hppTotal: number, marginQuantity: number, sellingPrice: number) => ({
   productId: "p",
@@ -58,6 +58,23 @@ function state(): BusinessState {
     receipts: [],
   };
 }
+
+test("Resto and Online dashboard charts show one bar per calendar week for a selected month", () => {
+  const { from, to } = monthBounds(today());
+  for (const channel of ["RESTAURANT", "ONLINE"] as const) {
+    const business = state();
+    business.invoices = [
+      { ...invoice("first", from, 1000, 1000, 600), salesChannel: channel },
+      { ...invoice("last", to, 2000, 2000, 1200), salesChannel: channel },
+    ];
+    business.operatingExpenses = [];
+    const html = renderToStaticMarkup(createElement(RestoDashboardPage, { business, channel, onNavigate: () => {} }));
+    const bars = (html.match(/class="resto-minimal-chart-item"/g) ?? []).length / 2;
+    assert.ok(bars >= 4 && bars <= 6, `expected calendar weeks, got ${bars} bars`);
+    assert.match(html, /aria-label="[^"]+: Rp 2\.000"/);
+    assert.match(html, /aria-label="[^"]+: Rp 800"/);
+  }
+});
 
 test("report anchor uses today even when the latest transaction is older", () => {
   const s = state();
@@ -177,7 +194,7 @@ test("Resto dashboard uses the minimal overview layout", () => {
   const s = seedBusinessState();
   s.invoices[0] = { ...s.invoices[0], date: today() };
   const dash = renderToStaticMarkup(createElement(RestoDashboardPage, { business: s, onNavigate: () => {} }));
-  for (const text of ["Dashboard Resto", "Order", "Pendapatan", "Laba bersih", "Piutang", "Margin bersih", "Penjualan harian", "Profit harian", "Invoice terbuka", "Yang perlu ditindaklanjuti", "Buat invoice", "Harian", "Mingguan", "Bulanan", "Semua", monthLabel(today().slice(0, 7))])
+  for (const text of ["Dashboard Resto", "Order", "Pendapatan", "Laba bersih", "Piutang", "Margin bersih", "Tren penjualan", "Tren profit", "Invoice terbuka", "Yang perlu ditindaklanjuti", "Buat invoice", "Harian", "Mingguan", "Bulanan", "Semua", monthLabel(today().slice(0, 7))])
     assert.match(dash, new RegExp(text));
   assert.doesNotMatch(dash, /Stok yang perlu dipantau/);
   assert.match(dash, /class="[^"]*resto-primary-action/);

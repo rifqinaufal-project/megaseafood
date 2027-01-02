@@ -132,6 +132,12 @@ Urutan tahap adalah batas review, bukan satu diff besar. Setiap tahap dapat diba
 
 ## Status & handoff
 
+### Pengelompokan grafik batang dashboard
+
+- Grafik dashboard Lapak, Resto, dan Online memakai satu baris: Harian dan Mingguan per hari, Bulanan per minggu kalender yang dipotong di batas bulan, dan Semua per bulan, kuartal, atau tahun dengan maksimum 12 batang. Rentang yang sangat panjang menggabungkan beberapa tahun per batang. KPI, tabel harian, laporan, dan grafik Deviden tetap memakai perhitungan masing-masing.
+- Tooltip shadcn menampilkan rentang tanggal dan nominal saat di-hover atau difokuskan. Pada layar sempit dengan grafik padat, beberapa label tanggal disembunyikan agar tidak bertumpuk; semua batang tetap bisa difokuskan.
+- Verifikasi: 185 tes, lint, typecheck, build Webpack, dan diff check lulus. Chrome dengan API simulasi memeriksa keempat filter, satu baris di 360 px, serta tooltip dengan hover dan fokus di ketiga dashboard. Toolbar dashboard masih bisa melebar pada layar 360 px; grafik tidak menambah lebar halaman.
+
 ### Pesanan Online detail dan editor full-page — 2026-12-27
 
 - Daftar Pesanan Online kini membedakan daftar, detail, buat, dan edit berdasarkan route serta intent. Klik baris/nomor pesanan membuka `InvoiceDetail` full-page; Edit dan Catat Pesanan membuka `InvoiceEditor` full-page.

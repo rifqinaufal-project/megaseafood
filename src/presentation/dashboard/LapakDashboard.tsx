@@ -10,6 +10,7 @@ import {
   WalletCards,
 } from "lucide-react";
 import { Button } from "@/src/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/src/components/ui/tooltip";
 import { useState } from "react";
 import { DashboardMonthPicker } from "./components/DashboardMonthPicker";
 import {
@@ -20,9 +21,9 @@ import {
 import {
   dailyLapakTotals,
   lapakLedgerBalance,
-  type DailyLapakTotal,
   topProfitBatches,
 } from "@/src/domain/lapak-dashboard";
+import { buildDashboardBars, type DashboardBar } from "@/src/domain/dashboard-bars";
 import {
   LAPAK_PERIODS,
   dayMonthLabel,
@@ -76,7 +77,11 @@ export function LapakDashboard({
     ...new Set([...commissions, ...expenses].map((item) => item.batchId)),
   ];
   const dailyTotals = dailyLapakTotals(business, anchor, 7, range);
-  const periodProfit = dailyTotals.reduce((sum, day) => sum + day.profit, 0);
+  const profitBars = buildDashboardBars(
+    dailyTotals.map(({ date, income, cost, profit }) => ({ date, revenue: income, cost, profit })),
+    period,
+    range,
+  );
   const topBatches = topProfitBatches(business.batches, commissions, expenses);
   const recentActivities = buildActivities(business, range);
   const trackedBatches = business.batches.filter((batch) =>
@@ -204,9 +209,9 @@ export function LapakDashboard({
               <h2>Profit bersih</h2>
             </div>
             <strong
-              className={periodProfit < 0 ? "lapak-loss" : "lapak-gain"}
+              className={netProfit < 0 ? "lapak-loss" : "lapak-gain"}
             >
-              {money(periodProfit)}
+              {money(netProfit)}
             </strong>
           </header>
           <div className="lapak-minimal-profit-meta">
@@ -216,7 +221,7 @@ export function LapakDashboard({
               tercatat
             </span>
           </div>
-          <ProfitBars days={dailyTotals.toReversed()} period={period} />
+          <ProfitBars bars={profitBars} period={period} />
         </section>
 
         <section
@@ -410,56 +415,46 @@ function buildActivities(
     .slice(0, 5);
 }
 
-function ProfitBars({ days, period }: { days: DailyLapakTotal[]; period: LapakPeriod }) {
-  const max = Math.max(1, ...days.map(({ profit }) => Math.abs(profit)));
+/** Show one profit column per bucket and keep the exact values in its tooltip. */
+function ProfitBars({ bars, period }: { bars: DashboardBar[]; period: LapakPeriod }) {
+  if (!bars.length) return <p className="lapak-tile-empty">Belum ada data profit pada periode ini.</p>;
+  const max = Math.max(1, ...bars.map(({ profit }) => Math.abs(profit)));
+  const chartLabel = period === "Semua" || period === "Bulanan" ? "Tren profit" : "Profit harian";
   return (
-    <ul className="lapak-profit-bars" aria-label={`Profit harian ${period.toLowerCase()}`}>
-      {days.map(({ date, income, cost, profit }) => (
-        <li
-          key={date}
-          tabIndex={0}
-          aria-describedby={`lapak-tooltip-${date}`}
-          aria-label={`${dayMonthLabel(date)}: ${money(profit)}`}
-        >
-          <span className="sr-only">
-            {dayMonthLabel(date)}: {money(profit)}
-          </span>
-          <div className="lapak-profit-bar-row">
-            <strong
-              className={`lapak-profit-bar-value ${profit < 0 ? "lapak-loss" : profit > 0 ? "lapak-gain" : ""}`}
-            >
-              {money(profit)}
-            </strong>
-            <div className="lapak-bar-track" aria-hidden="true">
-              <span
-                className={`lapak-bar-fill ${profit < 0 ? "is-negative" : ""}`}
-                style={{
-                  height: `${profit === 0 ? 4 : Math.max(8, (Math.abs(profit) / max) * 100)}%`,
-                }}
-              />
+    <ul
+      className="lapak-profit-bars"
+      aria-label={`${chartLabel} ${period.toLowerCase()}`}
+      style={{ gridTemplateColumns: `repeat(${bars.length}, minmax(0, 1fr))` }}
+    >
+      {bars.map(({ from, label, rangeLabel, revenue, cost, profit }) => (
+        <Tooltip key={from}>
+          <TooltipTrigger render={<li tabIndex={0} />} aria-label={`${rangeLabel}: ${money(profit)}`}>
+            <div className="lapak-profit-bar-row">
+              <strong
+                className={`lapak-profit-bar-value ${profit < 0 ? "lapak-loss" : profit > 0 ? "lapak-gain" : ""}`}
+              >
+                {money(profit)}
+              </strong>
+              <div className="lapak-bar-track" aria-hidden="true">
+                <span
+                  className={`lapak-bar-fill ${profit < 0 ? "is-negative" : ""}`}
+                  style={{
+                    height: `${profit === 0 ? 4 : Math.max(8, (Math.abs(profit) / max) * 100)}%`,
+                  }}
+                />
+              </div>
+              <span className="lapak-profit-date">{label}</span>
             </div>
-            <span className="lapak-profit-date">{dayMonthLabel(date)}</span>
-          </div>
-          <div
-            id={`lapak-tooltip-${date}`}
-            className="lapak-chart-tooltip"
-            role="tooltip"
-          >
-            <strong>{dayMonthLabel(date)}</strong>
-            <span>
-              <small>Komisi</small>
-              {money(income)}
-            </span>
-            <span>
-              <small>Biaya</small>
-              {money(cost)}
-            </span>
-            <span className={profit < 0 ? "lapak-loss" : "lapak-gain"}>
-              <small>Profit</small>
-              {money(profit)}
-            </span>
-          </div>
-        </li>
+          </TooltipTrigger>
+          <TooltipContent>
+            <div className="grid gap-1 tabular-nums">
+              <strong>{rangeLabel}</strong>
+              <span>Komisi: {money(revenue)}</span>
+              <span>Biaya: {money(cost)}</span>
+              <span>Profit: {money(profit)}</span>
+            </div>
+          </TooltipContent>
+        </Tooltip>
       ))}
     </ul>
   );

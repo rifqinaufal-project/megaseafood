@@ -93,21 +93,6 @@
 .lapak-profit-bars li:hover .lapak-bar-track i,
 .lapak-profit-bars li:focus-within .lapak-bar-track i { filter: brightness(1.25); transform: scaleX(1.16); }
 .lapak-profit-bars li:focus-within { outline: 2px solid var(--dashboard-ring); outline-offset: 4px; border-radius: 8px; }
-.lapak-chart-tooltip { position: absolute; z-index: 5; bottom: calc(100% - 2px); left: 50%; display: grid; min-width: 152px; gap: 5px; padding: 9px 10px; border: 1px solid color-mix(in srgb, var(--accent) 52%, var(--dashboard-border)); border-radius: 10px; background: var(--tile-raised); color: var(--ink); box-shadow: 0 14px 28px rgb(0 0 0 / 32%); font-size: .72rem; line-height: 1.2; text-align: left; opacity: 0; pointer-events: none; transform: translate(-50%, 6px); transition: opacity .16s ease, transform .16s ease; }
-.lapak-chart-tooltip::after { position: absolute; right: calc(50% - 5px); bottom: -5px; width: 9px; height: 9px; border-right: 1px solid color-mix(in srgb, var(--accent) 52%, var(--dashboard-border)); border-bottom: 1px solid color-mix(in srgb, var(--accent) 52%, var(--dashboard-border)); background: var(--tile-raised); content: ""; transform: rotate(45deg); }
-.lapak-chart-tooltip > strong { padding-bottom: 3px; border-bottom: 1px solid color-mix(in srgb, var(--tile-muted) 28%, transparent); font-size: .76rem; }
-.lapak-chart-tooltip > span { display: flex; justify-content: space-between; gap: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.lapak-chart-tooltip > span small { color: var(--tile-muted); font-size: .68rem; }
-.lapak-profit-bars li:hover .lapak-chart-tooltip,
-.lapak-profit-bars li:focus-within .lapak-chart-tooltip { opacity: 1; transform: translate(-50%, -2px); }
-.lapak-profit-bars li:first-child .lapak-chart-tooltip { left: 0; transform: translate(0, 6px); }
-.lapak-profit-bars li:first-child:hover .lapak-chart-tooltip,
-.lapak-profit-bars li:first-child:focus-within .lapak-chart-tooltip { transform: translate(0, -2px); }
-.lapak-profit-bars li:first-child .lapak-chart-tooltip::after { right: auto; left: 14px; }
-.lapak-profit-bars li:last-child .lapak-chart-tooltip { right: 0; left: auto; transform: translate(0, 6px); }
-.lapak-profit-bars li:last-child:hover .lapak-chart-tooltip,
-.lapak-profit-bars li:last-child:focus-within .lapak-chart-tooltip { transform: translate(0, -2px); }
-.lapak-profit-bars li:last-child .lapak-chart-tooltip::after { right: 14px; }
 .lapak-daily-scroll { overflow-x: auto; margin-top: 9px; }
 .lapak-daily-scroll table { width: 100%; min-width: 27rem; border-collapse: collapse; font-size: .8125rem; }
 .lapak-daily-scroll :is(td,th) { padding: 9px 6px; text-align: right; white-space: nowrap; border-bottom: 1px solid #2d2d2d; }
@@ -856,18 +841,6 @@
 :is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-profit-bars .lapak-bar-down i {
   background: var(--dashboard-danger);
 }
-:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-chart-tooltip {
-  border-color: var(--dashboard-border);
-  background: var(--tile-raised);
-  box-shadow: 0 12px 24px rgb(0 0 0 / 28%);
-  font-size: .6875rem;
-}
-:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-chart-tooltip > strong {
-  font-size: .75rem;
-}
-:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-chart-tooltip > span small {
-  font-size: .625rem;
-}
 :is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-daily-overview,
 :is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-batch-overview {
   min-width: 0;
@@ -1144,39 +1117,6 @@
 :is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-profit-bars li:focus-within .lapak-bar-fill {
   filter: brightness(1.18);
   transform: none;
-}
-:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-chart-tooltip {
-  top: calc(100% + 7px);
-  right: 0;
-  bottom: auto;
-  left: auto;
-  transform: translateY(-3px);
-}
-:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-chart-tooltip::after {
-  top: -5px;
-  right: 15px;
-  bottom: auto;
-  border-top: 1px solid color-mix(in srgb, var(--accent) 52%, var(--dashboard-border));
-  border-right: 0;
-  border-bottom: 0;
-  border-left: 1px solid color-mix(in srgb, var(--accent) 52%, var(--dashboard-border));
-}
-:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-profit-bars li:hover .lapak-chart-tooltip,
-:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-profit-bars li:focus-within .lapak-chart-tooltip {
-  transform: translateY(0);
-}
-:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-profit-bars li:first-child .lapak-chart-tooltip,
-:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-profit-bars li:last-child .lapak-chart-tooltip {
-  top: calc(100% + 7px);
-  right: 0;
-  left: auto;
-  transform: translateY(-3px);
-}
-:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-profit-bars li:first-child:hover .lapak-chart-tooltip,
-:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-profit-bars li:last-child:hover .lapak-chart-tooltip,
-:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-profit-bars li:first-child:focus-within .lapak-chart-tooltip,
-:is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-profit-bars li:last-child:focus-within .lapak-chart-tooltip {
-  transform: translateY(0);
 }
 @media (max-width: 639px) {
   :is(.lapak-dashboard-overview, .resto-dashboard-overview) .lapak-profit-bar-row {
@@ -1545,7 +1485,6 @@
 .lapak-minimal-profit-card .lapak-bar-track span.is-negative { border-radius: 2px 2px 7px 7px; background: var(--dashboard-danger); }
 .lapak-minimal-profit-card .lapak-profit-date { grid-row: 3; align-self: center; overflow: hidden; color: var(--tile-muted); font-size: .64rem; text-overflow: ellipsis; white-space: nowrap; }
 .lapak-minimal-profit-card .lapak-profit-bars li:hover .lapak-bar-track span, .lapak-minimal-profit-card .lapak-profit-bars li:focus-within .lapak-bar-track span { filter: brightness(1.15); transform: scaleX(1.12); }
-.lapak-minimal-profit-card .lapak-chart-tooltip { bottom: calc(100% - 2px); }
 @media (max-width: 560px) {
   .lapak-minimal-profit-card { padding-inline: 14px; }
   .lapak-minimal-profit-card .lapak-profit-bars { gap: 4px; }
@@ -1572,6 +1511,27 @@
 
 /* Keep the visible columns above the legacy horizontal-bar width reset. */
 .lapak-minimal-profit-card.lapak-trend .lapak-profit-bar-row .lapak-bar-track > .lapak-bar-fill { width: min(100%, 32px) !important; }
+
+.lapak-minimal-profit-card .lapak-profit-bars li:focus-visible {
+  outline: 2px solid var(--dashboard-chart-accent);
+  outline-offset: 2px;
+}
+
+/* In dense mobile charts, every bar remains available without overlapping dates. */
+@media (max-width: 639px) {
+  :is(.lapak-profit-bars, .resto-minimal-chart):has(> :nth-child(8)) {
+    column-gap: 4px;
+  }
+  .lapak-minimal-profit-card.lapak-trend .lapak-profit-bars:has(> :nth-child(8)) .lapak-profit-date,
+  .resto-minimal-chart:has(> :nth-child(8)) .resto-minimal-chart-item > small {
+    justify-self: center;
+    overflow: visible;
+  }
+  :is(.lapak-profit-bars, .resto-minimal-chart):has(> :nth-child(8)) > :not(:first-child, :last-child, :nth-child(3n):not(:nth-last-child(-n + 2))) :is(.lapak-profit-date, small),
+  :is(.lapak-profit-bars, .resto-minimal-chart):has(> :nth-child(8)) :is(.lapak-profit-bar-value, .resto-minimal-chart-item > strong) {
+    visibility: hidden;
+  }
+}
 
 /* Keep the five Lapak KPI cards balanced at every responsive breakpoint. */
 .lapak-dashboard-overview .lapak-minimal-kpis.lapak-bento-metrics:not(.deviden-kpis) {
