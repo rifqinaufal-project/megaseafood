@@ -145,14 +145,14 @@ Urutan tahap adalah batas review, bukan satu diff besar. Setiap tahap dapat diba
 ### Deviden — 2027-01-02
 
 - Halaman Deviden kini memakai filter periode dashboard di header (Harian/Mingguan/Bulanan/Semua; pemilih bulan dan tahun saat Bulanan). Satu filter berlaku untuk KPI, grafik, dan tabel.
-- Empat KPI profit bersih (gabungan, Lapak, Resto, Online) berada di atas satu grafik tiga garis dengan skala rupiah yang sama. Harian menampilkan satu titik per channel; Mingguan dan Bulanan per hari; Semua per bulan.
+- Lima KPI (Total profit bersih, Deviden, Lapak, Resto, Online) berada di atas satu grafik tiga garis dengan skala rupiah yang sama. Deviden dihitung dari total profit bersih dikurangi pengeluaran bersama periode. Harian menampilkan satu titik per channel; Mingguan dan Bulanan per hari; Semua per bulan.
 - Tabel Deviden menampilkan pengeluaran bersama sesuai periode: tanggal, jenis (THR/Gaji/Bonus/Lainnya), penerima, keterangan, nominal, dan aksi memakai komponen `Table` shadcn. Ringkasan menampilkan pemasukan, total pengeluaran, dan sisa Deviden. Data lama tetap tampil sebagai jenis Lainnya dan penerima kosong hingga diedit.
-- Grid KPI Deviden dikunci ke empat kolom (2 kolom di tablet, 1 kolom di ponsel) sehingga tidak menyisakan kolom kosong. Preset shadcn `b27GcrRq` diterapkan untuk komponen UI, token tema, dan font.
+- Grid KPI Deviden memakai lima kolom (3 kolom di tablet, 1 kolom di ponsel). Preset shadcn `b27GcrRq` diterapkan untuk komponen UI, token tema, dan font.
 - Pengeluaran Deviden tersimpan sebagai koleksi terpisah di `BusinessState`; data lama tanpa koleksi baru dimigrasikan menjadi kosong. Biaya operasional channel tetap memengaruhi profit channel masing-masing dan tidak terpotong dua kali sebagai pengeluaran bersama.
 - Route kanonis `/dashboard/deviden`, alias `/dashboard/overview/deviden`, dan posisi menu di atas pemilih workspace tetap dipertahankan. Tanggal awal WIB tetap dibaca setelah `io()` di dalam `Suspense` agar tidak menjadi error prerender.
 - Verifikasi: `npm test`, `npm run lint`, `npx tsc --noEmit`, `npm run build -- --webpack`, dan `git diff --check` lulus.
 - QA Chrome desktop dan mobile (360 px) dengan respons API simulasi lulus untuk filter periode, grafik tiga garis, data pengeluaran lama, tambah/edit/hapus pengeluaran, pembaruan sisa, dan scroll tabel di layar sempit. QA dengan data akun langsung belum dilakukan.
-- Grafik menampilkan sumbu X/Y dengan label tanggal/bulan dan skala rupiah; konfirmasi hapus memakai komponen reusable `ConfirmDialog` berbasis shadcn `AlertDialog`.
+- Grafik menampilkan sumbu X/Y dengan label tanggal/bulan, skala rupiah, dan tooltip saat titik di-hover/di-fokus keyboard. Konfirmasi hapus memakai komponen reusable `ConfirmDialog` berbasis shadcn `AlertDialog`.
 
 ### Alur Pesanan Online lunas di muka — 2026-12-16
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { Globe, Pencil, Plus, Store, TrendingUp, Trash2, Utensils } from "lucide-react";
+import { Globe, Pencil, Plus, Store, TrendingUp, Trash2, Utensils, Wallet } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import type { BusinessCommands } from "@/src/application/use-cases/business-commands";
 import { Button } from "@/src/components/ui/button";
@@ -122,6 +122,10 @@ function DevidenProfitChart({
         .filter((index, position, list) => index < points.length && list.indexOf(index) === position);
   const axisLabel = (point: ReturnType<typeof buildDevidenTrend>[number]) =>
     point.key.length === 10 ? `${point.key.slice(8, 10)}/${point.key.slice(5, 7)}` : point.label;
+  const [active, setActive] = useState<{ channelIndex: number; pointIndex: number } | null>(null);
+  const activeChannel = active ? CHANNELS[active.channelIndex] : null;
+  const activePoint = active ? points[active.pointIndex] : null;
+  const activeValue = activeChannel && activePoint ? activePoint[activeChannel.key] : 0;
 
   return (
     <section className="lapak-tile lapak-minimal-daily-card min-w-0" aria-label="Grafik profit bersih gabungan">
@@ -140,8 +144,9 @@ function DevidenProfitChart({
           </span>
         ))}
       </div>
+      <div className="relative mt-2">
       <svg
-        className="mt-2 h-auto w-full overflow-visible"
+        className="h-auto w-full overflow-visible"
         viewBox={`0 0 ${width} ${height}`}
         role="img"
         aria-label="Grafik tiga garis profit bersih Lapak, Resto, dan Online"
@@ -203,7 +208,7 @@ function DevidenProfitChart({
             </text>
           </g>
         ))}
-        {CHANNELS.map((channel) => {
+        {CHANNELS.map((channel, channelIndex) => {
           const line = points.map((point, index) => `${x(index)},${y(point[channel.key])}`).join(" ");
           return (
             <g key={channel.key}>
@@ -211,14 +216,45 @@ function DevidenProfitChart({
                 <polyline points={line} fill="none" stroke={channel.color} strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
               )}
               {points.map((point, index) => (
-                <circle key={point.key} cx={x(index)} cy={y(point[channel.key])} r="3.5" fill={channel.color}>
-                  <title>{`${channel.label} ${point.label}: ${money(point[channel.key])}`}</title>
-                </circle>
+                <g key={point.key}>
+                  <circle
+                    cx={x(index)}
+                    cy={y(point[channel.key])}
+                    r="10"
+                    fill="transparent"
+                    tabIndex={0}
+                    role="img"
+                    aria-label={`${channel.label} ${point.label}: ${money(point[channel.key])}`}
+                    className="cursor-pointer outline-none"
+                    onMouseEnter={() => setActive({ channelIndex, pointIndex: index })}
+                    onMouseLeave={() => setActive(null)}
+                    onFocus={() => setActive({ channelIndex, pointIndex: index })}
+                    onBlur={() => setActive(null)}
+                  />
+                  <circle cx={x(index)} cy={y(point[channel.key])} r="3.5" fill={channel.color} pointerEvents="none" />
+                </g>
               ))}
             </g>
           );
         })}
       </svg>
+      {activeChannel && activePoint && (
+        <div
+          className="pointer-events-none absolute z-10 min-w-max rounded-lg border bg-popover px-2.5 py-1.5 text-xs text-popover-foreground shadow-lg"
+          style={{
+            left: `${Math.min(88, Math.max(12, (x(active!.pointIndex) / width) * 100))}%`,
+            top: `${(y(activeValue) / height) * 100}%`,
+            transform: "translate(-50%, calc(-100% - 10px))",
+          }}
+        >
+          <span className="flex items-center gap-1.5 font-medium">
+            <i className="inline-block size-2 rounded-full" style={{ backgroundColor: activeChannel.color }} aria-hidden="true" />
+            {activeChannel.label} · {axisLabel(activePoint)}
+          </span>
+          <span className="mt-0.5 block tabular-nums text-muted-foreground">{money(activeValue)}</span>
+        </div>
+      )}
+      </div>
     </section>
   );
 }
@@ -254,6 +290,7 @@ export function DevidenDashboard({
 
   const stats = [
     { label: "Total profit bersih", value: summary.total, detail: "Gabungan semua channel", icon: TrendingUp },
+    { label: "Deviden", value: remaining, detail: "Setelah pengeluaran bersama", icon: Wallet },
     { label: "Lapak", value: summary.lapak, detail: "Komisi dikurangi biaya", icon: Store },
     { label: "Resto", value: summary.resto, detail: "Setelah HPP dan biaya", icon: Utensils },
     { label: "Online", value: summary.online, detail: "Setelah HPP dan biaya", icon: Globe },

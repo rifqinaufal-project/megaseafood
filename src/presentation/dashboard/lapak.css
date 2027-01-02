@@ -1588,13 +1588,13 @@
   }
 }
 
-/* Deviden has four KPIs, one per channel plus the combined total. */
+/* Deviden has five KPIs: total, Deviden, and the three channels. */
 .lapak-dashboard-overview .deviden-kpis.lapak-bento-metrics {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 @media (max-width: 1099px) {
   .lapak-dashboard-overview .deviden-kpis.lapak-bento-metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 @media (max-width: 560px) {
